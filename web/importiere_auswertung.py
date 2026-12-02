@@ -2,10 +2,9 @@
 """
 importiere_auswertung — Ergebnisse von ausfaelle_leerfahrten.py in die Website
 ==============================================================================
-Überträgt je Tag die vollständige Abgleichsliste (abgleich_<datum>.csv) und
-die Leerfahrten (leerfahrten_<datum>.csv) in faehrinfo.sqlite. Die Website
-(app.py) liest daraus die Tabellen `abgleich`, `leerfahrten` und `meta`;
-die Quoten berechnet anschließend quoten_berechnen.py.
+Überträgt je Tag die vollständige Abgleichsliste (abgleich_<datum>.csv) in
+faehrinfo.sqlite. Die Website (app.py) liest daraus die Tabellen `abgleich`
+und `meta`; die Quoten berechnet anschließend quoten_berechnen.py.
 
 Damit zeigt die Website dieselben Zahlen wie die Auswertung für den
 Vorstand: alle Linien aus nacht_auswertung.sh, vollständige Fahrten statt nur
@@ -29,9 +28,10 @@ Eine lange 62-Fahrt zählt mehr als eine kurze 64-Querung. Die Soll-Zeit
 statt der AIS-Zeit, weil bei lückenhaftem Empfang Anfang oder Ende einer
 Fahrt oft fehlen und die gemessene Dauer dann zu kurz wäre.
 
-Leerfahrten: übernommen wird nur, was ausfaelle_leerfahrten.py als
-"Leerfahrt" einordnet, also Fahrten ohne Fahrgäste mit Finkenwerder-Bezug.
-Umsetzfahrten im Hafen (z.B. 72/73) und unklare Fälle bleiben draußen.
+Leerfahrten werden seit 12/2026 nicht mehr betrachtet (Stufe 3). Beim
+Import eines Tages werden alte Leerfahrten dieses Tages gelöscht, neue
+kommen nicht hinzu; die Tabelle leerfahrten bleibt nur aus
+Kompatibilitätsgründen bestehen.
 
 Aufruf:
     ./venv/bin/python web/importiere_auswertung.py --dir auswertung \\
@@ -175,12 +175,11 @@ def main() -> None:
 
     tag = date.fromisoformat(args.von)
     ende = date.fromisoformat(args.bis)
-    n_tage = n_fahrten = n_leer = n_ohne_zeit = 0
+    n_tage = n_fahrten = n_ohne_zeit = 0
     fehlend = []
     while tag <= ende:
         d = tag.isoformat()
         p_abgl = os.path.join(args.dir, f"abgleich_{d}.csv")
-        p_leer = os.path.join(args.dir, f"leerfahrten_{d}.csv")
         if not os.path.exists(p_abgl):
             fehlend.append(d)
             tag += timedelta(days=1)
@@ -211,20 +210,6 @@ def main() -> None:
             "VALUES (?,?,?,?,?,?,?,?,?,?,?)", zeilen)
         n_fahrten += len(zeilen)
 
-        if os.path.exists(p_leer):
-            leer = []
-            for r in lies(p_leer):
-                if r.get("einordnung") != "Leerfahrt" or not r.get("ab_iso"):
-                    continue
-                von_fi = r["ableger"] in FINKENWERDER_SEITE
-                leer.append((d, r["ab_iso"], r["schiff"],
-                             r["anleger"] if von_fi else r["ableger"],
-                             kategorie(r["grund"]), r["grund"],
-                             "abfahrt" if von_fi else "ankunft"))
-            conn.executemany(
-                "INSERT OR REPLACE INTO leerfahrten (datum, zeit, schiff, ziel, "
-                "kategorie, grund, art) VALUES (?,?,?,?,?,?,?)", leer)
-            n_leer += len(leer)
         n_tage += 1
         tag += timedelta(days=1)
 
@@ -233,7 +218,7 @@ def main() -> None:
     conn.commit()
     conn.close()
 
-    print(f"{n_tage} Tage importiert: {n_fahrten} Soll-Fahrten, {n_leer} Leerfahrten.")
+    print(f"{n_tage} Tage importiert: {n_fahrten} Soll-Fahrten.")
     if n_ohne_zeit:
         print(f"Ohne Fahrzeit (trip_id nicht im Fahrplan gefunden): {n_ohne_zeit} Fahrten.")
     if fehlend:

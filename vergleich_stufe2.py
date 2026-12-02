@@ -7,7 +7,7 @@ stellt die Ergebnisse je Linie gegenüber:
 
   alt    alle Änderungen aus (Stand vor dem 20.10.2026)
   nur1   nur Änderung 1 (Linienkorridor, Tracker-Lücke)
-  nur2   nur Änderung 2 (Toleranz je Linie = halber Takt)
+  nur2   nur Zeitfenster (seit Stufe 3: −2/+10 min statt halber Takt)
   nur6   nur Änderung 6 (Schiffsnamen über MMSI)
   nur7   nur Änderung 7 (Bezugszeitpunkt Ende Verkehrstag)
   neu    alle Änderungen an (neuer Standard)

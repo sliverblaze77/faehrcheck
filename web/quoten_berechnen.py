@@ -70,7 +70,6 @@ LINIEN = ("62", "64", "68", "73")
 # Wochenverlauf (Tabelle verlauf) nur für die Linien, die die Seite zeigt.
 LINIEN_VERLAUF = ("62", "64")
 MIN_TAGE_WOCHE = 4       # so viele auswertbare Tage braucht eine Woche
-LINIEN_FINKENWERDER = ("62", "64", "68")   # Bezug für leer_100
 
 # Tage, die unabhängig von der Laufzeit nicht in die Quoten eingehen.
 AUSGENOMMEN = {
@@ -409,16 +408,6 @@ def berechne_quoten(conn: sqlite3.Connection) -> list[tuple]:
             "SELECT datum, soll, fehlbestand FROM pendel_68 WHERE soll > 0")
             if d in auswertbar and d <= bis68}
 
-    leer = {d: 0 for d in alle_tage if d in auswertbar}
-    for d, n in conn.execute("SELECT datum, COUNT(*) FROM leerfahrten "
-                             "WHERE kategorie != 'depot' GROUP BY datum"):
-        if d in leer:
-            leer[d] = n
-    soll_fw = defaultdict(int)
-    for l in LINIEN_FINKENWERDER:
-        for d, (_a, n, _u) in je_linie_tag[l].items():
-            soll_fw[d] += n
-
     zeilen = []
     for zr, (von, bis) in zeitraeume.items():
         im = lambda d: von <= d <= bis
@@ -446,11 +435,8 @@ def berechne_quoten(conn: sqlite3.Connection) -> list[tuple]:
         zeilen.append(quote_zeile("ausfall_zaehlung", "68", zr, von, bis, p,
                                   verhaeltnis, sum(s for _f, s in p)))
 
-        leer_tage = [n for d, n in sorted(leer.items()) if im(d)]
-        zeilen.append(quote_zeile("leer_tag", "", zr, von, bis, leer_tage, mittel))
-        paare = [(leer[d], soll_fw[d]) for d in sorted(leer) if im(d) and soll_fw[d]]
-        zeilen.append(quote_zeile("leer_100", "", zr, von, bis, paare,
-                                  verhaeltnis, sum(n for _l, n in paare)))
+        # Leerfahrten (leer_tag, leer_100) werden seit 12/2026 nicht mehr
+        # berechnet (Stufe 3).
 
     conn.execute("DELETE FROM quoten")
     conn.executemany("INSERT INTO quoten VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", zeilen)

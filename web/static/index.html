@@ -518,7 +518,12 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
     aus den HVV-GTFS-Daten und für die Linie 68, die dort fehlt, der
     veröffentlichte Aushangfahrplan. Jede planmäßige Fahrt wird als Ganzes
     geprüft: Sie gilt als gefahren, wenn ein Schiff ihre Anleger in der
-    richtigen Reihenfolge und zur passenden Zeit angelaufen hat. Hat der
+    richtigen Reihenfolge und zur passenden Zeit angelaufen hat — höchstens
+    2 Minuten vor und höchstens 10 Minuten nach dem Fahrplan. Eine Fahrt,
+    die mehr als 2 Minuten zu früh ablegt, gilt als nicht gefahren: Wer
+    pünktlich am Anleger ist, verpasst sie. Bubendey-Ufer, Dockland und
+    Altona (Fischmarkt) dürfen auf der 62 ausgelassen werden, ohne dass die
+    Fahrt als ausgefallen zählt. Hat der
     Empfang einen Halt nicht erfasst, entscheidet die Zeitbilanz: Reicht die
     Zeit zwischen zwei Meldungen für den Weg über den Anleger plus Halt, gilt
     der Halt als bedient; reicht sie eindeutig nicht, als ausgelassen — dann

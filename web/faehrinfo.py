@@ -45,8 +45,8 @@ MAX_FAHRZEIT_MIN = 45.0   # längere Lücke gilt nicht mehr als eine Fahrt
 
 # Ein Soll-Abfahrt gilt als gefahren, wenn eine Ist-Abfahrt derselben
 # Linie in diesem Fenster um die Planzeit liegt.
-FRUEH_MIN = 5             # so viel darf eine Fahrt vorzeitig starten
-SPAET_MIN = 20            # so viel Verspätung zählt noch als gefahren
+FRUEH_MIN = 2             # so viel darf eine Fahrt vorzeitig starten (Stufe 3)
+SPAET_MIN = 10            # so viel Verspätung zählt noch als gefahren (Stufe 3)
 
 # Empfangsprüfung: Ein Ausfall darf nur behauptet werden, wenn der AIS-
 # Empfang in dieser Stunde dicht genug war. Eine feste Zahl wäre brüchig
@@ -79,10 +79,11 @@ NORDUFER = {
 def ist_elbquerung(ziel: str) -> bool:
     return ziel in NORDUFER
 
-# Welche Anleger dürfen planmäßig ausgelassen werden? Bei der 62 ist das
-# ausschließlich Bubendey-Ufer; alle übrigen Halte werden angefahren.
-# Jeder andere ausgelassene Halt bedeutet: keine Fahrgastfahrt.
-OPTIONALE_HALTE = {"Bubendey-Ufer"}
+# Welche Anleger dürfen ausgelassen werden? Bei der 62 Bubendey-Ufer,
+# Dockland und Altona (Fischmarkt) (Stufe 3, wie AUSLASSBAR in
+# ausfaelle_leerfahrten.py). Jeder andere ausgelassene Halt bedeutet:
+# keine Fahrgastfahrt.
+OPTIONALE_HALTE = {"Bubendey-Ufer", "Dockland", "Altona (Fischmarkt)"}
 
 # Fehlt die Meldung eines Halts, lässt er sich aus der Fahrspur erschließen:
 # Zieht das Schiff dicht am Anleger vorbei oder wird es dort langsam, hat es

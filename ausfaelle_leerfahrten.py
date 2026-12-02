@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Ausfälle und elbquerende Leerfahrten — Stichtagsauswertung
-==========================================================
+Ausfälle — Stichtagsauswertung
+==============================
 
-Ziel: Ausfälle auf den Linien 62/64 (und optional 68, 73) ermitteln und
-den Zusammenhang mit elbquerenden Leerfahrten an einem Stichtag zeigen.
+Ziel: Ausfälle auf den Linien 62/64 (und weiteren Linien) an einem
+Stichtag ermitteln. Der Dateiname stammt aus der Zeit, als das Skript auch
+Leerfahrten ausgewertet hat; seit 12/2026 werden Leerfahrten nicht mehr
+betrachtet (siehe docs/STUFE3_METHODIK.md). Intern erkennt das Skript
+Fahrten ohne Fahrgastbetrieb weiterhin, weil sie ausgelassene Halte und
+Fahrten über den Liegeplatz belegen; ausgegeben werden sie nicht mehr.
 
-Erzeugt vier Tabellen:
+Erzeugt zwei Tabellen:
 
   1. ausfaelle_<datum>.csv     — Soll-Fahrten ohne AIS-Entsprechung
      (Linie, Uhrzeit, Richtung, Bewertung)
-  2. leerfahrten_<datum>.csv   — elbquerende Fahrten ohne Fahrgastbetrieb
-     (Ab, An, Schiff, Ableger, Anleger)
-  3. zusammenhang_<datum>.csv  — jede Leerfahrt mit den Ausfällen, die
-     zeitlich in ihr Umfeld fallen
-  4. abgleich_<datum>.csv      — jede Soll-Fahrt mit Status (Website)
+  2. abgleich_<datum>.csv      — jede Soll-Fahrt mit Status (Website)
 
 Datengrundlage
 --------------
@@ -70,8 +70,10 @@ abschalten:
   1  Belastbarkeit: zusätzlich Meldungen im Korridor der Linie verlangen
      (--min-korridor, --korridor) und Fahrten an einer Tracker-Lücke als
      unklar werten (--tracker-luecke).      Abschalten: --alt-belastbar
-  2  Toleranz Soll/Ist je Linie auf den halben Takt begrenzt (mindestens
-     --toleranz-min, höchstens --toleranz). Abschalten: --toleranz-fest
+  2  (ersetzt in Stufe 3) Zeitfenster Soll/Ist: eine Fahrt darf höchstens
+     --frueh Minuten vor und --spaet Minuten nach dem Soll liegen
+     (Standard −2/+10). Altes symmetrisches Fenster ±--toleranz:
+     --toleranz-fest
   6  Schiffsnamen über die MMSI aus HADAG_FLEET (--flotte-skript), nicht
      aus der gespeicherten ship_name-Spalte.  Abschalten: --namen-roh
   7  Bezugszeitpunkt für „Fahrt liegt in der Zukunft“ und Liegeplatz-
@@ -167,8 +169,10 @@ SUEDUFER = {
     "Liegeplatz Finkenwerder Süd", "Liegeplatz Finkenwerder West",
 }
 
-# Halte, die im Fahrgastbetrieb bedarfsweise ausgelassen werden.
-AUSLASSBAR = {"Bubendey-Ufer"}
+# Halte, die im Fahrgastbetrieb bedarfsweise ausgelassen werden dürfen
+# (Stufe 3: neben Bubendey-Ufer auch Dockland und Altona (Fischmarkt) auf
+# der 62). Eine Fahrt, die nur solche Halte auslässt, gilt als gefahren.
+AUSLASSBAR = {"Bubendey-Ufer", "Dockland", "Altona (Fischmarkt)"}
 
 # Leerfahrten im Sinne der Auswertung haben immer einen Finkenwerder-Bezug:
 # Ableger oder Anleger liegt auf der Finkenwerder Seite. Fahrten ohne
@@ -509,36 +513,6 @@ def soll_fahrten(trips: dict[str, dict], tag: date, linien: set[str],
                              sichtbar[0][1], sichtbar[-1][1], zeiten))
     out.sort(key=lambda s: (s.ab, s.linie))
     return out, verworfen
-
-
-def toleranz_je_linie(soll: list[SollFahrt], grundwert: float,
-                      minimum: float) -> dict[str, float]:
-    """Stufe 2, Änderung 2: Toleranz Soll/Ist je Linie = halber Takt.
-
-    Takt = Median der Abstände aufeinanderfolgender Abfahrten derselben
-    Linie, Richtung und desselben ersten Anlegers am Stichtag. Begrenzt auf
-    [minimum, grundwert]. Im 15-min-Takt (62, 64) ergibt das 7,5 min, im
-    7/8-min-Takt der 68 etwa 3,5–4 min; die stündliche 73 bleibt beim
-    Grundwert. Ohne Abstände (eine Fahrt) gilt der Grundwert.
-    """
-    gruppen: dict[tuple[str, str, str], list[datetime]] = defaultdict(list)
-    for s in soll:
-        gruppen[(s.linie, s.richtung, s.von)].append(s.ab)
-    abstaende: dict[str, list[float]] = defaultdict(list)
-    for (linie, _r, _v), zeiten in gruppen.items():
-        zeiten.sort()
-        for a, b in zip(zeiten, zeiten[1:]):
-            d = (b - a).total_seconds() / 60
-            if d > 0:
-                abstaende[linie].append(d)
-    tol: dict[str, float] = {}
-    for linie in {s.linie for s in soll}:
-        werte = abstaende.get(linie)
-        if not werte:
-            tol[linie] = grundwert
-        else:
-            tol[linie] = max(minimum, min(grundwert, statistics.median(werte) / 2))
-    return tol
 
 
 # ---------------------------------------------------------------------------
@@ -1007,24 +981,20 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
 # ---------------------------------------------------------------------------
 
 
-def abgleich(soll: list[SollFahrt], ist: list[IstFahrt], toleranz_min):
+def abgleich(soll: list[SollFahrt], ist: list[IstFahrt],
+             frueh_min: float, spaet_min: float):
     """Ordnet jeder Soll-Fahrt höchstens eine Ist-Fahrt zu.
 
     Verglichen wird nicht nur die Startzeit, sondern die Zeit an allen
-    gemeinsamen Halten (Median der Abweichungen). Dadurch werden auch
-    Ist-Fahrten erkannt, deren Anfang im AIS fehlt.
+    gemeinsamen Halten (Median der Abweichungen, positiv = verspätet).
+    Dadurch werden auch Ist-Fahrten erkannt, deren Anfang im AIS fehlt.
 
-    toleranz_min: eine Zahl für alle Linien oder {linie: Minuten}
-    (Stufe 2, Änderung 2).
+    Zulässig ist eine Abweichung von höchstens frueh_min Minuten zu früh
+    und spaet_min Minuten zu spät (Stufe 3: −2/+10). Bei mehreren
+    Kandidaten gewinnt die kleinste Abweichung.
     """
-    if isinstance(toleranz_min, dict):
-        tol = toleranz_min
-        standard = max(tol.values()) if tol else 25.0
-    else:
-        tol, standard = {}, float(toleranz_min)
     kandidaten = []
     for si, s in enumerate(soll):
-        grenze = tol.get(s.linie, standard)
         for ii, i in enumerate(ist):
             if (s.linie, s.richtung) not in i.kandidaten:
                 continue
@@ -1039,9 +1009,9 @@ def abgleich(soll: list[SollFahrt], ist: list[IstFahrt], toleranz_min):
             if not gemeinsam:
                 continue
             deltas = [(i.zeiten[h] - s.zeiten[h]).total_seconds() / 60 for h in gemeinsam]
-            d = abs(statistics.median(deltas))
-            if d <= grenze:
-                kandidaten.append((d, -len(gemeinsam), si, ii))
+            delta = statistics.median(deltas)
+            if -frueh_min <= delta <= spaet_min:
+                kandidaten.append((abs(delta), -len(gemeinsam), si, ii))
 
     kandidaten.sort()
     soll_belegt: dict[int, int] = {}
@@ -1098,10 +1068,12 @@ def main() -> None:
                     help="Bis zu diesem Abstand (m) gilt ein Zwischenhalt als "
                          "angelaufen, unabhängig vom Tempo; darüber nur mit "
                          "einer Meldung unter 5 kn im 250-m-Umkreis")
+    ap.add_argument("--frueh", type=float, default=2.0,
+                    help="So viele Minuten darf eine Fahrt vor dem Soll liegen")
+    ap.add_argument("--spaet", type=float, default=10.0,
+                    help="So viele Minuten Verspätung zählen noch als gefahren")
     ap.add_argument("--toleranz", type=float, default=25.0,
-                    help="Zeitfenster Soll/Ist in Minuten (Obergrenze je Linie)")
-    ap.add_argument("--fenster", type=float, default=30.0,
-                    help="Umfeld in Minuten für die Zuordnung Leerfahrt <-> Ausfall")
+                    help="nur mit --toleranz-fest: altes Fenster ± Minuten")
     ap.add_argument("--min-meldungen", type=int, default=5,
                     help="Ab wie vielen Flottenmeldungen im Fenster ±15 min ein "
                          "fehlender Lauf als Ausfall gewertet wird")
@@ -1118,10 +1090,11 @@ def main() -> None:
                          "daneben gelten als unklar")
     ap.add_argument("--alt-belastbar", action="store_true",
                     help="(1) abschalten: nur flottenweite Meldungen zählen")
-    ap.add_argument("--toleranz-min", type=float, default=3.0,
-                    help="(2) Untergrenze der Toleranz je Linie in Minuten")
+    ap.add_argument("--auslassbar-alt", action="store_true",
+                    help="Vergleich: nur Bubendey-Ufer auslassbar (vor Stufe 3)")
     ap.add_argument("--toleranz-fest", action="store_true",
-                    help="(2) abschalten: --toleranz für alle Linien")
+                    help="Vergleich: altes symmetrisches Fenster ±--toleranz statt "
+                         "--frueh/--spaet")
     ap.add_argument("--flotte-skript", default="hadag_ais_tracker.py",
                     help="(6) Tracker-Skript mit HADAG_FLEET (MMSI -> Name)")
     ap.add_argument("--namen-roh", action="store_true",
@@ -1132,6 +1105,10 @@ def main() -> None:
     ap.add_argument("--bezug-jetzt", action="store_true",
                     help="(7) abschalten: Uhrzeit des Laufs")
     args = ap.parse_args()
+
+    global AUSLASSBAR
+    if args.auslassbar_alt:
+        AUSLASSBAR = {"Bubendey-Ufer"}
 
     tag = date.fromisoformat(args.datum)
     linien = {x.strip() for x in args.linien.split(",") if x.strip()}
@@ -1147,9 +1124,9 @@ def main() -> None:
     # --- Stufe 2: Einstellungen ---
     flotte = {} if args.namen_roh else lade_flotte(args.flotte_skript)
     if args.toleranz_fest:
-        toleranz: dict[str, float] = {l: args.toleranz for l in linien}
+        frueh, spaet = args.toleranz, args.toleranz
     else:
-        toleranz = toleranz_je_linie(soll, args.toleranz, args.toleranz_min)
+        frueh, spaet = args.frueh, args.spaet
     if args.bezug_jetzt:
         jetzt = datetime.now(TZ)
     elif args.bezugszeit:
@@ -1196,22 +1173,21 @@ def main() -> None:
                               tag_ende + timedelta(hours=3), args.tracker_luecke)
 
     print("=" * 78)
-    print(f"HADAG — Ausfälle Linien {', '.join(sorted(linien))} und elbquerende "
-          f"Leerfahrten am {tag.strftime('%d.%m.%Y')} ({['Mo','Di','Mi','Do','Fr','Sa','So'][tag.weekday()]})")
+    print(f"HADAG — Ausfälle Linien {', '.join(sorted(linien))} "
+          f"am {tag.strftime('%d.%m.%Y')} ({['Mo','Di','Mi','Do','Fr','Sa','So'][tag.weekday()]})")
     print("=" * 78)
     print(f"AIS-Positionsmeldungen am Stichtag : {tages_meldungen}")
     print(f"Schiffe mit Meldungen              : {len(by_ship)}")
     print(f"erkannte Fahrgastfahrten (alle Linien): {len(alle_ist)}")
     print("Methode Stufe 2                    : "
           f"(1) {'aus' if args.alt_belastbar else 'an'}, "
-          f"(2) {'aus' if args.toleranz_fest else 'an'}, "
+          f"Fenster {'±' + format(frueh, 'g') if args.toleranz_fest else f'−{frueh:g}/+{spaet:g}'} min, "
           f"(6) {'aus' if not flotte else f'an ({len(flotte)} MMSI)'}, "
           f"(7) {'aus' if args.bezug_jetzt else 'an'} — Bezug {jetzt.isoformat(timespec='minutes')}")
     if not args.namen_roh and not flotte:
         print(f"WARNUNG: HADAG_FLEET aus {args.flotte_skript} nicht lesbar — "
               "Schiffsnamen aus der Datenbank.")
-    print("Toleranz Soll/Ist je Linie         : " + ", ".join(
-        f"{l} {toleranz[l]:.1f} min" for l in sorted(toleranz, key=lambda x: (len(x), x))))
+    print("Auslassbare Halte                  : " + ", ".join(sorted(AUSLASSBAR)))
     if luecken:
         print("Tracker-Lücken > {:.0f} min          : ".format(args.tracker_luecke) + ", ".join(
             f"{hhmm(a)}–{hhmm(b)}" for a, b in luecken))
@@ -1234,7 +1210,7 @@ def main() -> None:
 
     ist_rel = [i for i in alle_ist
                if any(l in linien for l, _ in i.kandidaten)]
-    treffer, ausfaelle, ist_ohne_soll = abgleich(soll, ist_rel, toleranz)
+    treffer, ausfaelle, ist_ohne_soll = abgleich(soll, ist_rel, frueh, spaet)
 
     # Eine wiedergefundene Fahrt, bei der ein Fahrplanhalt nachweislich
     # ausgelassen wurde (Zeitbilanz reicht nicht), zählt als Ausfall: Die
@@ -1259,7 +1235,7 @@ def main() -> None:
             # Ohne Schiffsbezug (Soll-Fahrt gar nicht wiedergefunden) nur
             # eng gekoppelt zuordnen, sonst bekommt der Ausfall die
             # Leerfahrt eines anderen Schiffs als Begründung.
-            tol = toleranz.get(s.linie, args.toleranz) if schiff else 10.0
+            tol = max(frueh, spaet) if schiff else 10.0
             if abs((l.ab - s.zeiten[l.von]).total_seconds()) / 60 > tol:
                 continue
             for z in l.ausgelassen:
@@ -1292,18 +1268,6 @@ def main() -> None:
         pa = STOPS.get(a) or DEPOTS.get(a)
         pb = STOPS.get(b) or DEPOTS.get(b)
         return bool(pa and pb and hav(*pa, *pb) <= meter)
-
-    def leer_im_korridor(s: SollFahrt, minuten: float = 20.0) -> str:
-        """Querte im Zeitfenster ein Schiff leer dieselbe Relation?"""
-        hits = []
-        for l in leer_alle:
-            if l.einordnung.startswith("Umsetzfahrt"):
-                continue
-            if abs((l.ab - s.ab).total_seconds()) / 60 > minuten:
-                continue
-            if ist_nah(l.von, s.von) and ist_nah(l.nach, s.nach):
-                hits.append(f"{l.ship} {hhmm(l.ab)} {l.von} → {l.nach}")
-        return "; ".join(hits)
 
     def am_liegeplatz(s: SollFahrt, minuten: float = 8.0) -> str:
         """Fuhr ein Schiff zur Soll-Zeit dieselbe Relation, beginnend oder
@@ -1347,8 +1311,8 @@ def main() -> None:
         if not ziel:
             return ""
         t_ab0 = s.ab - timedelta(minutes=10)
-        t_ab1 = s.ab + timedelta(minutes=args.toleranz)
-        t_an1 = s.an + timedelta(minutes=args.toleranz)
+        t_ab1 = s.ab + timedelta(minutes=spaet)
+        t_an1 = s.an + timedelta(minutes=spaet)
         for ship, pings in by_ship.items():
             t_start = None
             for t, lat, lon, _sog in pings:
@@ -1385,7 +1349,7 @@ def main() -> None:
             luecke = an_luecke(s.ab, s.an, luecken, args.tracker_luecke)
         if s.linie == "68" and kein_68_betrieb:
             bewertung = "unklar (kein 68-Betrieb erkennbar)"
-        elif s.ab > jetzt - timedelta(minutes=args.toleranz):
+        elif s.ab > jetzt - timedelta(minutes=spaet):
             bewertung = "unklar (Fahrt liegt in der Zukunft)"
         elif am_liegeplatz(s):
             bewertung = "unklar (Fahrt beginnt/endet am Liegeplatz)"
@@ -1400,7 +1364,6 @@ def main() -> None:
         else:
             bewertung = "unklar (AIS-Lücke)"
         ausfall_rows.append({
-            "leerfahrt_im_korridor": leer_im_korridor(s),
             "linie": s.linie,
             "soll_ab": hhmm(s.ab),
             "soll_an": hhmm(s.an),
@@ -1442,108 +1405,8 @@ def main() -> None:
         for r in belastbar:
             print(f"{r['linie']:<6}{r['soll_ab']:<9}{r['soll_an']:<9}"
                   f"{r['richtung'][:43]:<44}{r['ais_meldungen_im_fenster']:>5}")
-            if r["leerfahrt_im_korridor"]:
-                print(f"       ↳ zeitgleich leer auf derselben Relation: "
-                      f"{r['leerfahrt_im_korridor']}")
     else:
         print("keine")
-
-    print("\n" + "-" * 78)
-    print("2) ELBQUERENDE LEERFAHRTEN")
-    print("-" * 78)
-    alle_leer.sort(key=lambda l: l.ab)
-    gesichert = [l for l in alle_leer if l.einordnung == "Leerfahrt"]
-    umsetz = [l for l in alle_leer if l.einordnung.startswith("Umsetzfahrt")]
-    ausgelassen_n = sum(1 for l in alle_leer if l.ausgelassen)
-    print(f"Fahrten mit nachweislich ausgelassenem Halt (Zeitbilanz): {ausgelassen_n}")
-    unklare = [l for l in alle_leer if l.einordnung.startswith("unklar")]
-
-    def umlauf_kontext(l: Leerfahrt) -> tuple[str, str]:
-        """Welche Linie fuhr das Schiff unmittelbar davor bzw. danach?"""
-        eigene = sorted([f for f in alle_ist if f.ship == l.ship], key=lambda f: f.ab)
-        davor = [f for f in eigene if f.an <= l.ab]
-        danach = [f for f in eigene if f.ab >= l.an]
-        def lbl(f):
-            return "/".join(sorted({x for x, _ in f.kandidaten}))
-        return (f"{lbl(davor[-1])} bis {hhmm(davor[-1].an)}" if davor else "",
-                f"{lbl(danach[0])} ab {hhmm(danach[0].ab)}" if danach else "")
-
-    leer_rows = []
-    for l in alle_leer:
-        davor, danach = umlauf_kontext(l)
-        leer_rows.append({
-            "ab": hhmm(l.ab), "an": hhmm(l.an), "schiff": l.ship,
-            "ableger": l.von, "anleger": l.nach,
-            "dauer_min": round(l.minuten, 1),
-            "einordnung": l.einordnung, "grund": l.grund, "beleg": l.belege,
-            "linie_davor": davor, "linie_danach": danach,
-            "ab_iso": l.ab.isoformat(timespec="seconds"),
-        })
-    print(f"gesicherte Leerfahrten: {len(gesichert)}   "
-          f"(zusätzlich {len(unklare)} Querungen unklar, weil ein Zwischenhalt "
-          f"nur nicht empfangen worden sein könnte; {len(umsetz)} Umsetzfahrten "
-          f"ohne Finkenwerder-Bezug nicht gezählt)")
-    print(f"\n{'Ab':<7}{'An':<7}{'Schiff':<19}{'Ableger':<24}{'Anleger':<24}{'Umlauf':<22}")
-    for r in leer_rows:
-        if r["einordnung"] != "Leerfahrt":
-            continue
-        umlauf = f"{r['linie_davor']} → {r['linie_danach']}".strip(" →")
-        print(f"{r['ab']:<7}{r['an']:<7}{r['schiff'][:18]:<19}"
-              f"{r['ableger'][:23]:<24}{r['anleger'][:23]:<24}{umlauf[:21]:<22}")
-    if not gesichert:
-        print("keine")
-
-    # --- Zusammenhang ---
-    zus_rows = []
-    for l in gesichert:
-        umfeld = []
-        for r in ausfall_rows:
-            delta = (r["_ab"] - l.ab).total_seconds() / 60
-            if abs(delta) > args.fenster:
-                continue
-            # Kein Zirkelschluss: Ist die Leerfahrt selbst die direkt
-            # gefahrene Soll-Fahrt (Halt ausgelassen), ist sie nicht die
-            # Ursache des Ausfalls, sondern der Ausfall.
-            if f"{l.ship} {hhmm(l.ab)}" in r["leerfahrt_im_korridor"]:
-                continue
-            # Räumlicher Bezug: ein Ende der Leerfahrt liegt nahe an einem
-            # Halt der ausgefallenen Fahrt.
-            if not any(ist_nah(ende, h, ZUSAMMENHANG_RADIUS_M)
-                       for ende in (l.von, l.nach) for h in r["_stops"]):
-                continue
-            umfeld.append((delta, r))
-        umfeld.sort(key=lambda x: abs(x[0]))
-        if umfeld:
-            for delta, r in umfeld:
-                zus_rows.append({
-                    "leerfahrt_ab": hhmm(l.ab), "leerfahrt_an": hhmm(l.an),
-                    "schiff": l.ship, "ableger": l.von, "anleger": l.nach,
-                    "ausfall_linie": r["linie"], "ausfall_soll_ab": r["soll_ab"],
-                    "ausfall_richtung": r["richtung"],
-                    "ausfall_bewertung": r["bewertung"],
-                    "delta_min": round(delta, 1),
-                })
-        else:
-            zus_rows.append({
-                "leerfahrt_ab": hhmm(l.ab), "leerfahrt_an": hhmm(l.an),
-                "schiff": l.ship, "ableger": l.von, "anleger": l.nach,
-                "ausfall_linie": "", "ausfall_soll_ab": "",
-                "ausfall_richtung": "kein Ausfall im Zeitfenster",
-                "ausfall_bewertung": "", "delta_min": "",
-            })
-
-    mit_ausfall = {r["leerfahrt_ab"] for r in zus_rows if r["ausfall_linie"]}
-    print("\n" + "-" * 78)
-    print(f"3) ZUSAMMENHANG (Zeitfenster ±{args.fenster:.0f} min)")
-    print("-" * 78)
-    print(f"{len(mit_ausfall)} von {len(gesichert)} gesicherten elbquerenden Leerfahrten "
-          f"fallen in das Umfeld mindestens eines Ausfalls auf {', '.join(sorted(linien))}.")
-    for r in zus_rows:
-        if not r["ausfall_linie"]:
-            continue
-        print(f"  {r['leerfahrt_ab']} {r['schiff']:<18} {r['ableger']} → {r['anleger']}"
-              f"   |  Linie {r['ausfall_linie']} {r['ausfall_soll_ab']} "
-              f"{r['ausfall_richtung'][:38]}, Δ {r['delta_min']:+} min, {r['ausfall_bewertung']}")
 
     for r in ausfall_rows:
         r.pop("_ab", None)
@@ -1551,18 +1414,9 @@ def main() -> None:
 
     d = tag.isoformat()
     p1 = os.path.join(args.out_dir, f"ausfaelle_{d}.csv")
-    p2 = os.path.join(args.out_dir, f"leerfahrten_{d}.csv")
-    p3 = os.path.join(args.out_dir, f"zusammenhang_{d}.csv")
     schreibe_csv(p1, ["linie", "soll_ab", "soll_an", "richtung", "fahrtziel",
-                      "bewertung", "leerfahrt_im_korridor",
-                      "ais_meldungen_im_fenster", "meldungen_im_korridor",
+                      "bewertung", "ais_meldungen_im_fenster", "meldungen_im_korridor",
                       "trip_id"], ausfall_rows)
-    schreibe_csv(p2, ["ab", "an", "schiff", "ableger", "anleger", "dauer_min",
-                      "einordnung", "grund", "beleg", "linie_davor",
-                      "linie_danach", "ab_iso"], leer_rows)
-    schreibe_csv(p3, ["leerfahrt_ab", "leerfahrt_an", "schiff", "ableger",
-                      "anleger", "ausfall_linie", "ausfall_soll_ab",
-                      "ausfall_richtung", "ausfall_bewertung", "delta_min"], zus_rows)
     # Vollständige Abgleichsliste: jede Soll-Fahrt mit Status. Grundlage
     # für die Website (importiere_auswertung.py).
     bew_je_trip = {r["trip_id"]: r["bewertung"] for r in ausfall_rows}
@@ -1585,7 +1439,7 @@ def main() -> None:
     p4 = os.path.join(args.out_dir, f"abgleich_{d}.csv")
     schreibe_csv(p4, ["linie", "trip_id", "soll_ab", "von", "nach", "fahrtziel",
                       "status", "ist_ab", "schiff", "bewertung"], abgl_rows)
-    print(f"\nGeschrieben:\n  {p1}\n  {p2}\n  {p3}\n  {p4}")
+    print(f"\nGeschrieben:\n  {p1}\n  {p4}")
 
 
 if __name__ == "__main__":

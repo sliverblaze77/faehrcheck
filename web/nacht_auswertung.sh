@@ -2,12 +2,13 @@
 #
 # nacht_auswertung.sh — nächtliche Aktualisierung der Website-Statistik
 # ---------------------------------------------------------------------
-# 1. ausfaelle_leerfahrten.py (Vorstands-Methode) für die letzten TAGE
-#    abgeschlossenen Tage, alle HADAG-Linien. Die Quoten der Seite zeigen
-#    davon nur 62/64/68/73; die übrigen Linien braucht das Netzdiagramm.
+# 1. ausfaelle_leerfahrten.py für die letzten TAGE abgeschlossenen Tage,
+#    alle HADAG-Linien (Fenster −2/+10 min, Stufe 3). Die Quoten der Seite
+#    zeigen davon nur 62/64; die übrigen Linien braucht das Netzdiagramm.
 # 2. pendel_68.py: Überfahrtszählung der 68 (Untergrenze der Ausfallquote),
 #    Tageswerte in die Website-Datenbank.
-# 3. importiere_auswertung.py: Abgleich und Leerfahrten in faehrinfo.sqlite.
+# 3. importiere_auswertung.py: Abgleich in faehrinfo.sqlite (keine
+#    Leerfahrten mehr).
 # 4. quoten_berechnen.py: Tracker-Laufzeit je Tag (auswertbare Tage) und
 #    Quoten mit Tages-Bootstrap für Gesamtzeitraum und letzte 28 Tage.
 #
