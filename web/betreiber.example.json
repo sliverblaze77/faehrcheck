@@ -1,0 +1,10 @@
+{
+  "_hinweis": "Vorlage. Als web/betreiber.json kopieren und ausfüllen. web/betreiber.json steht in .gitignore und kommt nicht ins öffentliche Repository.",
+  "name": "Vorname Nachname",
+  "strasse": "Straße Hausnummer",
+  "plz_ort": "PLZ Ort",
+  "email": "kontakt@example.org",
+  "telefon": "",
+  "log_tage": 14,
+  "stand": "2026-12-02"
+}

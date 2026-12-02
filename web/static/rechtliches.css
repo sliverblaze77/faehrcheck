@@ -1,0 +1,30 @@
+/* Impressum und Datenschutz: gleiche Grundfarben wie die Hauptseite */
+:root {
+  --bg: #f6f7f9; --karte: #ffffff; --rand: #dfe3e8; --text: #16202b;
+  --gedaempft: #5c6b7a; --akzent: #17527a; --fehlt: #a8352b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12171d; --karte: #1a212a; --rand: #2c3742; --text: #e8edf2;
+    --gedaempft: #9aa8b6; --akzent: #6cb3e4; --fehlt: #e78b81;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding: 0 16px 56px;
+}
+.huelle { max-width: 720px; margin: 0 auto; }
+a { color: var(--akzent); }
+.zurueck { margin: 28px 0 8px; font-size: 0.9rem; }
+h1 { font-size: 1.45rem; margin: 8px 0 18px; letter-spacing: -0.01em; }
+h2 { font-size: 1rem; margin: 26px 0 6px; }
+p, li { font-size: 0.95rem; }
+ul { padding-left: 20px; }
+li { margin-bottom: 6px; }
+.kurz { background: var(--karte); border: 1px solid var(--rand);
+        border-radius: 10px; padding: 14px 18px; }
+.stand { margin-top: 30px; color: var(--gedaempft); font-size: 0.85rem; }
+footer { margin-top: 18px; font-size: 0.85rem; color: var(--gedaempft); }
+.fehlt { color: var(--fehlt); font-weight: 600; }

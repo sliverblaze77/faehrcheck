@@ -160,6 +160,7 @@ tr:last-child td { border-bottom: none; }
 @media (min-width: 620px) { .beta-band { position: sticky; top: 0; } }
 h1 .beta-marke { font-size: 0.7rem; vertical-align: 0.3em; margin-left: 8px; }
 footer { margin-top: 38px; font-size: 0.8rem; color: var(--gedaempft); }
+footer .rechtliches { margin-top: 8px; }
 /* Methodenhinweis */
 #methode-text p { margin: 0 0 10px; font-size: 0.9rem; line-height: 1.6; }
 #methode-text h3 { font-size: 0.92rem; margin: 16px 0 4px; }
@@ -167,21 +168,24 @@ footer { margin-top: 38px; font-size: 0.8rem; color: var(--gedaempft); }
 details.ausgeschlossen summary { cursor: pointer; font-size: 0.86rem; color: var(--gedaempft); }
 details.ausgeschlossen ul { font-size: 0.84rem; color: var(--gedaempft); }
 /* Netzdiagramm Linieneinsatz */
+/* Kategoriale Farben: validierte Referenzpalette (Reihenfolge ist Teil der
+   Farbsehschwäche-Sicherheit, nicht umsortieren). Zusätzlich trägt jede
+   Reihe ein eigenes Strichmuster, damit nichts allein an der Farbe hängt. */
 .netz-wurzel {
-  --serie-1: #2a78d6; --serie-2: #eb6834; --serie-3: #1baf7a; --serie-4: #eda100;
-  --serie-5: #e87ba4; --serie-6: #008300; --serie-7: #4a3aa7; --serie-8: #e34948;
+  --serie-1: #257de0; --serie-2: #f47230; --serie-3: #00b894; --serie-4: #f2a600;
+  --serie-5: #ee7fac; --serie-6: #008a17; --serie-7: #6a4ce2; --serie-8: #ec4647;
   --gitter: #e4e7eb; --achse: #c5ccd4;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .netz-wurzel {
-    --serie-1: #3987e5; --serie-2: #d95926; --serie-3: #199e70; --serie-4: #c98500;
-    --serie-5: #d55181; --serie-6: #008300; --serie-7: #9085e9; --serie-8: #e66767;
+    --serie-1: #338ced; --serie-2: #e76624; --serie-3: #00a888; --serie-4: #d28e05;
+    --serie-5: #e24d8b; --serie-6: #0aac23; --serie-7: #9887ef; --serie-8: #eb6263;
     --gitter: #26303a; --achse: #3a4652;
   }
 }
 :root[data-theme="dark"] .netz-wurzel {
-  --serie-1: #3987e5; --serie-2: #d95926; --serie-3: #199e70; --serie-4: #c98500;
-  --serie-5: #d55181; --serie-6: #008300; --serie-7: #9085e9; --serie-8: #e66767;
+  --serie-1: #338ced; --serie-2: #e76624; --serie-3: #00a888; --serie-4: #d28e05;
+  --serie-5: #e24d8b; --serie-6: #0aac23; --serie-7: #9887ef; --serie-8: #eb6263;
   --gitter: #26303a; --achse: #3a4652;
 }
 .steuerung { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end;
@@ -450,6 +454,23 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
   <p class="hinweis" id="hm-erklaerung"></p>
 </div>
 
+<h2>Einsatzzeiten der Schiffe</h2>
+<div class="karte" id="rangliste">
+  <div class="steuerung">
+    <label>Von<input type="date" id="rang-von"></label>
+    <label>Bis<input type="date" id="rang-bis"></label>
+    <div class="knopfgruppe" role="group" aria-label="Zeitraum">
+      <button type="button" data-tage="7" aria-pressed="false">7 Tage</button>
+      <button type="button" data-tage="30" aria-pressed="false">30 Tage</button>
+      <button type="button" data-tage="alle" aria-pressed="false">Gesamt</button>
+    </div>
+  </div>
+  <table id="rangliste-tabelle">
+    <tbody><tr><td><span class="leer">wird geladen …</span></td></tr></tbody>
+  </table>
+  <p class="hinweis" id="rangliste-hinweis"></p>
+</div>
+
 <h2>Welches Schiff fährt welche Linie?</h2>
 <div class="karte netz-wurzel" id="netz">
   <div class="steuerung">
@@ -492,23 +513,6 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
   </details>
   <p class="hinweis" id="netz-erklaerung"></p>
   <p class="hinweis" id="netz-hinweis"></p>
-</div>
-
-<h2>Einsatzzeiten der Schiffe</h2>
-<div class="karte" id="rangliste">
-  <div class="steuerung">
-    <label>Von<input type="date" id="rang-von"></label>
-    <label>Bis<input type="date" id="rang-bis"></label>
-    <div class="knopfgruppe" role="group" aria-label="Zeitraum">
-      <button type="button" data-tage="7" aria-pressed="false">7 Tage</button>
-      <button type="button" data-tage="30" aria-pressed="false">30 Tage</button>
-      <button type="button" data-tage="alle" aria-pressed="false">Gesamt</button>
-    </div>
-  </div>
-  <table id="rangliste-tabelle">
-    <tbody><tr><td><span class="leer">wird geladen …</span></td></tr></tbody>
-  </table>
-  <p class="hinweis" id="rangliste-hinweis"></p>
 </div>
 
 <h2 id="methode">Wie diese Zahlen entstehen</h2>
@@ -587,6 +591,11 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 
 <footer>
   <span id="stand"></span>
+  <nav class="rechtliches" aria-label="Rechtliches">
+    <a href="/impressum">Impressum</a> ·
+    <a href="/datenschutz">Datenschutz</a> ·
+    <a href="https://github.com/sliverblaze77/faehrcheck" rel="noopener">Quellcode</a>
+  </nav>
 </footer>
 
 </div>
@@ -1137,7 +1146,10 @@ const netz = {
 };
 
 const netzFarbe = k => `var(--serie-${(k % NETZ_FARBEN) + 1})`;
-const netzStrich = k => NETZ_STRICHE[Math.floor(k / NETZ_FARBEN) % NETZ_STRICHE.length];
+// Strichmuster wechselt schon innerhalb der ersten acht Schiffe, damit Rot (8),
+// Grün (6) und Türkis (3) nie gleich gezeichnet sind; ab dem neunten Schiff
+// verschiebt sich das Muster, jede Kombination Farbe × Muster bleibt eindeutig.
+const netzStrich = k => NETZ_STRICHE[(k + Math.floor(k / NETZ_FARBEN)) % NETZ_STRICHE.length];
 function netzMuster(k, breite = 28) {
   return `<svg width="${breite}" height="10" aria-hidden="true"><line x1="1" y1="5"
     x2="${breite - 1}" y2="5" stroke="${netzFarbe(k)}" stroke-width="2.5"
@@ -1243,11 +1255,12 @@ function zeichneChips() {
   document.getElementById("netz-schiffe").innerHTML = netzFlotte().map(n => {
     const a = netz.auswahl.find(x => x.schiff === n);
     const ohneDaten = !d.schiffe[n];
-    const farbe = a ? `background: ${netzFarbe(a.stil)}` : "";
+    // Ausgewählt: Farbe UND Strichmuster wie im Diagramm, nicht nur ein Farbpunkt
+    const kennung = a ? netzMuster(a.stil, 20) : `<span class="punkt"></span>`;
     return `<button type="button" class="chip${ohneDaten ? " ohne-daten" : ""}"
       data-schiff="${htmlText(n)}" aria-pressed="${!!a}"
       title="${ohneDaten ? "keine Fahrten im gewählten Zeitraum" : ""}">
-      <span class="punkt" style="${farbe}"></span>${htmlText(n)}`
+      ${kennung}${htmlText(n)}`
       + `${ohneDaten ? ' <span class="ohne">· keine Fahrten</span>' : ""}</button>`;
   }).join("");
   const n = netz.auswahl.length;
@@ -1469,6 +1482,19 @@ function netzSteuerung() {
 // Verlauf: Ausfallquote je Kalenderwoche mit Konfidenzband (62, 64)
 // ---------------------------------------------------------------------------
 const VERLAUF_FARBE = { "62": "var(--serie-1)", "64": "var(--serie-2)" };
+// Zweite Kennung neben der Farbe: 62 durchgezogen mit runden Punkten,
+// 64 gestrichelt mit eckigen Punkten.
+const VERLAUF_STRICH = { "62": "", "64": "7 4" };
+const VERLAUF_PUNKT = { "62": "kreis", "64": "quadrat" };
+function verlaufPunkt(l, x, y, farbe, titel) {
+  const t = `<title>${htmlText(titel)}</title>`;
+  if (VERLAUF_PUNKT[l] === "quadrat") {
+    return `<rect x="${x - 3.6}" y="${y - 3.6}" width="7.2" height="7.2" fill="${farbe}"
+        stroke="var(--karte)" stroke-width="1.2">${t}</rect>`;
+  }
+  return `<circle cx="${x}" cy="${y}" r="4" fill="${farbe}" stroke="var(--karte)"
+      stroke-width="1.2">${t}</circle>`;
+}
 
 async function ladeVerlauf() {
   const svg = document.getElementById("verlauf-svg");
@@ -1539,20 +1565,25 @@ function zeichneVerlauf(d) {
       const unten = st.slice().reverse().map(w => `${x(index.get(w.woche))},${y(w.ki_unten)}`);
       s += `<polygon points="${oben.concat(unten).join(" ")}" fill="${farbe}" fill-opacity="0.14"/>`;
       s += `<polyline points="${st.map(w => `${x(index.get(w.woche))},${y(w.wert)}`).join(" ")}"
-          fill="none" stroke="${farbe}" stroke-width="2.2" stroke-linejoin="round"/>`;
+          fill="none" stroke="${farbe}" stroke-width="2.2" stroke-linejoin="round"
+          stroke-dasharray="${VERLAUF_STRICH[l] || ""}"/>`;
       for (const w of st) {
         const t = `Linie ${l}, Woche ab ${datumLang(w.von)}: ${eins(w.wert)} % `
           + `(${spanneText(w.ki_unten, w.ki_oben)} %), ${w.tage} auswertbare Tage`;
-        s += `<circle cx="${x(index.get(w.woche))}" cy="${y(w.wert)}" r="3.2" fill="${farbe}"
-            stroke="var(--karte)" stroke-width="1.2"><title>${htmlText(t)}</title></circle>`;
+        s += verlaufPunkt(l, x(index.get(w.woche)), y(w.wert), farbe, t);
       }
     }
   }
   svg.innerHTML = s;
 
   document.getElementById("verlauf-legende").innerHTML = linien.map(l =>
-    `<span><span class="muster" style="background:${VERLAUF_FARBE[l]}"></span>`
-    + `Linie ${l} <span class="klein">${LINIENNAME[l] || ""}</span></span>`).join("")
+    `<span><svg width="30" height="12" aria-hidden="true" style="vertical-align:-1px;margin-right:6px">`
+    + `<line x1="1" y1="6" x2="29" y2="6" stroke="${VERLAUF_FARBE[l]}" stroke-width="2.2" `
+    + `stroke-dasharray="${VERLAUF_STRICH[l] || ""}"/>`
+    + (VERLAUF_PUNKT[l] === "quadrat"
+      ? `<rect x="11.4" y="2.4" width="7.2" height="7.2" fill="${VERLAUF_FARBE[l]}"/>`
+      : `<circle cx="15" cy="6" r="4" fill="${VERLAUF_FARBE[l]}"/>`)
+    + `</svg>Linie ${l} <span class="klein">${LINIENNAME[l] || ""}</span></span>`).join("")
     + `<span class="klein">Fläche: 95-%-Konfidenzintervall</span>`;
 
   const kopf = `<thead><tr><th>Woche ab</th>${linien.map(l => `<th>${l}</th>`).join("")}</tr></thead>`;

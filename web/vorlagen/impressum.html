@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Impressum – Fährinfo Finkenwerder</title>
+<link rel="stylesheet" href="/static/rechtliches.css">
+</head>
+<body>
+<div class="huelle">
+<p class="zurueck"><a href="/">← zur Fährinfo Finkenwerder</a></p>
+
+<h1>Impressum</h1>
+
+<h2>Angaben gemäß § 5 Digitale-Dienste-Gesetz (DDG)</h2>
+<p>{{name}}<br>{{strasse}}<br>{{plz_ort}}</p>
+
+<h2>Kontakt</h2>
+<p>E-Mail: {{email_link}}{{telefon_zeile}}</p>
+
+<h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 Medienstaatsvertrag (MStV)</h2>
+<p>{{name}}, Anschrift wie oben</p>
+
+<h2>Kein Angebot der HADAG</h2>
+<p>Diese Seite ist ein privates, nicht kommerzielles Projekt. Sie wird
+  weder von der HADAG Seetouristik und Fährdienst AG noch vom Hamburger
+  Verkehrsverbund (HVV) betrieben, beauftragt oder geprüft. Alle Angaben werden
+  automatisch aus öffentlich empfangbaren AIS-Positionsdaten und dem
+  veröffentlichten Fahrplan ermittelt. Sie sind nicht von der HADAG bestätigt
+  und können falsch sein. Für verbindliche Fahrplanauskünfte gilt
+  ausschließlich der HVV.</p>
+
+<h2>Datenquellen und Lizenzen</h2>
+<ul>
+  <li><strong>Fahrplan:</strong> hvv Fahrplandaten (GTFS), Transparenzportal
+    Hamburg. Datenlizenz Deutschland – Namensnennung – Version 2.0
+    (<a href="https://www.govdata.de/dl-de/by-2-0" rel="noopener">dl-de/by-2-0</a>).
+    Namensnennung: Hamburger Verkehrsverbund GmbH. Die Daten wurden gefiltert
+    und mit AIS-Daten abgeglichen.</li>
+  <li><strong>Linie 68:</strong> Soll-Fahrplan nach dem veröffentlichten
+    Aushangfahrplan des HVV, von Hand übertragen.</li>
+  <li><strong>Schiffspositionen:</strong> AIS-Meldungen über
+    <a href="https://aisstream.io" rel="noopener">aisstream.io</a> und einen
+    eigenen AIS-Empfänger.</li>
+  <li><strong>Schiffslinks:</strong> Die Schiffsnamen verlinken auf
+    MarineTraffic. Für Inhalte dort ist MarineTraffic verantwortlich.</li>
+  <li><strong>Quellcode:</strong>
+    <a href="https://github.com/sliverblaze77/faehrcheck" rel="noopener">github.com/sliverblaze77/faehrcheck</a></li>
+</ul>
+
+<h2>Haftung für Inhalte</h2>
+<p>Die Inhalte dieser Seite werden automatisch erzeugt und mit Sorgfalt
+  erstellt. Für Richtigkeit, Vollständigkeit und Aktualität kann keine Gewähr
+  übernommen werden. Insbesondere hängen Live-Auskunft und Ausfallquoten von der
+  Qualität des AIS-Empfangs ab; einzelne Fahrten können falsch eingestuft sein.
+  Wie die Werte entstehen, steht unter
+  <a href="/#methode">„Wie diese Zahlen entstehen“</a>.</p>
+
+<h2>Haftung für Links</h2>
+<p>Diese Seite enthält Links zu externen Websites, auf deren Inhalte kein
+  Einfluss besteht. Für diese Inhalte ist der jeweilige Anbieter
+  verantwortlich. Zum Zeitpunkt der Verlinkung waren keine Rechtsverstöße
+  erkennbar. Bei Bekanntwerden von Rechtsverletzungen werden die Links
+  entfernt.</p>
+
+<h2>Verbraucherstreitbeilegung</h2>
+<p>Es wird kein Verfahren vor einer Verbraucherschlichtungsstelle angeboten;
+  dazu besteht weder Bereitschaft noch Verpflichtung.</p>
+
+<p class="stand">Stand: {{stand}}</p>
+<footer><a href="/">Fährinfo</a> · <a href="/datenschutz">Datenschutz</a></footer>
+</div>
+</body>
+</html>

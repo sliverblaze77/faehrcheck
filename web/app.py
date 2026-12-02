@@ -32,12 +32,14 @@ Start:
 from __future__ import annotations
 
 import ast
+import html
+import json
 import os
 import sqlite3
 from datetime import date, datetime, timedelta
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import faehrinfo as fi
@@ -848,6 +850,58 @@ def verlauf() -> JSONResponse:
 @app.get("/")
 def startseite() -> FileResponse:
     return FileResponse(os.path.join(HIER, "static", "index.html"))
+
+
+# ---------------------------------------------------------------------------
+# Impressum und Datenschutz
+# ---------------------------------------------------------------------------
+
+# Angaben zum Betreiber stehen in web/betreiber.json (nicht im öffentlichen
+# Repository, siehe .gitignore; Vorlage: betreiber.example.json). Fehlt die
+# Datei oder ein Feld, steht auf der Seite ein deutlich markierter Platzhalter.
+BETREIBER = os.environ.get("HADAG_BETREIBER", os.path.join(HIER, "betreiber.json"))
+_FELDER = ("name", "strasse", "plz_ort", "email", "stand")
+
+
+def _betreiber() -> dict[str, str]:
+    try:
+        with open(BETREIBER, encoding="utf-8") as f:
+            daten = json.load(f)
+    except (OSError, ValueError):
+        daten = {}
+    werte = {}
+    for k in _FELDER:
+        v = str(daten.get(k) or "").strip()
+        werte[k] = html.escape(v) if v else \
+            f'<span class="fehlt">[{k} fehlt in betreiber.json]</span>'
+    mail = str(daten.get("email") or "").strip()
+    werte["email_link"] = (f'<a href="mailto:{html.escape(mail, quote=True)}">'
+                           f'{html.escape(mail)}</a>') if mail else werte["email"]
+    tel = str(daten.get("telefon") or "").strip()
+    werte["telefon_zeile"] = f"<br>Telefon: {html.escape(tel)}" if tel else ""
+    try:
+        werte["log_tage"] = str(int(daten.get("log_tage", 14)))
+    except (TypeError, ValueError):
+        werte["log_tage"] = "14"
+    return werte
+
+
+def _rechtsseite(name: str) -> HTMLResponse:
+    with open(os.path.join(HIER, "vorlagen", f"{name}.html"), encoding="utf-8") as f:
+        seite = f.read()
+    for k, v in _betreiber().items():
+        seite = seite.replace("{{" + k + "}}", v)
+    return HTMLResponse(seite)
+
+
+@app.get("/impressum")
+def impressum() -> HTMLResponse:
+    return _rechtsseite("impressum")
+
+
+@app.get("/datenschutz")
+def datenschutz() -> HTMLResponse:
+    return _rechtsseite("datenschutz")
 
 
 app.mount("/static", StaticFiles(directory=os.path.join(HIER, "static")),

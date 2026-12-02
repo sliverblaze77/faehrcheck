@@ -84,6 +84,33 @@ git status --short | grep -v '^??' || echo "sauber"
 Die laufende Website ist davon noch nicht betroffen — sie hat die alten
 Module geladen, bis sie neu gestartet wird.
 
+## 3a. Impressum und Datenschutz
+
+Die Angaben zum Betreiber stehen nicht im öffentlichen Repository, sondern
+nur auf dem Server in `web/betreiber.json`:
+
+```bash
+cp web/betreiber.example.json web/betreiber.json
+nano web/betreiber.json      # name, strasse, plz_ort, email, ggf. telefon, log_tage
+```
+
+Die Datenschutzerklärung behauptet Folgendes — bitte prüfen, sonst den Text
+in `web/vorlagen/datenschutz.html` anpassen:
+
+```bash
+# Wie lange hebt nginx die Zugriffsprotokolle auf? (Wert für log_tage)
+grep -E 'rotate|daily|weekly' /etc/logrotate.d/nginx
+# Leitet http auf https um?
+curl -sI http://faehrcheck.de | head -3
+```
+
+* **log_tage** = `rotate`-Wert × Intervall (z. B. `daily` + `rotate 14` = 14).
+* **Auftragsverarbeitung mit IONOS:** im IONOS Cloud Panel unter
+  „Verträge/Datenschutz“ den AV-Vertrag abschließen (kostenlos), falls noch
+  nicht geschehen.
+* **Rechenzentrum in Deutschland:** Standort des Servers im Cloud Panel
+  nachsehen.
+
 ## 4. Neu rechnen (Hintergrund)
 
 Der ganze Zeitraum mit der neuen Methode, damit sich alte und neue
@@ -116,7 +143,7 @@ Quoten für 62 und 64; der Verlauf hat Zeilen.
 ```bash
 sudo systemctl restart hadag-web
 sleep 3
-for e in live flotte statistik verlauf rangliste heatmap linieneinsatz; do
+for e in live flotte statistik verlauf rangliste heatmap linieneinsatz ../impressum ../datenschutz; do
     printf "%-15s " $e
     curl -s -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8000/api/$e
 done
@@ -124,7 +151,8 @@ curl -s http://127.0.0.1:8000/api/statistik | grep -c '"ausgefallen"' || true
 ```
 
 Erwartet: überall `200`, und die letzte Zeile `0` (keine absoluten
-Ausfallzahlen mehr). Dann https://faehrcheck.de im Browser ansehen —
+Ausfallzahlen mehr). Im Impressum darf kein rot markierter Platzhalter
+„… fehlt in betreiber.json“ stehen. Dann https://faehrcheck.de im Browser ansehen —
 auch auf dem Handy.
 
 ## 6. Zurück, falls etwas nicht stimmt

@@ -59,6 +59,11 @@ export AISSTREAM_API_KEY=...        # nie ins Repository
 
 Umgebungsvariablen: `HADAG_TRACKER_DB`, `HADAG_APP_DB`, `HADAG_TRACKER_SKRIPT`.
 
+Impressum und Datenschutz (`/impressum`, `/datenschutz`) füllt der Server aus
+`web/betreiber.json` (Vorlage `web/betreiber.example.json`). Die Datei steht
+in `.gitignore`, damit Name und Anschrift nicht im öffentlichen Repository
+landen.
+
 ## Liegeorte
 
 `web/flotte.py` führt in `LIEGEORTE` Betriebshof, die Werften Finkenwerder und
