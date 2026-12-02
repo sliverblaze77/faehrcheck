@@ -1,0 +1,1362 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+Ausfälle und elbquerende Leerfahrten — Stichtagsauswertung
+==========================================================
+
+Ziel: Ausfälle auf den Linien 62/64 (und optional 68, 73) ermitteln und
+den Zusammenhang mit elbquerenden Leerfahrten an einem Stichtag zeigen.
+
+Erzeugt drei Tabellen:
+
+  1. ausfaelle_<datum>.csv     — Soll-Fahrten ohne AIS-Entsprechung
+     (Linie, Uhrzeit, Richtung, Bewertung)
+  2. leerfahrten_<datum>.csv   — elbquerende Fahrten ohne Fahrgastbetrieb
+     (Ab, An, Schiff, Ableger, Anleger)
+  3. zusammenhang_<datum>.csv  — jede Leerfahrt mit den Ausfällen, die
+     zeitlich in ihr Umfeld fallen
+
+Datengrundlage
+--------------
+  * hadag_ais.sqlite     — Tabelle positions (mmsi, ship_name, ts_utc, lat, lon, …)
+  * faehre_fahrplan.csv  — Ausgabe von gtfs_faehre_filter.py
+  * fahrplan_68.csv      — Ausgabe von fahrplan_68_erzeugen.py (Linie 68
+                           fehlt im HVV-GTFS; Quelle: HVV-Linienfahrplan F68)
+  * calendar.txt / calendar_dates.txt aus dem GTFS-Ordner
+
+Das Liniennetz wird NICHT fest verdrahtet, sondern aus den tatsächlichen
+Haltestellenfolgen des Fahrplans abgeleitet. Nur so sind Varianten
+wie die 62 über Rüschpark/Airbus/Teufelsbrück korrekt erfasst — und nur so
+lässt sich sauber sagen, welche Elbquerung eben KEINE Fahrgastverbindung
+ist und damit eine Leerfahrt sein muss.
+
+Aufruf
+------
+    python3 ausfaelle_leerfahrten.py \\
+        --db hadag_ais.sqlite \\
+        --fahrplan faehre_fahrplan.csv fahrplan_68.csv \\
+        --gtfs-dir . \\
+        --linien 62,64,68,73 \\
+        --datum 2026-09-21
+
+    Airbus-Schließtage (kein 68-Betrieb), falls bekannt:
+        --airbus-frei 2026-12-21..2027-01-01,2026-10-02
+
+Methodische Vorsicht
+--------------------
+Der AIS-Empfang über aisstream.io ist lückenhaft. Eine fehlende Fahrt ist
+deshalb nicht automatisch ein Ausfall. Jede nicht wiedergefundene Soll-Fahrt
+wird bewertet:
+
+    "Ausfall (belastbar)" — im Zeitfenster lagen flottenweit AIS-Daten vor,
+        die Fahrt selbst fehlt aber. Empfangslücke als Erklärung unplausibel.
+    "unklar (AIS-Lücke)"  — im Zeitfenster kaum oder keine Positionsmeldungen.
+    "unklar (kein 68-Betrieb erkennbar)" — an diesem Tag wurde keine einzige
+        68-Fahrt beobachtet; wahrscheinlicher ein Airbus-Schließtag als 145
+        Ausfälle.
+"""
+
+from __future__ import annotations
+
+import argparse
+import bisect
+import csv
+import math
+import os
+import sqlite3
+import statistics
+import sys
+import unicodedata
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import date, datetime, timedelta, timezone
+from typing import Iterable, Optional
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:
+    sys.exit("Python 3.9+ mit zoneinfo erforderlich.")
+
+TZ = ZoneInfo("Europe/Berlin")
+UTC = timezone.utc
+
+# ---------------------------------------------------------------------------
+# ANLEGESTELLEN (Geofence) — Koordinaten aus HVV-GTFS stops.txt
+# ---------------------------------------------------------------------------
+
+STOPS: dict[str, tuple[float, float]] = {
+    "Landungsbrücken Brücke 1": (53.54462, 9.97219),
+    "Landungsbrücken Brücke 2": (53.54503, 9.97062),
+    "Landungsbrücken Brücke 3": (53.54510, 9.96985),
+    "Altona (Fischmarkt)":      (53.54409, 9.95244),
+    "Dockland":                 (53.54303, 9.93549),
+    "Waltershof":               (53.52565, 9.93720),
+    "Köhlbrandhöft":            (53.53989, 9.93812),
+    "Neuhof":                   (53.52490, 9.94199),
+    "Neumühlen/Övelgönne":      (53.54430, 9.91496),
+    "Bubendey-Ufer":            (53.53963, 9.88489),
+    # HVV-GTFS-Station 51980 (Stege 519304/519305) — der tatsächlich
+    # angefahrene Fähranleger. Der frühere Wert 53.53524/9.87902 stammte
+    # aus Station 51014 "Finkenwerder (Fähre)", der BUSHALTESTELLE 134 m
+    # landeinwärts. Empirisch bestätigt: erkannte Halte liegen im Median
+    # 16 m von dieser Koordinate entfernt, aber 148 m von der alten.
+    "Finkenwerder":             (53.536444, 9.878914),
+    "Rüschpark":                (53.54161, 9.86336),
+    "Teufelsbrück":             (53.54756, 9.86366),
+    "Airbus (Schiffsanleger)":  (53.54480, 9.84095),
+    "Blankenese":               (53.55704, 9.80383),
+    "Cranz":                    (53.53597, 9.77969),
+    "Elbphilharmonie":          (53.54034, 9.98661),
+    "Arningstraße":             (53.53743, 9.98458),
+    "Steinwerder":              (53.54007, 9.96605),
+    "Argentinienbrücke":        (53.52812, 9.97382),
+    "Ernst-August-Schleuse":    (53.52338, 9.98284),
+    # Musicalanleger, drei Liegeplätze; Koordinate = mittlerer Liegeplatz
+    # (Angabe GQ). Mit 200 m Radius sind die äußeren Plätze mit abgedeckt,
+    # Landungsbrücken Brücke 1 (~480 m) und Steinwerder (~575 m) bleiben
+    # sauber getrennt.
+    "Theater im Hafen":         (53.540572, 9.974721),
+}
+
+LANDUNGSBRUECKEN = {"Landungsbrücken Brücke 1",
+                    "Landungsbrücken Brücke 2",
+                    "Landungsbrücken Brücke 3"}
+
+DEPOTS: dict[str, tuple[float, float]] = {
+    "Betriebshof Fischmarkt": (53.54489, 9.95693),
+    "Liegeplatz Südost":      (53.44764, 10.09572),
+    "Liegeplatz Finkenwerder Süd": (53.53292, 9.88381),
+    "Liegeplatz Finkenwerder West": (53.53657, 9.87079),
+}
+
+# Nord- und Südufer. Eine Fahrt zwischen den Gruppen quert die Elbe.
+NORDUFER = {
+    "Landungsbrücken", "Altona (Fischmarkt)", "Dockland",
+    "Neumühlen/Övelgönne", "Teufelsbrück", "Blankenese",
+    "Elbphilharmonie", "Betriebshof Fischmarkt",
+}
+SUEDUFER = {
+    "Finkenwerder", "Rüschpark", "Bubendey-Ufer", "Waltershof", "Neuhof",
+    "Airbus (Schiffsanleger)", "Cranz", "Köhlbrandhöft", "Steinwerder",
+    "Argentinienbrücke", "Ernst-August-Schleuse", "Arningstraße",
+    "Theater im Hafen",
+    "Liegeplatz Finkenwerder Süd", "Liegeplatz Finkenwerder West",
+}
+
+# Halte, die im Fahrgastbetrieb bedarfsweise ausgelassen werden.
+AUSLASSBAR = {"Bubendey-Ufer"}
+
+# Leerfahrten im Sinne der Auswertung haben immer einen Finkenwerder-Bezug:
+# Ableger oder Anleger liegt auf der Finkenwerder Seite. Fahrten ohne
+# Fahrgäste ohne diesen Bezug (z.B. Elbphilharmonie <-> Theater im Hafen
+# beim Wechsel 72/73, Betriebshof -> Hafenanleger) sind Umsetzfahrten und
+# zählen weder als Leerfahrt noch im Zusammenhang mit Ausfällen.
+FINKENWERDER_SEITE = {
+    "Finkenwerder", "Rüschpark", "Airbus (Schiffsanleger)",
+    "Liegeplatz Finkenwerder Süd", "Liegeplatz Finkenwerder West",
+}
+
+# Räumlicher Bezug Leerfahrt <-> Ausfall: mindestens ein Ende der Leerfahrt
+# muss so nah an einem Halt der ausgefallenen Fahrt liegen.
+ZUSAMMENHANG_RADIUS_M = 2000.0
+
+# Zeitbilanz für nicht empfangene Zwischenhalte (Sekunden Reserve nach
+# Umweg über den Anleger bei Reisegeschwindigkeit):
+HALT_MOEGLICH_S = 45.0      # ab hier gilt der Halt als bedient
+HALT_UNMOEGLICH_S = -60.0   # bis hier gilt er als nachweislich ausgelassen
+
+# Rückfall, falls fahrplan_68.csv nicht übergeben wird: dann ist die 68
+# wenigstens als Fahrgastverbindung bekannt (keine Schein-Leerfahrten),
+# hat aber kein Soll.
+ZUSATZLINIEN: dict[str, dict[str, list[str]]] = {
+    "68": {"Airbus (Schiffsanleger)": ["Teufelsbrück", "Airbus (Schiffsanleger)"],
+           "Teufelsbrück": ["Airbus (Schiffsanleger)", "Teufelsbrück"]},
+}
+
+# Verkehrstage, die nicht aus dem GTFS-Kalender kommen.
+SONDER_SERVICES = {"68_MOFR"}   # Präfix; Gültigkeit steht in der service_id
+
+# Linien im GTFS, die nicht zur HADAG-Elbflotte gehören (Bleckede, Darchau).
+FREMDLINIEN = {"5160", "5170"}
+
+# ---------------------------------------------------------------------------
+# NAMENSNORMALISIERUNG (GTFS -> kanonischer Anleger)
+# ---------------------------------------------------------------------------
+
+NAME_KEYS: list[tuple[str, str]] = [
+    ("theater im hafen", "Theater im Hafen"),
+    ("ruschpark", "Rüschpark"),
+    ("rusch", "Rüschpark"),
+    ("airbus", "Airbus (Schiffsanleger)"),
+    ("teufelsbruck", "Teufelsbrück"),
+    ("bubendey", "Bubendey-Ufer"),
+    ("ovelgonne", "Neumühlen/Övelgönne"),
+    ("neumuhlen", "Neumühlen/Övelgönne"),
+    ("dockland", "Dockland"),
+    ("fischereihafen", "Dockland"),
+    ("fischmarkt", "Altona (Fischmarkt)"),
+    ("altona", "Altona (Fischmarkt)"),
+    ("landungsbrucken", "Landungsbrücken"),
+    ("blankenese", "Blankenese"),
+    ("cranz", "Cranz"),
+    ("waltershof", "Waltershof"),
+    ("neuhof", "Neuhof"),
+    ("kohlbrand", "Köhlbrandhöft"),
+    ("steinwerder", "Steinwerder"),
+    ("argentinien", "Argentinienbrücke"),
+    ("ernst-august", "Ernst-August-Schleuse"),
+    ("ernst august", "Ernst-August-Schleuse"),
+    ("arningstrasse", "Arningstraße"),
+    ("elbphilharmonie", "Elbphilharmonie"),
+    ("finkenwerder", "Finkenwerder"),
+]
+
+
+def _fold(s: str) -> str:
+    s = (s or "").lower().replace("ß", "ss")
+    s = unicodedata.normalize("NFKD", s)
+    return "".join(c for c in s if not unicodedata.combining(c))
+
+
+def norm_stop(raw: str) -> Optional[str]:
+    """GTFS-Haltestellenname -> kanonischer Anleger. None = im AIS-Geofence
+    nicht abgebildet."""
+    f = _fold(raw)
+    for key, canon_name in NAME_KEYS:
+        if key in f:
+            return canon_name
+    return None
+
+
+def canon(stop: Optional[str]) -> Optional[str]:
+    return "Landungsbrücken" if stop in LANDUNGSBRUECKEN else stop
+
+
+def ufer(stop: Optional[str]) -> Optional[str]:
+    if stop in NORDUFER:
+        return "Nord"
+    if stop in SUEDUFER:
+        return "Süd"
+    return None
+
+
+def quert_elbe(a: Optional[str], b: Optional[str]) -> bool:
+    ua, ub = ufer(a), ufer(b)
+    return ua is not None and ub is not None and ua != ub
+
+
+# ---------------------------------------------------------------------------
+# LINIENNETZ AUS DEM FAHRPLAN
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Netz:
+    # (linie, richtung) -> Menge gerichteter, zulässiger Fahrgastverbindungen
+    kanten: dict[tuple[str, str], set[tuple[str, str]]] = field(default_factory=dict)
+    # (linie, richtung) -> Menge von Haltestellenfolgen
+    muster: dict[tuple[str, str], set[tuple[str, ...]]] = field(default_factory=dict)
+
+    def kandidaten(self, a: str, b: str) -> set[tuple[str, str]]:
+        return {k for k, paare in self.kanten.items() if (a, b) in paare}
+
+    def ist_fahrgastverbindung(self, a: str, b: str) -> bool:
+        return bool(self.kandidaten(a, b))
+
+    def uebersprungen(self, a: str, b: str) -> list[tuple[tuple[str, str], list[str]]]:
+        """Linien, auf denen a vor b liegt, mit den dazwischen liegenden
+        Halten. Grundlage für die Frage: wurde hier ein Halt ausgelassen
+        (echte Leerfahrt) oder nur nicht empfangen (AIS-Lücke)?"""
+        out: list[tuple[tuple[str, str], list[str]]] = []
+        for key, folgen in self.muster.items():
+            bestes: Optional[list[str]] = None
+            for folge in folgen:
+                if a not in folge or b not in folge:
+                    continue
+                i, j = folge.index(a), folge.index(b)
+                if j <= i:
+                    continue
+                zwischen = [s for s in folge[i + 1:j] if s and s not in AUSLASSBAR]
+                if bestes is None or len(zwischen) < len(bestes):
+                    bestes = zwischen
+            if bestes:
+                out.append((key, bestes))
+        out.sort(key=lambda x: len(x[1]))
+        return out
+
+
+def netz_aus_mustern(muster: dict[tuple[str, str], set[tuple[str, ...]]]) -> Netz:
+    """Aus Haltestellenfolgen die zulässigen Verbindungen ableiten.
+
+    Zulässig ist jede Verbindung a->b einer Fahrt, bei der zwischen a und b
+    nur Halte liegen, die ausgelassen werden dürfen (Bubendey-Ufer) oder im
+    AIS-Geofence gar nicht auftauchen (dann ist die Auslassung kein Befund,
+    sondern eine Lücke des Messverfahrens).
+    """
+    netz = Netz()
+    for (linie, richtung), folgen in muster.items():
+        paare: set[tuple[str, str]] = set()
+        for folge in folgen:
+            for i in range(len(folge)):
+                if folge[i] is None:
+                    continue
+                for j in range(i + 1, len(folge)):
+                    if folge[j] is None:
+                        continue
+                    zwischen = folge[i + 1:j]
+                    if all(s is None or s in AUSLASSBAR for s in zwischen):
+                        paare.add((folge[i], folge[j]))
+                    else:
+                        break
+        netz.kanten[(linie, richtung)] = paare
+        netz.muster[(linie, richtung)] = {tuple(s for s in f if s) for f in folgen}
+    return netz
+
+
+def lies_fahrplan(pfade: list[str]):
+    """Liefert (trips, muster) aus einer oder mehreren Fahrplandateien.
+
+    trips:  trip_id -> dict(linie, service_id, richtung, halte=[(stop, ab)])
+    muster: (linie, richtung) -> Menge von Haltestellenfolgen (kanonisiert)
+    """
+    roh: dict[str, list[dict]] = defaultdict(list)
+    meta: dict[str, dict] = {}
+    for pfad in pfade:
+        with open(pfad, encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                linie = (r.get("linie") or "").strip()
+                if linie in FREMDLINIEN:
+                    continue
+                tid = r["trip_id"]
+                roh[tid].append(r)
+                meta.setdefault(tid, {
+                    "linie": linie,
+                    "service_id": (r.get("service_id") or "").strip(),
+                    "richtung": (r.get("richtung") or "").strip(),
+                })
+
+    trips: dict[str, dict] = {}
+    muster: dict[tuple[str, str], set[tuple]] = defaultdict(set)
+    for tid, rows in roh.items():
+        try:
+            rows.sort(key=lambda r: int(r.get("stop_sequence") or 0))
+        except ValueError:
+            rows.sort(key=lambda r: r.get("stop_sequence") or "")
+        m = meta[tid]
+        halte = [(norm_stop(r.get("haltestelle", "")),
+                  (r.get("abfahrt") or r.get("ankunft") or "").strip())
+                 for r in rows]
+        trips[tid] = {**m, "halte": halte}
+        muster[(m["linie"], m["richtung"])].add(tuple(h for h, _ in halte))
+
+    for linie, richtungen in ZUSATZLINIEN.items():
+        for richtung, folge in richtungen.items():
+            muster[(linie, richtung)].add(tuple(folge))
+
+    return trips, muster
+
+
+def aktive_services(gtfs_dir: Optional[str], tag: date) -> Optional[set[str]]:
+    if not gtfs_dir:
+        return None
+    cal = os.path.join(gtfs_dir, "calendar.txt")
+    cal_d = os.path.join(gtfs_dir, "calendar_dates.txt")
+    if not os.path.exists(cal) and not os.path.exists(cal_d):
+        return None
+
+    aktiv: set[str] = set()
+    wochentag = ["monday", "tuesday", "wednesday", "thursday",
+                 "friday", "saturday", "sunday"][tag.weekday()]
+    datum_str = tag.strftime("%Y%m%d")
+
+    if os.path.exists(cal):
+        with open(cal, encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                if r.get("start_date", "") <= datum_str <= r.get("end_date", "9999"):
+                    if (r.get(wochentag) or "0").strip() == "1":
+                        aktiv.add(r["service_id"])
+    if os.path.exists(cal_d):
+        with open(cal_d, encoding="utf-8-sig", newline="") as f:
+            for r in csv.DictReader(f):
+                if r.get("date") != datum_str:
+                    continue
+                typ = (r.get("exception_type") or "").strip()
+                if typ == "1":
+                    aktiv.add(r["service_id"])
+                elif typ == "2":
+                    aktiv.discard(r["service_id"])
+    return aktiv
+
+
+def parse_tage(spec: str) -> set[date]:
+    """'2026-12-21..2027-01-01,2026-10-02' -> Menge von Daten."""
+    out: set[date] = set()
+    for teil in (spec or "").split(","):
+        teil = teil.strip()
+        if not teil:
+            continue
+        if ".." in teil:
+            a, b = (date.fromisoformat(x.strip()) for x in teil.split(".."))
+            while a <= b:
+                out.add(a)
+                a += timedelta(days=1)
+        else:
+            out.add(date.fromisoformat(teil))
+    return out
+
+
+def sonder_service_aktiv(sid: str, tag: date, airbus_frei: set[date]) -> Optional[bool]:
+    """Verkehrstage für Fahrpläne außerhalb des GTFS. None = kein Sonderdienst.
+
+    68_MOFR_<YYYYMMDD>_<YYYYMMDD>: Mo–Fr innerhalb der Aushang-Gültigkeit,
+    ohne die per --airbus-frei übergebenen Tage.
+    """
+    if not sid.startswith("68_MOFR"):
+        return None
+    teile = sid.split("_")
+    if len(teile) == 4:
+        von, bis = (date(int(x[:4]), int(x[4:6]), int(x[6:])) for x in teile[2:])
+        if not von <= tag <= bis:
+            return False
+    if tag.weekday() >= 5:
+        return False
+    return tag not in airbus_frei
+
+
+def gtfs_time(tag: date, hhmmss: str) -> Optional[datetime]:
+    try:
+        h, m, s = (int(x) for x in hhmmss.strip().split(":"))
+    except (ValueError, AttributeError):
+        return None
+    tage, h = divmod(h, 24)
+    return datetime.combine(tag, datetime.min.time(), tzinfo=TZ) + \
+        timedelta(days=tage, hours=h, minutes=m, seconds=s)
+
+
+@dataclass
+class SollFahrt:
+    linie: str
+    richtung: str
+    trip_id: str
+    von: str
+    nach: str
+    ab: datetime
+    an: datetime
+    zeiten: dict[str, datetime]
+
+
+def soll_fahrten(trips: dict[str, dict], tag: date, linien: set[str],
+                 aktiv: Optional[set[str]],
+                 airbus_frei: set[date]) -> tuple[list[SollFahrt], int]:
+    out: list[SollFahrt] = []
+    verworfen = 0
+    for tid, t in trips.items():
+        if t["linie"] not in linien:
+            continue
+        sonder = sonder_service_aktiv(t["service_id"], tag, airbus_frei)
+        if sonder is False:
+            continue
+        if sonder is None and aktiv is not None and t["service_id"] \
+                and t["service_id"] not in aktiv:
+            continue
+        zeiten: dict[str, datetime] = {}
+        for stop, hhmmss in t["halte"]:
+            dt = gtfs_time(tag, hhmmss)
+            if stop and dt and stop not in zeiten:
+                zeiten[stop] = dt
+        sichtbar = [(s, z) for s, z in ((h, gtfs_time(tag, ts)) for h, ts in t["halte"]) if s and z]
+        if len(sichtbar) < 2:
+            verworfen += 1
+            continue
+        out.append(SollFahrt(t["linie"], t["richtung"], tid,
+                             sichtbar[0][0], sichtbar[-1][0],
+                             sichtbar[0][1], sichtbar[-1][1], zeiten))
+    out.sort(key=lambda s: (s.ab, s.linie))
+    return out, verworfen
+
+
+# ---------------------------------------------------------------------------
+# GEOMETRIE UND AIS
+# ---------------------------------------------------------------------------
+
+
+def hav(lat1, lon1, lat2, lon2) -> float:
+    R = 6_371_000
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp, dl = math.radians(lat2 - lat1), math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * R * math.asin(math.sqrt(a))
+
+
+def locate(lat: float, lon: float, radius: float) -> tuple[Optional[str], bool]:
+    best, bd, is_depot = None, radius, False
+    for name, (sla, slo) in STOPS.items():
+        d = hav(lat, lon, sla, slo)
+        if d < bd:
+            best, bd, is_depot = name, d, False
+    for name, (sla, slo) in DEPOTS.items():
+        d = hav(lat, lon, sla, slo)
+        if d < bd:
+            best, bd, is_depot = name, d, True
+    return best, is_depot
+
+
+def parse_ts_utc(raw: str) -> datetime:
+    s = (raw or "").strip()
+    for marker in (" +0000", "Z"):
+        if marker in s:
+            s = s.split(marker)[0]
+            break
+    s = s.replace("T", " ").strip()
+    if "." in s:
+        head, frac = s.split(".", 1)
+        frac = "".join(ch for ch in frac if ch.isdigit())[:6]
+        s = f"{head}.{frac}" if frac else head
+    fmt = "%Y-%m-%d %H:%M:%S.%f" if "." in s else "%Y-%m-%d %H:%M:%S"
+    return datetime.strptime(s, fmt).replace(tzinfo=UTC)
+
+
+@dataclass
+class Call:
+    ship: str
+    stop: str
+    is_depot: bool
+    enter: datetime
+    exit: datetime
+
+
+def load_positions(db: str, tag: date, puffer_h: int = 3):
+    start_local = datetime.combine(tag, datetime.min.time(), tzinfo=TZ) - timedelta(hours=puffer_h)
+    end_local = datetime.combine(tag, datetime.min.time(), tzinfo=TZ) + timedelta(days=1, hours=puffer_h)
+    conn = sqlite3.connect(db)
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT ship_name, ts_utc, lat, lon, sog FROM positions "
+        "WHERE lat IS NOT NULL AND ts_utc >= ? AND ts_utc < ? ORDER BY ship_name, ts_utc",
+        (start_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"),
+         end_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S")),
+    )
+    by_ship: dict[str, list] = defaultdict(list)
+    alle_zeiten: list[datetime] = []
+    for name, ts, lat, lon, sog in cur.fetchall():
+        try:
+            t = parse_ts_utc(ts).astimezone(TZ)
+        except ValueError:
+            continue
+        by_ship[name].append((t, lat, lon, sog or 0.0))
+        alle_zeiten.append(t)
+    conn.close()
+    alle_zeiten.sort()
+    return by_ship, alle_zeiten
+
+
+def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
+    calls: list[Call] = []
+    cur_stop, start, last, depot = None, None, None, False
+    for ts, lat, lon, _sog in pings:
+        loc, is_dep = locate(lat, lon, radius)
+        loc = canon(loc)
+        if loc != cur_stop:
+            if cur_stop is not None:
+                calls.append(Call(ship, cur_stop, depot, start, last))
+            cur_stop, start, depot = loc, ts, is_dep
+        last = ts
+    if cur_stop is not None:
+        calls.append(Call(ship, cur_stop, depot, start, last))
+    return [c for c in calls if c.stop is not None]
+
+
+def merge_doppelhalte(calls: list[Call], max_luecke_min: float = 12.0) -> list[Call]:
+    """In Finkenwerder pendeln Schiffe zwischen Park- und Anlegeposition, so
+    dass ein Aufenthalt als zwei Halte erscheint."""
+    out: list[Call] = []
+    for c in calls:
+        if out and out[-1].stop == c.stop and \
+           (c.enter - out[-1].exit).total_seconds() / 60 <= max_luecke_min:
+            out[-1].exit = c.exit
+        else:
+            out.append(c)
+    return out
+
+
+# ---------------------------------------------------------------------------
+# FAHRTEN UND LEERFAHRTEN AUS DEN HALTEN
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class Leerfahrt:
+    ship: str
+    von: str
+    nach: str
+    ab: datetime
+    an: datetime
+    minuten: float
+    grund: str
+    einordnung: str = "Leerfahrt"   # oder: unklar (AIS-Lücke)
+    belege: str = ""
+    # Halte, die laut Zeitbilanz nachweislich nicht angefahren wurden
+    ausgelassen: list[str] = field(default_factory=list)
+
+
+@dataclass
+class IstFahrt:
+    ship: str
+    kandidaten: set[tuple[str, str]]     # (linie, richtung)
+    von: str
+    nach: str
+    ab: datetime
+    an: datetime
+    zeiten: dict[str, datetime] = field(default_factory=dict)
+
+
+def track_zwischen(pings, t0: datetime, t1: datetime):
+    """Positionen eines Schiffs strikt zwischen zwei Zeitpunkten."""
+    zeiten = [p[0] for p in pings]
+    lo = bisect.bisect_right(zeiten, t0)
+    hi = bisect.bisect_left(zeiten, t1)
+    return [(p[1], p[2], p[3]) for p in pings[lo:hi]]
+
+
+def punkte_zwischen(pings, t0: datetime, t1: datetime):
+    """Positionen einschließlich der Meldungen genau zu t0 und t1
+    (letzte Meldung am Ableger, erste am Anleger)."""
+    zeiten = [p[0] for p in pings]
+    lo = bisect.bisect_left(zeiten, t0)
+    hi = bisect.bisect_right(zeiten, t1)
+    return pings[lo:hi]
+
+
+def zeitbilanz(punkte, stops: list[str], min_halt_s: float = 45.0,
+               v_min_kn: float = 8.0) -> tuple[bool, dict[str, float]]:
+    """Reicht die Zeit für einen Halt an jedem der Zwischenhalte?
+
+    Interpolation zwischen den Meldungen: Für jedes Meldungspaar wird
+    geprüft, wie viel Zeit übrig bleibt, wenn das Schiff den Umweg über den
+    Anleger fährt (mit seiner beobachteten Reisegeschwindigkeit, mindestens
+    v_min_kn). Bleibt bei irgendeinem Paar mindestens min_halt_s übrig, ist
+    ein Halt zeitlich möglich. Zusätzlich muss die Gesamtzeit für den Weg
+    über alle Zwischenhalte plus je einen Halt reichen.
+
+    Beispiel Reeperbahn 21.09., 15:22:00 -> 15:25:47: 219 m vor und 207 m
+    hinter Rüschpark, 227 s verstrichen, Weg über den Anleger ~83 s -> 144 s
+    Reserve -> Halt möglich (tatsächlich angefahren, nur nicht empfangen).
+
+    Rückgabe: (alle Halte zeitlich möglich, Reserve in s je Halt)
+    """
+    if len(punkte) < 2:
+        return True, {}
+    sogs = [p[3] for p in punkte if p[3] and p[3] > 3]
+    v_kn = max(v_min_kn, statistics.median(sogs)) if sogs else v_min_kn
+    v = v_kn * 0.514444
+    reserve: dict[str, float] = {}
+    for z in stops:
+        if z not in STOPS:
+            continue
+        zl, zo = STOPS[z]
+        best = -1e9
+        for p1, p2 in zip(punkte, punkte[1:]):
+            dt = (p2[0] - p1[0]).total_seconds()
+            umweg = hav(p1[1], p1[2], zl, zo) + hav(zl, zo, p2[1], p2[2])
+            best = max(best, dt - umweg / v)
+        reserve[z] = best
+    einzeln = all(r >= min_halt_s for r in reserve.values())
+    # Gesamtbilanz: Weg über alle Halte in Reihenfolge
+    weg, (la, lo) = 0.0, (punkte[0][1], punkte[0][2])
+    for z in stops:
+        if z in STOPS:
+            weg += hav(la, lo, *STOPS[z])
+            la, lo = STOPS[z]
+    weg += hav(la, lo, punkte[-1][1], punkte[-1][2])
+    gesamt_dt = (punkte[-1][0] - punkte[0][0]).total_seconds()
+    gesamt_ok = len(reserve) <= 1 or gesamt_dt - weg / v >= min_halt_s * len(reserve)
+    return einzeln and gesamt_ok, reserve
+
+
+def min_abstand(track, stop: str) -> Optional[float]:
+    if stop not in STOPS or not track:
+        return None
+    sla, slo = STOPS[stop]
+    return min(hav(lat, lon, sla, slo) for lat, lon, _s in track)
+
+
+def hat_angelegt(track, stop: str, nah_m: float, weit_m: float = 250.0,
+                 langsam_kn: float = 5.0) -> Optional[bool]:
+    """Deutet die Fahrspur auf einen nicht gemeldeten Halt hin?
+
+    Ein anlegendes Schiff kommt dem Anleger auf wenige Dutzend Meter nahe
+    — empirisch 5–12 m in Rüschpark, 10–70 m in Finkenwerder. Wer 200 m
+    entfernt mit 9 kn vorbeizieht, hat dort nicht angelegt. Zusätzlich
+    zählt eine langsame Meldung im weiteren Umkreis, denn bei lückenhaftem
+    Empfang fehlen gerade die langsamen Meldungen am Anleger.
+
+    None, wenn der Track zu dünn für eine Aussage ist.
+    """
+    if stop not in STOPS or not track:
+        return None
+    sla, slo = STOPS[stop]
+    dists = [(hav(lat, lon, sla, slo), sog) for lat, lon, sog in track]
+    if min(d for d, _ in dists) <= nah_m:
+        return True
+    nahe_sog = [s for d, s in dists if d <= weit_m]
+    if nahe_sog and min(nahe_sog) < langsam_kn:
+        return True
+    return False
+
+
+def auswerten_schiff(calls: list[Call], pings, netz: Netz,
+                     max_gap_min: float = 60.0,
+                     nah_m: float = 150.0,
+                     max_knoten: float = 18.0,
+                     min_track: int = 2):
+    """Zerlegt die Haltekette eines Schiffs in Fahrgastfahrten und Leerfahrten.
+
+    Entscheidend ist die Unterscheidung zweier Fälle, wenn zwischen zwei
+    erfassten Halten laut Fahrplan noch ein Halt läge:
+
+      * Die Zeit zwischen den Meldungen reicht nicht für Umweg + Halt
+        (siehe zeitbilanz) und keine Meldung liegt dicht oder langsam am
+        Anleger -> der Halt wurde nachweislich ausgelassen. Die zugehörige
+        Soll-Fahrt zählt als Ausfall.
+      * Die Zeit reicht -> der Halt wurde nur nicht empfangen. Das ist eine
+        Empfangslücke und KEIN Befund (Beispiel: Reeperbahn 21.09. 15:17,
+        Rüschpark mit 144 s Zeitreserve).
+    """
+    fahrten: list[IstFahrt] = []
+    leer: list[Leerfahrt] = []
+    aktuell: Optional[IstFahrt] = None
+
+    def schliessen():
+        nonlocal aktuell
+        if aktuell:
+            fahrten.append(aktuell)
+        aktuell = None
+
+    for a, b in zip(calls, calls[1:]):
+        gap = (b.enter - a.exit).total_seconds() / 60
+        if gap <= 0 or gap > max_gap_min:
+            schliessen()
+            continue
+
+        # Geschwindigkeitsplausibilität: was zu schnell wäre, ist keine
+        # beobachtete Fahrt, sondern eine Datenlücke.
+        if a.stop in STOPS or a.stop in DEPOTS:
+            pa = STOPS.get(a.stop) or DEPOTS[a.stop]
+            pb = STOPS.get(b.stop) or DEPOTS.get(b.stop)
+            if pb:
+                knoten = (hav(*pa, *pb) / 1852) / (gap / 60) if gap else 999
+                if knoten > max_knoten:
+                    schliessen()
+                    continue
+
+        quert = quert_elbe(a.stop, b.stop)
+        track = track_zwischen(pings, a.exit, b.enter)
+
+        if a.is_depot or b.is_depot:
+            schliessen()
+            if quert:
+                leer.append(Leerfahrt(a.ship, a.stop, b.stop, a.exit, b.enter,
+                                      gap, "Betriebshof-/Liegeplatzfahrt"))
+            continue
+
+        kand = netz.kandidaten(a.stop, b.stop)
+
+        if not kand:
+            optionen = netz.uebersprungen(a.stop, b.stop)
+            if not optionen:
+                # Zwischen diesen Anlegern gibt es überhaupt keine
+                # Fahrgastverbindung — eindeutige Leerfahrt.
+                schliessen()
+                if quert:
+                    leer.append(Leerfahrt(a.ship, a.stop, b.stop, a.exit, b.enter,
+                                          gap, "keine Fahrgastverbindung im Fahrplan",
+                                          "Leerfahrt", ""))
+                continue
+
+            # Laut Fahrplan läge ein Halt dazwischen. Entscheidend ist die
+            # Zeitbilanz (Interpolation zwischen den Meldungen): Reicht die
+            # Zeit für Umweg + Halt, gilt der Halt als bedient und nur nicht
+            # empfangen. Reicht sie nicht, wurde er nachweislich ausgelassen.
+            # Eine Meldung dicht am Anleger oder langsam im Umkreis gilt
+            # unabhängig davon als Beleg für einen Halt.
+            # Drei Zonen je Halt: Reserve >= HALT_MOEGLICH_S -> bedient;
+            # Reserve <= HALT_UNMOEGLICH_S -> ausgelassen; dazwischen liegt
+            # die Messunsicherheit (Anleger-Koordinate, Geofence-Rand,
+            # Tempoannahme) -> grenzwertig, ohne Ausfall gewertet.
+            punkte = punkte_zwischen(pings, a.exit, b.enter)
+            vorbei, grenzwertig, beleg, ausgelassen = False, False, "", []
+            for key, zwischen in optionen:
+                direkt = {z: hat_angelegt(track, z, nah_m) for z in zwischen}
+                moeglich, reserve = zeitbilanz(punkte, zwischen,
+                                               min_halt_s=HALT_MOEGLICH_S)
+                teile = []
+                for z in zwischen:
+                    ma = min_abstand(track, z)
+                    lage = f"in {ma:.0f} m passiert" if ma is not None else "ohne Spur"
+                    r = reserve.get(z)
+                    zeit = f", Zeitreserve {r:+.0f} s" if r is not None else ""
+                    teile.append(f"{z} {lage}{zeit}")
+                belege = "; ".join(teile)
+                if any(direkt.values()) or moeglich:
+                    vorbei, grenzwertig, beleg = False, False, belege
+                    break
+                unmoeglich = [z for z in zwischen if not direkt.get(z)
+                              and reserve.get(z, 0) <= HALT_UNMOEGLICH_S]
+                if unmoeglich:
+                    vorbei, grenzwertig, beleg = True, False, belege
+                    ausgelassen = unmoeglich
+                else:
+                    vorbei, grenzwertig, beleg = False, True, belege
+                    break
+
+            if vorbei:
+                schliessen()
+                l = Leerfahrt(a.ship, a.stop, b.stop, a.exit, b.enter, gap,
+                              "Zwischenhalt nachweislich ausgelassen (Zeit reicht nicht)",
+                              "Leerfahrt", beleg, ausgelassen)
+                if not quert:
+                    l.einordnung = "Halt ausgelassen"
+                leer.append(l)
+                continue
+
+            # Track führt dicht am Zwischenhalt vorbei (oder fehlt): als
+            # gefahrene Linienfahrt mit nicht erfasstem Halt werten, damit
+            # daraus kein Scheinausfall wird.
+            kand = {k for k, _ in optionen}
+            if quert or grenzwertig:
+                grund = ("Zeitbilanz grenzwertig — ohne Ausfall als Linienfahrt gewertet"
+                         if grenzwertig else
+                         "Zwischenhalt nicht empfangen, zeitlich möglich — "
+                         "als Linienfahrt gewertet")
+                leer.append(Leerfahrt(a.ship, a.stop, b.stop, a.exit, b.enter, gap,
+                                      grund, "unklar (AIS-Lücke)", beleg))
+
+        if aktuell and aktuell.nach == a.stop and (aktuell.kandidaten & kand) \
+                and (a.exit - aktuell.an).total_seconds() / 60 <= 10:
+            aktuell.kandidaten &= kand
+            aktuell.nach = b.stop
+            aktuell.an = b.enter
+            aktuell.zeiten.setdefault(b.stop, b.enter)
+        else:
+            schliessen()
+            aktuell = IstFahrt(a.ship, set(kand), a.stop, b.stop, a.exit, b.enter,
+                               {a.stop: a.exit, b.stop: b.enter})
+    schliessen()
+    return fahrten, leer
+
+
+# ---------------------------------------------------------------------------
+# ABGLEICH SOLL / IST
+# ---------------------------------------------------------------------------
+
+
+def abgleich(soll: list[SollFahrt], ist: list[IstFahrt], toleranz_min: float):
+    """Ordnet jeder Soll-Fahrt höchstens eine Ist-Fahrt zu.
+
+    Verglichen wird nicht nur die Startzeit, sondern die Zeit an allen
+    gemeinsamen Halten (Median der Abweichungen). Dadurch werden auch
+    Ist-Fahrten erkannt, deren Anfang im AIS fehlt.
+    """
+    kandidaten = []
+    for si, s in enumerate(soll):
+        for ii, i in enumerate(ist):
+            if (s.linie, s.richtung) not in i.kandidaten:
+                continue
+            # Die beobachteten Halte müssen zur Haltefolge der Soll-Fahrt
+            # passen. Ohne diese Bedingung könnte ein Lauf einer Linie der
+            # Soll-Fahrt einer anderen zugeschlagen werden, sobald beide
+            # Linien sich einen Anleger teilen.
+            fremd = set(i.zeiten) - set(s.zeiten)
+            if fremd - AUSLASSBAR:
+                continue
+            gemeinsam = set(s.zeiten) & set(i.zeiten)
+            if not gemeinsam:
+                continue
+            deltas = [(i.zeiten[h] - s.zeiten[h]).total_seconds() / 60 for h in gemeinsam]
+            d = abs(statistics.median(deltas))
+            if d <= toleranz_min:
+                kandidaten.append((d, -len(gemeinsam), si, ii))
+
+    kandidaten.sort()
+    soll_belegt: dict[int, int] = {}
+    ist_belegt: set[int] = set()
+    for d, _, si, ii in kandidaten:
+        if si in soll_belegt or ii in ist_belegt:
+            continue
+        soll_belegt[si] = ii
+        ist_belegt.add(ii)
+
+    treffer = [(soll[si], ist[ii]) for si, ii in soll_belegt.items()]
+    ausfaelle = [s for si, s in enumerate(soll) if si not in soll_belegt]
+    ist_ohne_soll = [i for ii, i in enumerate(ist) if ii not in ist_belegt]
+    return treffer, ausfaelle, ist_ohne_soll
+
+
+def empfangsdichte(zeiten: list[datetime], t0: datetime, t1: datetime) -> int:
+    return bisect.bisect_right(zeiten, t1) - bisect.bisect_left(zeiten, t0)
+
+
+# ---------------------------------------------------------------------------
+# AUSGABE
+# ---------------------------------------------------------------------------
+
+
+def hhmm(t: datetime) -> str:
+    return t.astimezone(TZ).strftime("%H:%M")
+
+
+def schreibe_csv(pfad: str, felder: list[str], zeilen: Iterable[dict]) -> None:
+    with open(pfad, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=felder, delimiter=";")
+        w.writeheader()
+        for z in zeilen:
+            w.writerow(z)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--db", default="hadag_ais.sqlite")
+    ap.add_argument("--fahrplan", nargs="+", default=["faehre_fahrplan.csv"],
+                    help="eine oder mehrere Fahrplandateien, z.B. "
+                         "faehre_fahrplan.csv fahrplan_68.csv")
+    ap.add_argument("--gtfs-dir", default=".")
+    ap.add_argument("--datum", required=True, help="Stichtag, z.B. 2026-09-21")
+    ap.add_argument("--linien", default="62,64")
+    ap.add_argument("--airbus-frei", default="",
+                    help="Airbus-Schließtage ohne 68-Betrieb, z.B. "
+                         "2026-12-21..2027-01-01,2026-10-02")
+    ap.add_argument("--radius", type=float, default=200.0,
+                    help="Geofence-Radius je Anleger in Metern")
+    ap.add_argument("--nah", type=float, default=150.0,
+                    help="Bis zu diesem Abstand (m) gilt ein Zwischenhalt als "
+                         "angelaufen, unabhängig vom Tempo; darüber nur mit "
+                         "einer Meldung unter 5 kn im 250-m-Umkreis")
+    ap.add_argument("--toleranz", type=float, default=25.0,
+                    help="Zeitfenster Soll/Ist in Minuten")
+    ap.add_argument("--fenster", type=float, default=30.0,
+                    help="Umfeld in Minuten für die Zuordnung Leerfahrt <-> Ausfall")
+    ap.add_argument("--min-meldungen", type=int, default=5,
+                    help="Ab wie vielen Flottenmeldungen im Fenster ±15 min ein "
+                         "fehlender Lauf als Ausfall gewertet wird")
+    ap.add_argument("--out-dir", default=".")
+    args = ap.parse_args()
+
+    tag = date.fromisoformat(args.datum)
+    linien = {x.strip() for x in args.linien.split(",") if x.strip()}
+    airbus_frei = parse_tage(args.airbus_frei)
+    os.makedirs(args.out_dir, exist_ok=True)
+
+    # --- Fahrplan und Liniennetz ---
+    trips, muster = lies_fahrplan(args.fahrplan)
+    netz = netz_aus_mustern(muster)
+    aktiv = aktive_services(args.gtfs_dir, tag)
+    soll, verworfen = soll_fahrten(trips, tag, linien, aktiv, airbus_frei)
+
+    # --- AIS ---
+    by_ship, alle_zeiten = load_positions(args.db, tag)
+    if not alle_zeiten:
+        sys.exit(f"Keine AIS-Positionen für {tag} in {args.db}.")
+
+    alle_ist: list[IstFahrt] = []
+    alle_leer: list[Leerfahrt] = []
+    for ship, pings in by_ship.items():
+        calls = merge_doppelhalte(calls_for_ship(ship, pings, args.radius))
+        f, l = auswerten_schiff(calls, pings, netz, nah_m=args.nah)
+        alle_ist.extend(f)
+        alle_leer.extend(l)
+
+    tag_start = datetime.combine(tag, datetime.min.time(), tzinfo=TZ)
+    tag_ende = tag_start + timedelta(days=1)
+    # Für die Beweisführung bleibt der gepufferte Bestand erhalten: eine
+    # Fahrt um 24:01 des Verkehrstags liegt kalendarisch schon im Folgetag.
+    leer_alle = list(alle_leer)
+    alle_ist = [i for i in alle_ist if tag_start <= i.ab < tag_ende]
+    alle_leer = [l for l in alle_leer if tag_start <= l.ab < tag_ende]
+    for l in leer_alle:   # dieselben Objekte wie in alle_leer
+        if l.von in FINKENWERDER_SEITE or l.nach in FINKENWERDER_SEITE:
+            continue
+        if l.ausgelassen:
+            # z.B. 62 Bubendey-Ufer -> Dockland ohne Neumühlen: keine
+            # Leerfahrt, sondern eine Linienfahrt mit ausgelassenem Halt
+            l.einordnung = "Halt ausgelassen"
+        elif l.einordnung in ("Leerfahrt", "unklar (AIS-Lücke)"):
+            l.einordnung = "Umsetzfahrt (ohne Finkenwerder-Bezug)"
+    tages_meldungen = len([t for t in alle_zeiten if tag_start <= t < tag_ende])
+
+    print("=" * 78)
+    print(f"HADAG — Ausfälle Linien {', '.join(sorted(linien))} und elbquerende "
+          f"Leerfahrten am {tag.strftime('%d.%m.%Y')} ({['Mo','Di','Mi','Do','Fr','Sa','So'][tag.weekday()]})")
+    print("=" * 78)
+    print(f"AIS-Positionsmeldungen am Stichtag : {tages_meldungen}")
+    print(f"Schiffe mit Meldungen              : {len(by_ship)}")
+    print(f"erkannte Fahrgastfahrten (alle Linien): {len(alle_ist)}")
+    if aktiv is None:
+        print("WARNUNG: keine Kalenderdaten gefunden — alle Fahrten des "
+              "Fahrplans werden gewertet. Ausfallzahlen nicht belastbar.")
+    if not os.path.exists(os.path.join(args.gtfs_dir, "calendar_dates.txt")):
+        print("Hinweis: calendar_dates.txt fehlt — Feiertags- und "
+              "Sonderregelungen sind nicht berücksichtigt.")
+    if "68" in linien and not any(t["linie"] == "68" for t in trips.values()):
+        print("WARNUNG: Linie 68 angefragt, aber kein 68-Fahrplan geladen — "
+              "fahrplan_68.csv mit --fahrplan übergeben.")
+    elif "68" in linien and tag.weekday() < 5 and tag not in airbus_frei \
+            and not any(s.linie == "68" for s in soll):
+        print("WARNUNG: Stichtag liegt außerhalb der Gültigkeit von "
+              "fahrplan_68.csv — für Linie 68 kein Soll. Aktuellen Aushang "
+              "in fahrplan_68_erzeugen.py eintragen.")
+    print(f"Soll-Fahrten am Stichtag           : {len(soll)}"
+          + (f"  ({verworfen} ohne verwertbare Halte übersprungen)" if verworfen else ""))
+
+    ist_rel = [i for i in alle_ist
+               if any(l in linien for l, _ in i.kandidaten)]
+    treffer, ausfaelle, ist_ohne_soll = abgleich(soll, ist_rel, args.toleranz)
+
+    # Eine wiedergefundene Fahrt, bei der ein Fahrplanhalt nachweislich
+    # ausgelassen wurde (Zeitbilanz reicht nicht), zählt als Ausfall: Die
+    # Fahrgäste an diesem Halt wurden nicht befördert.
+    def ausgelassener_halt(s: SollFahrt, schiff: Optional[str]) -> str:
+        """Halt, den diese Soll-Fahrt nachweislich ausgelassen hat.
+
+        Zugerechnet wird nur, wenn Ableger und Anleger der Fahrt ohne Halt
+        beide auf der Strecke der Soll-Fahrt liegen, in dieser Reihenfolge,
+        der ausgelassene Halt dazwischen, und die Abfahrt zur Soll-Zeit am
+        Ableger passt.
+        """
+        folge = list(s.zeiten)
+        for l in leer_alle:
+            if not l.ausgelassen or (schiff and l.ship != schiff):
+                continue
+            if l.von not in s.zeiten or l.nach not in s.zeiten:
+                continue
+            i, j = folge.index(l.von), folge.index(l.nach)
+            if j <= i:
+                continue
+            # Ohne Schiffsbezug (Soll-Fahrt gar nicht wiedergefunden) nur
+            # eng gekoppelt zuordnen, sonst bekommt der Ausfall die
+            # Leerfahrt eines anderen Schiffs als Begründung.
+            tol = args.toleranz if schiff else 10.0
+            if abs((l.ab - s.zeiten[l.von]).total_seconds()) / 60 > tol:
+                continue
+            for z in l.ausgelassen:
+                if z in folge[i + 1:j]:
+                    return z
+        return ""
+
+    halt_fehlt: dict[str, str] = {}
+    behalten = []
+    for s, i in treffer:
+        z = ausgelassener_halt(s, i.ship)
+        if z:
+            ausfaelle.append(s)
+            halt_fehlt[s.trip_id] = z
+        else:
+            behalten.append((s, i))
+    treffer = behalten
+    for s in ausfaelle:
+        if s.trip_id not in halt_fehlt:
+            z = ausgelassener_halt(s, None)
+            if z:
+                halt_fehlt[s.trip_id] = z
+
+    # Ist an einem Werktag keine einzige 68-Fahrt zu sehen, ist ein
+    # Airbus-Schließtag die naheliegende Erklärung, nicht 145 Ausfälle.
+    ist_68 = sum(1 for i in alle_ist if any(l == "68" for l, _ in i.kandidaten))
+    kein_68_betrieb = "68" in linien and ist_68 == 0
+
+    def ist_nah(a: str, b: str, meter: float = 1500.0) -> bool:
+        pa = STOPS.get(a) or DEPOTS.get(a)
+        pb = STOPS.get(b) or DEPOTS.get(b)
+        return bool(pa and pb and hav(*pa, *pb) <= meter)
+
+    def leer_im_korridor(s: SollFahrt, minuten: float = 20.0) -> str:
+        """Querte im Zeitfenster ein Schiff leer dieselbe Relation?"""
+        hits = []
+        for l in leer_alle:
+            if l.einordnung.startswith("Umsetzfahrt"):
+                continue
+            if abs((l.ab - s.ab).total_seconds()) / 60 > minuten:
+                continue
+            if ist_nah(l.von, s.von) and ist_nah(l.nach, s.nach):
+                hits.append(f"{l.ship} {hhmm(l.ab)} {l.von} → {l.nach}")
+        return "; ".join(hits)
+
+    def am_liegeplatz(s: SollFahrt, minuten: float = 8.0) -> str:
+        """Fuhr ein Schiff zur Soll-Zeit dieselbe Relation, beginnend oder
+        endend am Liegeplatz statt am Anleger? Typisch für die letzte Fahrt
+        (64 um 00:01 -> Liegeplatz Finkenwerder West): Die Fahrt findet
+        statt, der kurze Halt am Anleger wird nur nicht erfasst."""
+        for l in leer_alle:
+            if l.von not in DEPOTS and l.nach not in DEPOTS:
+                continue
+            if abs((l.ab - s.ab).total_seconds()) / 60 > minuten:
+                continue
+            if ist_nah(l.von, s.von) and ist_nah(l.nach, s.nach):
+                return f"{l.ship} {hhmm(l.ab)} {l.von} → {l.nach}"
+        return ""
+
+    def koords(name: str) -> list[tuple[float, float]]:
+        if name == "Landungsbrücken":
+            return [STOPS[b] for b in LANDUNGSBRUECKEN]
+        p = STOPS.get(name) or DEPOTS.get(name)
+        return [p] if p else []
+
+    def liegeplatz_nah(name: str, meter: float = 1000.0) -> list[tuple[float, float]]:
+        return [p for p in DEPOTS.values()
+                if any(hav(*p, *q) <= meter for q in koords(name))]
+
+    letzte_je: dict[tuple[str, str, str], SollFahrt] = {}
+    for s in soll:
+        k = (s.linie, s.von, s.nach)
+        if k not in letzte_je or s.ab > letzte_je[k].ab:
+            letzte_je[k] = s
+    letzte_fahrten = {s.trip_id for s in letzte_je.values()}
+
+    def erbracht_ueber_liegeplatz(s: SollFahrt, r_m: float = 250.0) -> str:
+        """Endet (oder beginnt) die Fahrt an einem Liegeplatz neben dem
+        Anleger, statt am Anleger selbst? Beispiel: letzte 64 um 00:01
+        Teufelsbrück -> Liegeplatz Finkenwerder West. Die Fahrt gilt dann
+        als erbracht. Geprüft wird direkt an der Fahrspur: Abfahrt am
+        Ableger (oder Liegeplatz daneben) zur Soll-Zeit, danach Ankunft am
+        Anleger oder am Liegeplatz daneben bis Soll-Ankunft + Toleranz."""
+        # Nur die letzte Fahrt des Tages je Linie und Richtung, und nur
+        # wenn sie tatsächlich am Liegeplatz endet — sonst könnte eine
+        # Werkstatt- oder Umsetzfahrt tagsüber einen echten Ausfall decken.
+        if s.trip_id not in letzte_fahrten:
+            return ""
+        start = koords(s.von)
+        ziel = liegeplatz_nah(s.nach)
+        if not ziel:
+            return ""
+        t_ab0 = s.ab - timedelta(minutes=10)
+        t_ab1 = s.ab + timedelta(minutes=args.toleranz)
+        t_an1 = s.an + timedelta(minutes=args.toleranz)
+        for ship, pings in by_ship.items():
+            t_start = None
+            for t, lat, lon, _sog in pings:
+                if t_start is None:
+                    if t_ab0 <= t <= t_ab1 and any(hav(lat, lon, *p) <= r_m for p in start):
+                        t_start = t
+                elif t > t_an1:
+                    break
+                elif t > t_start + timedelta(minutes=2) and \
+                        any(hav(lat, lon, *p) <= r_m for p in ziel) and \
+                        not any(hav(lat, lon, *p) <= r_m for p in start):
+                    return ship
+        return ""
+
+    jetzt = datetime.now(TZ)
+    rest = []
+    for s in ausfaelle:
+        schiff = erbracht_ueber_liegeplatz(s) if s.ab <= jetzt else ""
+        if schiff:
+            treffer.append((s, None))
+        else:
+            rest.append(s)
+    ausfaelle = rest
+
+    ausfall_rows = []
+    for s in ausfaelle:
+        n = empfangsdichte(alle_zeiten, s.ab - timedelta(minutes=15),
+                           s.ab + timedelta(minutes=15))
+        if s.linie == "68" and kein_68_betrieb:
+            bewertung = "unklar (kein 68-Betrieb erkennbar)"
+        elif s.ab > jetzt - timedelta(minutes=args.toleranz):
+            bewertung = "unklar (Fahrt liegt in der Zukunft)"
+        elif am_liegeplatz(s):
+            bewertung = "unklar (Fahrt beginnt/endet am Liegeplatz)"
+        elif s.trip_id in halt_fehlt:
+            bewertung = f"Ausfall (belastbar) — Halt {halt_fehlt[s.trip_id]} ausgelassen"
+        elif n >= args.min_meldungen:
+            bewertung = "Ausfall (belastbar)"
+        else:
+            bewertung = "unklar (AIS-Lücke)"
+        ausfall_rows.append({
+            "leerfahrt_im_korridor": leer_im_korridor(s),
+            "linie": s.linie,
+            "soll_ab": hhmm(s.ab),
+            "soll_an": hhmm(s.an),
+            "richtung": f"{s.von} → {s.nach}",
+            "fahrtziel": s.richtung,
+            "bewertung": bewertung,
+            "ais_meldungen_im_fenster": n,
+            "trip_id": s.trip_id,
+            "_ab": s.ab,
+            "_stops": list(s.zeiten),
+        })
+    ausfall_rows.sort(key=lambda r: (r["_ab"], r["linie"]))
+    belastbar = [r for r in ausfall_rows if r["bewertung"].startswith("Ausfall")]
+
+    print(f"\nSoll-Fahrten mit AIS-Entsprechung   : {len(treffer)}")
+    print(f"Soll-Fahrten ohne AIS-Entsprechung  : {len(ausfall_rows)}"
+          f"  (belastbar: {len(belastbar)}, "
+          f"unklar: {len(ausfall_rows) - len(belastbar)})")
+    print(f"AIS-Fahrten ohne Soll-Entsprechung  : {len(ist_ohne_soll)}")
+    if kein_68_betrieb:
+        print("Hinweis: keine einzige 68-Fahrt beobachtet — vermutlich "
+              "Airbus-Schließtag; 68-Ausfälle nicht als belastbar gewertet.")
+
+    print("\nJe Linie:  Soll  erkannt  belastb.Ausfall  unklar  Quote(belastbar)")
+    for lin in sorted(linien, key=lambda x: (len(x), x)):
+        n_soll = sum(1 for s in soll if s.linie == lin)
+        n_tr = sum(1 for s, _ in treffer if s.linie == lin)
+        n_b = sum(1 for r in belastbar if r["linie"] == lin)
+        n_u = sum(1 for r in ausfall_rows if r["linie"] == lin) - n_b
+        quote = f"{n_b / n_soll * 100:5.1f} %" if n_soll else "   –"
+        print(f"  {lin:<7}{n_soll:>5}{n_tr:>9}{n_b:>17}{n_u:>8}{quote:>18}")
+
+    print("\n" + "-" * 78)
+    print("1) AUSGEFALLENE FAHRTEN (belastbar)")
+    print("-" * 78)
+    if belastbar:
+        print(f"{'Linie':<6}{'Soll ab':<9}{'Soll an':<9}{'Richtung':<44}{'AIS':>5}")
+        for r in belastbar:
+            print(f"{r['linie']:<6}{r['soll_ab']:<9}{r['soll_an']:<9}"
+                  f"{r['richtung'][:43]:<44}{r['ais_meldungen_im_fenster']:>5}")
+            if r["leerfahrt_im_korridor"]:
+                print(f"       ↳ zeitgleich leer auf derselben Relation: "
+                      f"{r['leerfahrt_im_korridor']}")
+    else:
+        print("keine")
+
+    print("\n" + "-" * 78)
+    print("2) ELBQUERENDE LEERFAHRTEN")
+    print("-" * 78)
+    alle_leer.sort(key=lambda l: l.ab)
+    gesichert = [l for l in alle_leer if l.einordnung == "Leerfahrt"]
+    umsetz = [l for l in alle_leer if l.einordnung.startswith("Umsetzfahrt")]
+    ausgelassen_n = sum(1 for l in alle_leer if l.ausgelassen)
+    print(f"Fahrten mit nachweislich ausgelassenem Halt (Zeitbilanz): {ausgelassen_n}")
+    unklare = [l for l in alle_leer if l.einordnung.startswith("unklar")]
+
+    def umlauf_kontext(l: Leerfahrt) -> tuple[str, str]:
+        """Welche Linie fuhr das Schiff unmittelbar davor bzw. danach?"""
+        eigene = sorted([f for f in alle_ist if f.ship == l.ship], key=lambda f: f.ab)
+        davor = [f for f in eigene if f.an <= l.ab]
+        danach = [f for f in eigene if f.ab >= l.an]
+        def lbl(f):
+            return "/".join(sorted({x for x, _ in f.kandidaten}))
+        return (f"{lbl(davor[-1])} bis {hhmm(davor[-1].an)}" if davor else "",
+                f"{lbl(danach[0])} ab {hhmm(danach[0].ab)}" if danach else "")
+
+    leer_rows = []
+    for l in alle_leer:
+        davor, danach = umlauf_kontext(l)
+        leer_rows.append({
+            "ab": hhmm(l.ab), "an": hhmm(l.an), "schiff": l.ship,
+            "ableger": l.von, "anleger": l.nach,
+            "dauer_min": round(l.minuten, 1),
+            "einordnung": l.einordnung, "grund": l.grund, "beleg": l.belege,
+            "linie_davor": davor, "linie_danach": danach,
+            "ab_iso": l.ab.isoformat(timespec="seconds"),
+        })
+    print(f"gesicherte Leerfahrten: {len(gesichert)}   "
+          f"(zusätzlich {len(unklare)} Querungen unklar, weil ein Zwischenhalt "
+          f"nur nicht empfangen worden sein könnte; {len(umsetz)} Umsetzfahrten "
+          f"ohne Finkenwerder-Bezug nicht gezählt)")
+    print(f"\n{'Ab':<7}{'An':<7}{'Schiff':<19}{'Ableger':<24}{'Anleger':<24}{'Umlauf':<22}")
+    for r in leer_rows:
+        if r["einordnung"] != "Leerfahrt":
+            continue
+        umlauf = f"{r['linie_davor']} → {r['linie_danach']}".strip(" →")
+        print(f"{r['ab']:<7}{r['an']:<7}{r['schiff'][:18]:<19}"
+              f"{r['ableger'][:23]:<24}{r['anleger'][:23]:<24}{umlauf[:21]:<22}")
+    if not gesichert:
+        print("keine")
+
+    # --- Zusammenhang ---
+    zus_rows = []
+    for l in gesichert:
+        umfeld = []
+        for r in ausfall_rows:
+            delta = (r["_ab"] - l.ab).total_seconds() / 60
+            if abs(delta) > args.fenster:
+                continue
+            # Kein Zirkelschluss: Ist die Leerfahrt selbst die direkt
+            # gefahrene Soll-Fahrt (Halt ausgelassen), ist sie nicht die
+            # Ursache des Ausfalls, sondern der Ausfall.
+            if f"{l.ship} {hhmm(l.ab)}" in r["leerfahrt_im_korridor"]:
+                continue
+            # Räumlicher Bezug: ein Ende der Leerfahrt liegt nahe an einem
+            # Halt der ausgefallenen Fahrt.
+            if not any(ist_nah(ende, h, ZUSAMMENHANG_RADIUS_M)
+                       for ende in (l.von, l.nach) for h in r["_stops"]):
+                continue
+            umfeld.append((delta, r))
+        umfeld.sort(key=lambda x: abs(x[0]))
+        if umfeld:
+            for delta, r in umfeld:
+                zus_rows.append({
+                    "leerfahrt_ab": hhmm(l.ab), "leerfahrt_an": hhmm(l.an),
+                    "schiff": l.ship, "ableger": l.von, "anleger": l.nach,
+                    "ausfall_linie": r["linie"], "ausfall_soll_ab": r["soll_ab"],
+                    "ausfall_richtung": r["richtung"],
+                    "ausfall_bewertung": r["bewertung"],
+                    "delta_min": round(delta, 1),
+                })
+        else:
+            zus_rows.append({
+                "leerfahrt_ab": hhmm(l.ab), "leerfahrt_an": hhmm(l.an),
+                "schiff": l.ship, "ableger": l.von, "anleger": l.nach,
+                "ausfall_linie": "", "ausfall_soll_ab": "",
+                "ausfall_richtung": "kein Ausfall im Zeitfenster",
+                "ausfall_bewertung": "", "delta_min": "",
+            })
+
+    mit_ausfall = {r["leerfahrt_ab"] for r in zus_rows if r["ausfall_linie"]}
+    print("\n" + "-" * 78)
+    print(f"3) ZUSAMMENHANG (Zeitfenster ±{args.fenster:.0f} min)")
+    print("-" * 78)
+    print(f"{len(mit_ausfall)} von {len(gesichert)} gesicherten elbquerenden Leerfahrten "
+          f"fallen in das Umfeld mindestens eines Ausfalls auf {', '.join(sorted(linien))}.")
+    for r in zus_rows:
+        if not r["ausfall_linie"]:
+            continue
+        print(f"  {r['leerfahrt_ab']} {r['schiff']:<18} {r['ableger']} → {r['anleger']}"
+              f"   |  Linie {r['ausfall_linie']} {r['ausfall_soll_ab']} "
+              f"{r['ausfall_richtung'][:38]}, Δ {r['delta_min']:+} min, {r['ausfall_bewertung']}")
+
+    for r in ausfall_rows:
+        r.pop("_ab", None)
+        r.pop("_stops", None)
+
+    d = tag.isoformat()
+    p1 = os.path.join(args.out_dir, f"ausfaelle_{d}.csv")
+    p2 = os.path.join(args.out_dir, f"leerfahrten_{d}.csv")
+    p3 = os.path.join(args.out_dir, f"zusammenhang_{d}.csv")
+    schreibe_csv(p1, ["linie", "soll_ab", "soll_an", "richtung", "fahrtziel",
+                      "bewertung", "leerfahrt_im_korridor",
+                      "ais_meldungen_im_fenster", "trip_id"], ausfall_rows)
+    schreibe_csv(p2, ["ab", "an", "schiff", "ableger", "anleger", "dauer_min",
+                      "einordnung", "grund", "beleg", "linie_davor",
+                      "linie_danach", "ab_iso"], leer_rows)
+    schreibe_csv(p3, ["leerfahrt_ab", "leerfahrt_an", "schiff", "ableger",
+                      "anleger", "ausfall_linie", "ausfall_soll_ab",
+                      "ausfall_richtung", "ausfall_bewertung", "delta_min"], zus_rows)
+    # Vollständige Abgleichsliste: jede Soll-Fahrt mit Status. Grundlage
+    # für die Website (importiere_auswertung.py).
+    bew_je_trip = {r["trip_id"]: r["bewertung"] for r in ausfall_rows}
+    abgl_rows = []
+    for s_, i_ in treffer:
+        abgl_rows.append({"linie": s_.linie, "trip_id": s_.trip_id,
+                          "soll_ab": s_.ab.isoformat(timespec="seconds"),
+                          "von": s_.von, "nach": s_.nach, "fahrtziel": s_.richtung,
+                          "status": "gefahren",
+                          "ist_ab": i_.ab.isoformat(timespec="seconds") if i_ else "",
+                          "schiff": i_.ship if i_ else "", "bewertung": "gefahren"})
+    for s_ in ausfaelle:
+        b = bew_je_trip.get(s_.trip_id, "")
+        abgl_rows.append({"linie": s_.linie, "trip_id": s_.trip_id,
+                          "soll_ab": s_.ab.isoformat(timespec="seconds"),
+                          "von": s_.von, "nach": s_.nach, "fahrtziel": s_.richtung,
+                          "status": "ausgefallen" if b.startswith("Ausfall") else "unbekannt",
+                          "ist_ab": "", "schiff": "", "bewertung": b})
+    abgl_rows.sort(key=lambda r: (r["soll_ab"], r["linie"]))
+    p4 = os.path.join(args.out_dir, f"abgleich_{d}.csv")
+    schreibe_csv(p4, ["linie", "trip_id", "soll_ab", "von", "nach", "fahrtziel",
+                      "status", "ist_ab", "schiff", "bewertung"], abgl_rows)
+    print(f"\nGeschrieben:\n  {p1}\n  {p2}\n  {p3}\n  {p4}")
+
+
+if __name__ == "__main__":
+    main()

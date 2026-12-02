@@ -1,0 +1,17 @@
+[Unit]
+Description=HADAG AIS lokaler Empfaenger Finkenwerder (WireGuard/UDP -> SQLite)
+After=network-online.target wg-quick@wg0.service
+Wants=network-online.target wg-quick@wg0.service
+
+[Service]
+Type=simple
+User=hadag
+Group=hadag
+WorkingDirectory=/opt/hadag
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/hadag/venv/bin/python /opt/hadag/ais_lokal_empfang.py --db /opt/hadag/hadag_ais.sqlite --host 10.77.0.1 --port 10110 --flotte /opt/hadag/hadag_flotte_mmsi.csv
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

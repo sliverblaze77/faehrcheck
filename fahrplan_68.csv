@@ -1,0 +1,647 @@
+linie,trip_id,service_id,richtung,stop_sequence,haltestelle,stop_id,ankunft,abfahrt
+68,68_T_0525,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,05:25:00,05:25:00
+68,68_T_0525,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,05:32:00,05:32:00
+68,68_T_0533,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,05:33:00,05:33:00
+68,68_T_0533,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,05:40:00,05:40:00
+68,68_T_0539,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,05:39:00,05:39:00
+68,68_T_0539,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,05:46:00,05:46:00
+68,68_T_0545,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,05:45:00,05:45:00
+68,68_T_0545,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,05:52:00,05:52:00
+68,68_T_0555,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,05:55:00,05:55:00
+68,68_T_0555,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:02:00,06:02:00
+68,68_T_0604,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,06:04:00,06:04:00
+68,68_T_0604,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:11:00,06:11:00
+68,68_T_0611_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,06:11:00,06:11:00
+68,68_T_0611_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:18:00,06:18:00
+68,68_T_0619_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,06:19:00,06:19:00
+68,68_T_0619_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:26:00,06:26:00
+68,68_T_0626_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,06:26:00,06:26:00
+68,68_T_0626_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:33:00,06:33:00
+68,68_T_0634_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,06:34:00,06:34:00
+68,68_T_0634_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:41:00,06:41:00
+68,68_T_0641_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,06:41:00,06:41:00
+68,68_T_0641_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:48:00,06:48:00
+68,68_T_0649_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,06:49:00,06:49:00
+68,68_T_0649_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:56:00,06:56:00
+68,68_T_0656_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,06:56:00,06:56:00
+68,68_T_0656_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:03:00,07:03:00
+68,68_T_0704_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,07:04:00,07:04:00
+68,68_T_0704_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:11:00,07:11:00
+68,68_T_0711_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,07:11:00,07:11:00
+68,68_T_0711_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:18:00,07:18:00
+68,68_T_0719_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,07:19:00,07:19:00
+68,68_T_0719_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:26:00,07:26:00
+68,68_T_0726_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,07:26:00,07:26:00
+68,68_T_0726_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:33:00,07:33:00
+68,68_T_0734_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,07:34:00,07:34:00
+68,68_T_0734_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:41:00,07:41:00
+68,68_T_0741_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,07:41:00,07:41:00
+68,68_T_0741_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:48:00,07:48:00
+68,68_T_0749_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,07:49:00,07:49:00
+68,68_T_0749_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:56:00,07:56:00
+68,68_T_0756_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,07:56:00,07:56:00
+68,68_T_0756_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:03:00,08:03:00
+68,68_T_0804_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,08:04:00,08:04:00
+68,68_T_0804_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:11:00,08:11:00
+68,68_T_0811_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,08:11:00,08:11:00
+68,68_T_0811_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:18:00,08:18:00
+68,68_T_0819_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,08:19:00,08:19:00
+68,68_T_0819_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:26:00,08:26:00
+68,68_T_0826_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,08:26:00,08:26:00
+68,68_T_0826_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:33:00,08:33:00
+68,68_T_0834_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,08:34:00,08:34:00
+68,68_T_0834_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:41:00,08:41:00
+68,68_T_0841_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,08:41:00,08:41:00
+68,68_T_0841_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:48:00,08:48:00
+68,68_T_0849_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,08:49:00,08:49:00
+68,68_T_0849_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:56:00,08:56:00
+68,68_T_0856_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,08:56:00,08:56:00
+68,68_T_0856_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,09:03:00,09:03:00
+68,68_T_0904,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,09:04:00,09:04:00
+68,68_T_0904,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,09:11:00,09:11:00
+68,68_T_0908,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,09:08:00,09:08:00
+68,68_T_0908,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,09:15:00,09:15:00
+68,68_T_0922,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,09:22:00,09:22:00
+68,68_T_0922,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,09:29:00,09:29:00
+68,68_T_1240,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,12:40:00,12:40:00
+68,68_T_1240,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,12:47:00,12:47:00
+68,68_T_1304,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,13:04:00,13:04:00
+68,68_T_1304,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,13:11:00,13:11:00
+68,68_T_1334,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,13:34:00,13:34:00
+68,68_T_1334,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,13:41:00,13:41:00
+68,68_T_1349,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,13:49:00,13:49:00
+68,68_T_1349,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,13:56:00,13:56:00
+68,68_T_1404,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,14:04:00,14:04:00
+68,68_T_1404,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:11:00,14:11:00
+68,68_T_1413,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,14:13:00,14:13:00
+68,68_T_1413,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:20:00,14:20:00
+68,68_T_1424,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,14:24:00,14:24:00
+68,68_T_1424,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:31:00,14:31:00
+68,68_T_1431,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,14:31:00,14:31:00
+68,68_T_1431,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:38:00,14:38:00
+68,68_T_1439,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,14:39:00,14:39:00
+68,68_T_1439,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:46:00,14:46:00
+68,68_T_1447,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,14:47:00,14:47:00
+68,68_T_1447,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:54:00,14:54:00
+68,68_T_1454,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,14:54:00,14:54:00
+68,68_T_1454,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:01:00,15:01:00
+68,68_T_1501_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,15:01:00,15:01:00
+68,68_T_1501_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:08:00,15:08:00
+68,68_T_1509_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,15:09:00,15:09:00
+68,68_T_1509_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:16:00,15:16:00
+68,68_T_1516_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,15:16:00,15:16:00
+68,68_T_1516_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:23:00,15:23:00
+68,68_T_1524_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,15:24:00,15:24:00
+68,68_T_1524_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:31:00,15:31:00
+68,68_T_1531_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,15:31:00,15:31:00
+68,68_T_1531_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:38:00,15:38:00
+68,68_T_1539_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,15:39:00,15:39:00
+68,68_T_1539_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:46:00,15:46:00
+68,68_T_1546_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,15:46:00,15:46:00
+68,68_T_1546_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:53:00,15:53:00
+68,68_T_1554_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,15:54:00,15:54:00
+68,68_T_1554_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:01:00,16:01:00
+68,68_T_1601_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,16:01:00,16:01:00
+68,68_T_1601_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:08:00,16:08:00
+68,68_T_1609_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,16:09:00,16:09:00
+68,68_T_1609_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:16:00,16:16:00
+68,68_T_1616_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,16:16:00,16:16:00
+68,68_T_1616_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:23:00,16:23:00
+68,68_T_1624_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,16:24:00,16:24:00
+68,68_T_1624_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:31:00,16:31:00
+68,68_T_1631_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,16:31:00,16:31:00
+68,68_T_1631_takt,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:38:00,16:38:00
+68,68_T_1639,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,16:39:00,16:39:00
+68,68_T_1639,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:46:00,16:46:00
+68,68_T_1647,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,16:47:00,16:47:00
+68,68_T_1647,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:54:00,16:54:00
+68,68_T_1654,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,16:54:00,16:54:00
+68,68_T_1654,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:01:00,17:01:00
+68,68_T_1701,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,17:01:00,17:01:00
+68,68_T_1701,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:08:00,17:08:00
+68,68_T_1709,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,17:09:00,17:09:00
+68,68_T_1709,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:16:00,17:16:00
+68,68_T_1717,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,17:17:00,17:17:00
+68,68_T_1717,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:24:00,17:24:00
+68,68_T_1724,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,17:24:00,17:24:00
+68,68_T_1724,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:31:00,17:31:00
+68,68_T_1731,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,17:31:00,17:31:00
+68,68_T_1731,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:38:00,17:38:00
+68,68_T_1739,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,17:39:00,17:39:00
+68,68_T_1739,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:46:00,17:46:00
+68,68_T_1747,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,17:47:00,17:47:00
+68,68_T_1747,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:54:00,17:54:00
+68,68_T_1754,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,17:54:00,17:54:00
+68,68_T_1754,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,18:01:00,18:01:00
+68,68_T_1804,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,18:04:00,18:04:00
+68,68_T_1804,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,18:11:00,18:11:00
+68,68_T_1809,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,18:09:00,18:09:00
+68,68_T_1809,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,18:16:00,18:16:00
+68,68_T_1834,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,18:34:00,18:34:00
+68,68_T_1834,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,18:41:00,18:41:00
+68,68_T_1904,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,19:04:00,19:04:00
+68,68_T_1904,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,19:11:00,19:11:00
+68,68_T_1934,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,19:34:00,19:34:00
+68,68_T_1934,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,19:41:00,19:41:00
+68,68_T_1952,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,19:52:00,19:52:00
+68,68_T_1952,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,19:59:00,19:59:00
+68,68_T_2034,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,20:34:00,20:34:00
+68,68_T_2034,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,20:41:00,20:41:00
+68,68_T_2104,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,21:04:00,21:04:00
+68,68_T_2104,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,21:11:00,21:11:00
+68,68_T_2122,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,21:22:00,21:22:00
+68,68_T_2122,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,21:29:00,21:29:00
+68,68_T_2137,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,21:37:00,21:37:00
+68,68_T_2137,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,21:44:00,21:44:00
+68,68_T_2157,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),1,Teufelsbrück,,21:57:00,21:57:00
+68,68_T_2157,68_MOFR_20260330_20261101,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,22:04:00,22:04:00
+68,68_A_0542,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,05:42:00,05:42:00
+68,68_A_0542,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,05:49:00,05:49:00
+68,68_A_0548,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,05:48:00,05:48:00
+68,68_A_0548,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,05:55:00,05:55:00
+68,68_A_0553,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,05:53:00,05:53:00
+68,68_A_0553,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,06:00:00,06:00:00
+68,68_A_0603,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,06:03:00,06:03:00
+68,68_A_0603,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,06:10:00,06:10:00
+68,68_A_0613,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,06:13:00,06:13:00
+68,68_A_0613,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,06:20:00,06:20:00
+68,68_A_0620_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,06:20:00,06:20:00
+68,68_A_0620_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,06:27:00,06:27:00
+68,68_A_0628_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,06:28:00,06:28:00
+68,68_A_0628_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,06:35:00,06:35:00
+68,68_A_0635_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,06:35:00,06:35:00
+68,68_A_0635_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,06:42:00,06:42:00
+68,68_A_0643_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,06:43:00,06:43:00
+68,68_A_0643_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,06:50:00,06:50:00
+68,68_A_0650_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,06:50:00,06:50:00
+68,68_A_0650_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,06:57:00,06:57:00
+68,68_A_0658_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,06:58:00,06:58:00
+68,68_A_0658_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,07:05:00,07:05:00
+68,68_A_0705_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,07:05:00,07:05:00
+68,68_A_0705_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,07:12:00,07:12:00
+68,68_A_0713_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,07:13:00,07:13:00
+68,68_A_0713_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,07:20:00,07:20:00
+68,68_A_0720_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,07:20:00,07:20:00
+68,68_A_0720_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,07:27:00,07:27:00
+68,68_A_0728_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,07:28:00,07:28:00
+68,68_A_0728_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,07:35:00,07:35:00
+68,68_A_0735_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,07:35:00,07:35:00
+68,68_A_0735_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,07:42:00,07:42:00
+68,68_A_0743_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,07:43:00,07:43:00
+68,68_A_0743_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,07:50:00,07:50:00
+68,68_A_0750_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,07:50:00,07:50:00
+68,68_A_0750_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,07:57:00,07:57:00
+68,68_A_0758_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,07:58:00,07:58:00
+68,68_A_0758_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,08:05:00,08:05:00
+68,68_A_0805_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,08:05:00,08:05:00
+68,68_A_0805_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,08:12:00,08:12:00
+68,68_A_0813_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,08:13:00,08:13:00
+68,68_A_0813_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,08:20:00,08:20:00
+68,68_A_0820_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,08:20:00,08:20:00
+68,68_A_0820_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,08:27:00,08:27:00
+68,68_A_0828_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,08:28:00,08:28:00
+68,68_A_0828_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,08:35:00,08:35:00
+68,68_A_0835_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,08:35:00,08:35:00
+68,68_A_0835_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,08:42:00,08:42:00
+68,68_A_0843_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,08:43:00,08:43:00
+68,68_A_0843_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,08:50:00,08:50:00
+68,68_A_0850_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,08:50:00,08:50:00
+68,68_A_0850_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,08:57:00,08:57:00
+68,68_A_0858_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,08:58:00,08:58:00
+68,68_A_0858_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,09:05:00,09:05:00
+68,68_A_0905_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,09:05:00,09:05:00
+68,68_A_0905_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,09:12:00,09:12:00
+68,68_A_0913,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,09:13:00,09:13:00
+68,68_A_0913,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,09:20:00,09:20:00
+68,68_A_0917,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,09:17:00,09:17:00
+68,68_A_0917,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,09:24:00,09:24:00
+68,68_A_0931,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,09:31:00,09:31:00
+68,68_A_0931,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,09:38:00,09:38:00
+68,68_A_1230,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,12:30:00,12:30:00
+68,68_A_1230,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,12:37:00,12:37:00
+68,68_A_1251,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,12:51:00,12:51:00
+68,68_A_1251,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,12:58:00,12:58:00
+68,68_A_1319,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,13:19:00,13:19:00
+68,68_A_1319,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,13:26:00,13:26:00
+68,68_A_1334_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,13:34:00,13:34:00
+68,68_A_1334_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,13:41:00,13:41:00
+68,68_A_1349_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,13:49:00,13:49:00
+68,68_A_1349_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,13:56:00,13:56:00
+68,68_A_1404,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,14:04:00,14:04:00
+68,68_A_1404,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,14:11:00,14:11:00
+68,68_A_1415,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,14:15:00,14:15:00
+68,68_A_1415,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,14:22:00,14:22:00
+68,68_A_1422,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,14:22:00,14:22:00
+68,68_A_1422,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,14:29:00,14:29:00
+68,68_A_1430,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,14:30:00,14:30:00
+68,68_A_1430,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,14:37:00,14:37:00
+68,68_A_1438,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,14:38:00,14:38:00
+68,68_A_1438,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,14:45:00,14:45:00
+68,68_A_1445,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,14:45:00,14:45:00
+68,68_A_1445,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,14:52:00,14:52:00
+68,68_A_1452_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,14:52:00,14:52:00
+68,68_A_1452_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,14:59:00,14:59:00
+68,68_A_1500_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,15:00:00,15:00:00
+68,68_A_1500_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,15:07:00,15:07:00
+68,68_A_1507_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,15:07:00,15:07:00
+68,68_A_1507_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,15:14:00,15:14:00
+68,68_A_1515_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,15:15:00,15:15:00
+68,68_A_1515_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,15:22:00,15:22:00
+68,68_A_1522_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,15:22:00,15:22:00
+68,68_A_1522_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,15:29:00,15:29:00
+68,68_A_1530_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,15:30:00,15:30:00
+68,68_A_1530_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,15:37:00,15:37:00
+68,68_A_1537_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,15:37:00,15:37:00
+68,68_A_1537_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,15:44:00,15:44:00
+68,68_A_1545_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,15:45:00,15:45:00
+68,68_A_1545_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,15:52:00,15:52:00
+68,68_A_1552_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,15:52:00,15:52:00
+68,68_A_1552_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,15:59:00,15:59:00
+68,68_A_1600_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,16:00:00,16:00:00
+68,68_A_1600_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,16:07:00,16:07:00
+68,68_A_1607_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,16:07:00,16:07:00
+68,68_A_1607_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,16:14:00,16:14:00
+68,68_A_1615_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,16:15:00,16:15:00
+68,68_A_1615_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,16:22:00,16:22:00
+68,68_A_1622_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,16:22:00,16:22:00
+68,68_A_1622_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,16:29:00,16:29:00
+68,68_A_1630,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,16:30:00,16:30:00
+68,68_A_1630,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,16:37:00,16:37:00
+68,68_A_1638,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,16:38:00,16:38:00
+68,68_A_1638,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,16:45:00,16:45:00
+68,68_A_1645,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,16:45:00,16:45:00
+68,68_A_1645,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,16:52:00,16:52:00
+68,68_A_1652,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,16:52:00,16:52:00
+68,68_A_1652,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,16:59:00,16:59:00
+68,68_A_1700,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,17:00:00,17:00:00
+68,68_A_1700,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,17:07:00,17:07:00
+68,68_A_1708,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,17:08:00,17:08:00
+68,68_A_1708,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,17:15:00,17:15:00
+68,68_A_1715,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,17:15:00,17:15:00
+68,68_A_1715,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,17:22:00,17:22:00
+68,68_A_1722,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,17:22:00,17:22:00
+68,68_A_1722,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,17:29:00,17:29:00
+68,68_A_1730,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,17:30:00,17:30:00
+68,68_A_1730,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,17:37:00,17:37:00
+68,68_A_1738,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,17:38:00,17:38:00
+68,68_A_1738,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,17:45:00,17:45:00
+68,68_A_1745,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,17:45:00,17:45:00
+68,68_A_1745,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,17:52:00,17:52:00
+68,68_A_1752,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,17:52:00,17:52:00
+68,68_A_1752,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,17:59:00,17:59:00
+68,68_A_1800,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,18:00:00,18:00:00
+68,68_A_1800,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,18:07:00,18:07:00
+68,68_A_1807,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,18:07:00,18:07:00
+68,68_A_1807,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,18:14:00,18:14:00
+68,68_A_1815,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,18:15:00,18:15:00
+68,68_A_1815,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,18:22:00,18:22:00
+68,68_A_1820,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,18:20:00,18:20:00
+68,68_A_1820,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,18:27:00,18:27:00
+68,68_A_1845,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,18:45:00,18:45:00
+68,68_A_1845,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,18:52:00,18:52:00
+68,68_A_1915_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,19:15:00,19:15:00
+68,68_A_1915_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,19:22:00,19:22:00
+68,68_A_1945_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,19:45:00,19:45:00
+68,68_A_1945_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,19:52:00,19:52:00
+68,68_A_2015_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,20:15:00,20:15:00
+68,68_A_2015_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,20:22:00,20:22:00
+68,68_A_2045_takt,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,20:45:00,20:45:00
+68,68_A_2045_takt,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,20:52:00,20:52:00
+68,68_A_2115,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,21:15:00,21:15:00
+68,68_A_2115,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,21:22:00,21:22:00
+68,68_A_2130,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,21:30:00,21:30:00
+68,68_A_2130,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,21:37:00,21:37:00
+68,68_A_2150,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,21:50:00,21:50:00
+68,68_A_2150,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,21:57:00,21:57:00
+68,68_A_2210,68_MOFR_20260330_20261101,Teufelsbrück,1,Airbus (Schiffsanleger),,22:10:00,22:10:00
+68,68_A_2210,68_MOFR_20260330_20261101,Teufelsbrück,2,Teufelsbrück,,22:17:00,22:17:00
+68,68_W26_T_0519,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,05:19:00,05:19:00
+68,68_W26_T_0519,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,05:26:00,05:26:00
+68,68_W26_T_0526,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,05:26:00,05:26:00
+68,68_W26_T_0526,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,05:33:00,05:33:00
+68,68_W26_T_0533,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,05:33:00,05:33:00
+68,68_W26_T_0533,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,05:40:00,05:40:00
+68,68_W26_T_0540,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,05:40:00,05:40:00
+68,68_W26_T_0540,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,05:47:00,05:47:00
+68,68_W26_T_0547,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,05:47:00,05:47:00
+68,68_W26_T_0547,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,05:54:00,05:54:00
+68,68_W26_T_0554,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,05:54:00,05:54:00
+68,68_W26_T_0554,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:01:00,06:01:00
+68,68_W26_T_0601,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,06:01:00,06:01:00
+68,68_W26_T_0601,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:08:00,06:08:00
+68,68_W26_T_0608,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,06:08:00,06:08:00
+68,68_W26_T_0608,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:15:00,06:15:00
+68,68_W26_T_0615,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,06:15:00,06:15:00
+68,68_W26_T_0615,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:22:00,06:22:00
+68,68_W26_T_0622,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,06:22:00,06:22:00
+68,68_W26_T_0622,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:29:00,06:29:00
+68,68_W26_T_0629,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,06:29:00,06:29:00
+68,68_W26_T_0629,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:36:00,06:36:00
+68,68_W26_T_0636,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,06:36:00,06:36:00
+68,68_W26_T_0636,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:43:00,06:43:00
+68,68_W26_T_0643,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,06:43:00,06:43:00
+68,68_W26_T_0643,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:50:00,06:50:00
+68,68_W26_T_0650,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,06:50:00,06:50:00
+68,68_W26_T_0650,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,06:57:00,06:57:00
+68,68_W26_T_0657,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,06:57:00,06:57:00
+68,68_W26_T_0657,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:04:00,07:04:00
+68,68_W26_T_0704,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,07:04:00,07:04:00
+68,68_W26_T_0704,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:11:00,07:11:00
+68,68_W26_T_0711,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,07:11:00,07:11:00
+68,68_W26_T_0711,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:18:00,07:18:00
+68,68_W26_T_0718,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,07:18:00,07:18:00
+68,68_W26_T_0718,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:25:00,07:25:00
+68,68_W26_T_0725,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,07:25:00,07:25:00
+68,68_W26_T_0725,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:32:00,07:32:00
+68,68_W26_T_0732,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,07:32:00,07:32:00
+68,68_W26_T_0732,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:39:00,07:39:00
+68,68_W26_T_0739,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,07:39:00,07:39:00
+68,68_W26_T_0739,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:46:00,07:46:00
+68,68_W26_T_0746,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,07:46:00,07:46:00
+68,68_W26_T_0746,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,07:53:00,07:53:00
+68,68_W26_T_0753,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,07:53:00,07:53:00
+68,68_W26_T_0753,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:00:00,08:00:00
+68,68_W26_T_0800,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,08:00:00,08:00:00
+68,68_W26_T_0800,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:07:00,08:07:00
+68,68_W26_T_0807,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,08:07:00,08:07:00
+68,68_W26_T_0807,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:14:00,08:14:00
+68,68_W26_T_0814,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,08:14:00,08:14:00
+68,68_W26_T_0814,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:21:00,08:21:00
+68,68_W26_T_0821,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,08:21:00,08:21:00
+68,68_W26_T_0821,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:28:00,08:28:00
+68,68_W26_T_0828,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,08:28:00,08:28:00
+68,68_W26_T_0828,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:35:00,08:35:00
+68,68_W26_T_0835,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,08:35:00,08:35:00
+68,68_W26_T_0835,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:42:00,08:42:00
+68,68_W26_T_0842,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,08:42:00,08:42:00
+68,68_W26_T_0842,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:49:00,08:49:00
+68,68_W26_T_0849,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,08:49:00,08:49:00
+68,68_W26_T_0849,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,08:56:00,08:56:00
+68,68_W26_T_0856,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,08:56:00,08:56:00
+68,68_W26_T_0856,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,09:03:00,09:03:00
+68,68_W26_T_0903,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,09:03:00,09:03:00
+68,68_W26_T_0903,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,09:10:00,09:10:00
+68,68_W26_T_0910,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,09:10:00,09:10:00
+68,68_W26_T_0910,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,09:17:00,09:17:00
+68,68_W26_T_0922,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,09:22:00,09:22:00
+68,68_W26_T_0922,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,09:29:00,09:29:00
+68,68_W26_T_1240,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,12:40:00,12:40:00
+68,68_W26_T_1240,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,12:47:00,12:47:00
+68,68_W26_T_1304,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,13:04:00,13:04:00
+68,68_W26_T_1304,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,13:11:00,13:11:00
+68,68_W26_T_1334,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,13:34:00,13:34:00
+68,68_W26_T_1334,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,13:41:00,13:41:00
+68,68_W26_T_1349,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,13:49:00,13:49:00
+68,68_W26_T_1349,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,13:56:00,13:56:00
+68,68_W26_T_1404,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,14:04:00,14:04:00
+68,68_W26_T_1404,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:11:00,14:11:00
+68,68_W26_T_1413,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,14:13:00,14:13:00
+68,68_W26_T_1413,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:20:00,14:20:00
+68,68_W26_T_1424,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,14:24:00,14:24:00
+68,68_W26_T_1424,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:31:00,14:31:00
+68,68_W26_T_1431,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,14:31:00,14:31:00
+68,68_W26_T_1431,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:38:00,14:38:00
+68,68_W26_T_1439,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,14:39:00,14:39:00
+68,68_W26_T_1439,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:46:00,14:46:00
+68,68_W26_T_1447,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,14:47:00,14:47:00
+68,68_W26_T_1447,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,14:54:00,14:54:00
+68,68_W26_T_1454,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,14:54:00,14:54:00
+68,68_W26_T_1454,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:01:00,15:01:00
+68,68_W26_T_1501_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,15:01:00,15:01:00
+68,68_W26_T_1501_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:08:00,15:08:00
+68,68_W26_T_1509_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,15:09:00,15:09:00
+68,68_W26_T_1509_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:16:00,15:16:00
+68,68_W26_T_1516_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,15:16:00,15:16:00
+68,68_W26_T_1516_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:23:00,15:23:00
+68,68_W26_T_1524_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,15:24:00,15:24:00
+68,68_W26_T_1524_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:31:00,15:31:00
+68,68_W26_T_1531_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,15:31:00,15:31:00
+68,68_W26_T_1531_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:38:00,15:38:00
+68,68_W26_T_1539_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,15:39:00,15:39:00
+68,68_W26_T_1539_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:46:00,15:46:00
+68,68_W26_T_1546_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,15:46:00,15:46:00
+68,68_W26_T_1546_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,15:53:00,15:53:00
+68,68_W26_T_1554_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,15:54:00,15:54:00
+68,68_W26_T_1554_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:01:00,16:01:00
+68,68_W26_T_1601_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,16:01:00,16:01:00
+68,68_W26_T_1601_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:08:00,16:08:00
+68,68_W26_T_1609_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,16:09:00,16:09:00
+68,68_W26_T_1609_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:16:00,16:16:00
+68,68_W26_T_1616_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,16:16:00,16:16:00
+68,68_W26_T_1616_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:23:00,16:23:00
+68,68_W26_T_1624_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,16:24:00,16:24:00
+68,68_W26_T_1624_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:31:00,16:31:00
+68,68_W26_T_1631_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,16:31:00,16:31:00
+68,68_W26_T_1631_takt,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:38:00,16:38:00
+68,68_W26_T_1639,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,16:39:00,16:39:00
+68,68_W26_T_1639,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:46:00,16:46:00
+68,68_W26_T_1647,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,16:47:00,16:47:00
+68,68_W26_T_1647,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,16:54:00,16:54:00
+68,68_W26_T_1654,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,16:54:00,16:54:00
+68,68_W26_T_1654,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:01:00,17:01:00
+68,68_W26_T_1701,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,17:01:00,17:01:00
+68,68_W26_T_1701,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:08:00,17:08:00
+68,68_W26_T_1709,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,17:09:00,17:09:00
+68,68_W26_T_1709,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:16:00,17:16:00
+68,68_W26_T_1717,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,17:17:00,17:17:00
+68,68_W26_T_1717,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:24:00,17:24:00
+68,68_W26_T_1724,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,17:24:00,17:24:00
+68,68_W26_T_1724,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:31:00,17:31:00
+68,68_W26_T_1731,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,17:31:00,17:31:00
+68,68_W26_T_1731,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:38:00,17:38:00
+68,68_W26_T_1739,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,17:39:00,17:39:00
+68,68_W26_T_1739,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:46:00,17:46:00
+68,68_W26_T_1747,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,17:47:00,17:47:00
+68,68_W26_T_1747,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,17:54:00,17:54:00
+68,68_W26_T_1754,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,17:54:00,17:54:00
+68,68_W26_T_1754,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,18:01:00,18:01:00
+68,68_W26_T_1804,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,18:04:00,18:04:00
+68,68_W26_T_1804,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,18:11:00,18:11:00
+68,68_W26_T_1809,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,18:09:00,18:09:00
+68,68_W26_T_1809,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,18:16:00,18:16:00
+68,68_W26_T_1834,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,18:34:00,18:34:00
+68,68_W26_T_1834,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,18:41:00,18:41:00
+68,68_W26_T_1904,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,19:04:00,19:04:00
+68,68_W26_T_1904,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,19:11:00,19:11:00
+68,68_W26_T_1934,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,19:34:00,19:34:00
+68,68_W26_T_1934,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,19:41:00,19:41:00
+68,68_W26_T_1952,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,19:52:00,19:52:00
+68,68_W26_T_1952,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,19:59:00,19:59:00
+68,68_W26_T_2034,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,20:34:00,20:34:00
+68,68_W26_T_2034,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,20:41:00,20:41:00
+68,68_W26_T_2104,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,21:04:00,21:04:00
+68,68_W26_T_2104,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,21:11:00,21:11:00
+68,68_W26_T_2122,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,21:22:00,21:22:00
+68,68_W26_T_2122,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,21:29:00,21:29:00
+68,68_W26_T_2137,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,21:37:00,21:37:00
+68,68_W26_T_2137,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,21:44:00,21:44:00
+68,68_W26_T_2157,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),1,Teufelsbrück,,21:57:00,21:57:00
+68,68_W26_T_2157,68_MOFR_20261102_20261211,Airbus (Schiffsanleger),2,Airbus (Schiffsanleger),,22:04:00,22:04:00
+68,68_W26_A_0527,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,05:27:00,05:27:00
+68,68_W26_A_0527,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,05:34:00,05:34:00
+68,68_W26_A_0534,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,05:34:00,05:34:00
+68,68_W26_A_0534,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,05:41:00,05:41:00
+68,68_W26_A_0541,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,05:41:00,05:41:00
+68,68_W26_A_0541,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,05:48:00,05:48:00
+68,68_W26_A_0548,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,05:48:00,05:48:00
+68,68_W26_A_0548,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,05:55:00,05:55:00
+68,68_W26_A_0555,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,05:55:00,05:55:00
+68,68_W26_A_0555,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,06:02:00,06:02:00
+68,68_W26_A_0602,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,06:02:00,06:02:00
+68,68_W26_A_0602,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,06:09:00,06:09:00
+68,68_W26_A_0609,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,06:09:00,06:09:00
+68,68_W26_A_0609,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,06:16:00,06:16:00
+68,68_W26_A_0616,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,06:16:00,06:16:00
+68,68_W26_A_0616,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,06:23:00,06:23:00
+68,68_W26_A_0623,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,06:23:00,06:23:00
+68,68_W26_A_0623,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,06:30:00,06:30:00
+68,68_W26_A_0630,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,06:30:00,06:30:00
+68,68_W26_A_0630,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,06:37:00,06:37:00
+68,68_W26_A_0637,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,06:37:00,06:37:00
+68,68_W26_A_0637,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,06:44:00,06:44:00
+68,68_W26_A_0644,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,06:44:00,06:44:00
+68,68_W26_A_0644,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,06:51:00,06:51:00
+68,68_W26_A_0651,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,06:51:00,06:51:00
+68,68_W26_A_0651,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,06:58:00,06:58:00
+68,68_W26_A_0658,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,06:58:00,06:58:00
+68,68_W26_A_0658,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,07:05:00,07:05:00
+68,68_W26_A_0705,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,07:05:00,07:05:00
+68,68_W26_A_0705,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,07:12:00,07:12:00
+68,68_W26_A_0712,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,07:12:00,07:12:00
+68,68_W26_A_0712,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,07:19:00,07:19:00
+68,68_W26_A_0719,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,07:19:00,07:19:00
+68,68_W26_A_0719,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,07:26:00,07:26:00
+68,68_W26_A_0726,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,07:26:00,07:26:00
+68,68_W26_A_0726,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,07:33:00,07:33:00
+68,68_W26_A_0733,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,07:33:00,07:33:00
+68,68_W26_A_0733,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,07:40:00,07:40:00
+68,68_W26_A_0740,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,07:40:00,07:40:00
+68,68_W26_A_0740,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,07:47:00,07:47:00
+68,68_W26_A_0747,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,07:47:00,07:47:00
+68,68_W26_A_0747,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,07:54:00,07:54:00
+68,68_W26_A_0754,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,07:54:00,07:54:00
+68,68_W26_A_0754,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,08:01:00,08:01:00
+68,68_W26_A_0801,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,08:01:00,08:01:00
+68,68_W26_A_0801,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,08:08:00,08:08:00
+68,68_W26_A_0808,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,08:08:00,08:08:00
+68,68_W26_A_0808,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,08:15:00,08:15:00
+68,68_W26_A_0815,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,08:15:00,08:15:00
+68,68_W26_A_0815,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,08:22:00,08:22:00
+68,68_W26_A_0822,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,08:22:00,08:22:00
+68,68_W26_A_0822,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,08:29:00,08:29:00
+68,68_W26_A_0829,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,08:29:00,08:29:00
+68,68_W26_A_0829,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,08:36:00,08:36:00
+68,68_W26_A_0836,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,08:36:00,08:36:00
+68,68_W26_A_0836,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,08:43:00,08:43:00
+68,68_W26_A_0843,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,08:43:00,08:43:00
+68,68_W26_A_0843,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,08:50:00,08:50:00
+68,68_W26_A_0850,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,08:50:00,08:50:00
+68,68_W26_A_0850,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,08:57:00,08:57:00
+68,68_W26_A_0857,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,08:57:00,08:57:00
+68,68_W26_A_0857,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,09:04:00,09:04:00
+68,68_W26_A_0904,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,09:04:00,09:04:00
+68,68_W26_A_0904,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,09:11:00,09:11:00
+68,68_W26_A_0911,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,09:11:00,09:11:00
+68,68_W26_A_0911,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,09:18:00,09:18:00
+68,68_W26_A_0918,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,09:18:00,09:18:00
+68,68_W26_A_0918,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,09:25:00,09:25:00
+68,68_W26_A_0930,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,09:30:00,09:30:00
+68,68_W26_A_0930,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,09:37:00,09:37:00
+68,68_W26_A_1230,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,12:30:00,12:30:00
+68,68_W26_A_1230,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,12:37:00,12:37:00
+68,68_W26_A_1251,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,12:51:00,12:51:00
+68,68_W26_A_1251,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,12:58:00,12:58:00
+68,68_W26_A_1319,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,13:19:00,13:19:00
+68,68_W26_A_1319,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,13:26:00,13:26:00
+68,68_W26_A_1334_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,13:34:00,13:34:00
+68,68_W26_A_1334_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,13:41:00,13:41:00
+68,68_W26_A_1349_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,13:49:00,13:49:00
+68,68_W26_A_1349_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,13:56:00,13:56:00
+68,68_W26_A_1404,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,14:04:00,14:04:00
+68,68_W26_A_1404,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,14:11:00,14:11:00
+68,68_W26_A_1415,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,14:15:00,14:15:00
+68,68_W26_A_1415,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,14:22:00,14:22:00
+68,68_W26_A_1422,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,14:22:00,14:22:00
+68,68_W26_A_1422,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,14:29:00,14:29:00
+68,68_W26_A_1430,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,14:30:00,14:30:00
+68,68_W26_A_1430,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,14:37:00,14:37:00
+68,68_W26_A_1438,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,14:38:00,14:38:00
+68,68_W26_A_1438,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,14:45:00,14:45:00
+68,68_W26_A_1445,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,14:45:00,14:45:00
+68,68_W26_A_1445,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,14:52:00,14:52:00
+68,68_W26_A_1452_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,14:52:00,14:52:00
+68,68_W26_A_1452_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,14:59:00,14:59:00
+68,68_W26_A_1500_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,15:00:00,15:00:00
+68,68_W26_A_1500_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,15:07:00,15:07:00
+68,68_W26_A_1507_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,15:07:00,15:07:00
+68,68_W26_A_1507_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,15:14:00,15:14:00
+68,68_W26_A_1515_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,15:15:00,15:15:00
+68,68_W26_A_1515_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,15:22:00,15:22:00
+68,68_W26_A_1522_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,15:22:00,15:22:00
+68,68_W26_A_1522_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,15:29:00,15:29:00
+68,68_W26_A_1530_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,15:30:00,15:30:00
+68,68_W26_A_1530_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,15:37:00,15:37:00
+68,68_W26_A_1537_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,15:37:00,15:37:00
+68,68_W26_A_1537_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,15:44:00,15:44:00
+68,68_W26_A_1545_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,15:45:00,15:45:00
+68,68_W26_A_1545_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,15:52:00,15:52:00
+68,68_W26_A_1552_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,15:52:00,15:52:00
+68,68_W26_A_1552_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,15:59:00,15:59:00
+68,68_W26_A_1600_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,16:00:00,16:00:00
+68,68_W26_A_1600_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,16:07:00,16:07:00
+68,68_W26_A_1607_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,16:07:00,16:07:00
+68,68_W26_A_1607_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,16:14:00,16:14:00
+68,68_W26_A_1615_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,16:15:00,16:15:00
+68,68_W26_A_1615_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,16:22:00,16:22:00
+68,68_W26_A_1622_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,16:22:00,16:22:00
+68,68_W26_A_1622_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,16:29:00,16:29:00
+68,68_W26_A_1630,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,16:30:00,16:30:00
+68,68_W26_A_1630,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,16:37:00,16:37:00
+68,68_W26_A_1638,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,16:38:00,16:38:00
+68,68_W26_A_1638,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,16:45:00,16:45:00
+68,68_W26_A_1645,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,16:45:00,16:45:00
+68,68_W26_A_1645,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,16:52:00,16:52:00
+68,68_W26_A_1652,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,16:52:00,16:52:00
+68,68_W26_A_1652,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,16:59:00,16:59:00
+68,68_W26_A_1700,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,17:00:00,17:00:00
+68,68_W26_A_1700,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,17:07:00,17:07:00
+68,68_W26_A_1708,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,17:08:00,17:08:00
+68,68_W26_A_1708,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,17:15:00,17:15:00
+68,68_W26_A_1715,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,17:15:00,17:15:00
+68,68_W26_A_1715,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,17:22:00,17:22:00
+68,68_W26_A_1722,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,17:22:00,17:22:00
+68,68_W26_A_1722,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,17:29:00,17:29:00
+68,68_W26_A_1730,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,17:30:00,17:30:00
+68,68_W26_A_1730,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,17:37:00,17:37:00
+68,68_W26_A_1738,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,17:38:00,17:38:00
+68,68_W26_A_1738,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,17:45:00,17:45:00
+68,68_W26_A_1745,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,17:45:00,17:45:00
+68,68_W26_A_1745,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,17:52:00,17:52:00
+68,68_W26_A_1752,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,17:52:00,17:52:00
+68,68_W26_A_1752,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,17:59:00,17:59:00
+68,68_W26_A_1800,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,18:00:00,18:00:00
+68,68_W26_A_1800,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,18:07:00,18:07:00
+68,68_W26_A_1807,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,18:07:00,18:07:00
+68,68_W26_A_1807,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,18:14:00,18:14:00
+68,68_W26_A_1815,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,18:15:00,18:15:00
+68,68_W26_A_1815,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,18:22:00,18:22:00
+68,68_W26_A_1820,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,18:20:00,18:20:00
+68,68_W26_A_1820,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,18:27:00,18:27:00
+68,68_W26_A_1845,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,18:45:00,18:45:00
+68,68_W26_A_1845,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,18:52:00,18:52:00
+68,68_W26_A_1915_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,19:15:00,19:15:00
+68,68_W26_A_1915_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,19:22:00,19:22:00
+68,68_W26_A_1945_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,19:45:00,19:45:00
+68,68_W26_A_1945_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,19:52:00,19:52:00
+68,68_W26_A_2015_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,20:15:00,20:15:00
+68,68_W26_A_2015_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,20:22:00,20:22:00
+68,68_W26_A_2045_takt,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,20:45:00,20:45:00
+68,68_W26_A_2045_takt,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,20:52:00,20:52:00
+68,68_W26_A_2115,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,21:15:00,21:15:00
+68,68_W26_A_2115,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,21:22:00,21:22:00
+68,68_W26_A_2130,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,21:30:00,21:30:00
+68,68_W26_A_2130,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,21:37:00,21:37:00
+68,68_W26_A_2150,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,21:50:00,21:50:00
+68,68_W26_A_2150,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,21:57:00,21:57:00
+68,68_W26_A_2210,68_MOFR_20261102_20261211,Teufelsbrück,1,Airbus (Schiffsanleger),,22:10:00,22:10:00
+68,68_W26_A_2210,68_MOFR_20261102_20261211,Teufelsbrück,2,Teufelsbrück,,22:17:00,22:17:00

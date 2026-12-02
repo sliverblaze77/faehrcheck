@@ -1,0 +1,19 @@
+# Daten und Laufzeit
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+*.gz
+*.tgz
+*.zip
+*.log
+auswertung/
+auswertung_*/
+gtfs/
+sicherung/
+venv/
+__pycache__/
+*.bak*
+*.vor-*
+.env
+.DS_Store
