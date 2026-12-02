@@ -48,6 +48,7 @@ git init -b main
 git remote add origin https://github.com/sliverblaze77/faehrcheck.git
 git fetch origin
 git reset origin/main          # nur der Git-Index, die Dateien bleiben wie sie sind
+git branch --set-upstream-to=origin/main main   # damit später ein einfaches „git pull“ geht
 git status --short
 ```
 
@@ -176,6 +177,17 @@ cd /opt/hadag
 git pull
 sudo systemctl restart hadag-web
 ```
+
+Meldet `git pull` „There is no tracking information for the current
+branch“ (Server, die vor dem 02.12.2026 abends nach dieser Anleitung
+umgestellt wurden), einmalig:
+
+```bash
+git branch --set-upstream-to=origin/main main
+```
+
+`git pull` als Benutzer `hadag` ausführen, nicht mit `sudo` — sonst meldet
+Git „dubious ownership“.
 
 Ändert ein Update die Auswertungsmethode (`ausfaelle_leerfahrten.py`,
 `web/quoten_berechnen.py`), danach Schritt 4 wiederholen. Ändert es
