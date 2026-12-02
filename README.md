@@ -73,5 +73,5 @@ steuert.
 Der Server lief bis zur Umstellung auf GitHub mit dem Stand vom 08.10.2026
 (erster Commit). Stufe 1 (Quoten) und Stufe 2 (Methodenänderungen) lagen als
 Pakete vor, waren aber nicht eingespielt; sie sind als eigene Commits
-enthalten. Vor dem ersten Einspielen aus diesem Repository den Vergleich aus
-`docs/STUFE2_METHODIK.md` laufen lassen.
+enthalten, ebenso Stufe 3 (`docs/STUFE3_METHODIK.md`). Die Umstellung des
+Servers auf dieses Repository beschreibt `docs/UMSTELLUNG_GIT.md`.
