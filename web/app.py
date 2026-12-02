@@ -856,6 +856,15 @@ def verlauf() -> JSONResponse:
 
 # ---------------------------------------------------------------------------
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    # Browser und Feedleser fragen von sich aus nach /favicon.ico
+    pfad = os.path.join(HIER, "static", "favicon.ico")
+    if not os.path.exists(pfad):
+        return JSONResponse({"hinweis": "kein Favicon"}, status_code=404)
+    return FileResponse(pfad, media_type="image/x-icon")
+
+
 @app.get("/")
 def startseite() -> FileResponse:
     return FileResponse(os.path.join(HIER, "static", "index.html"))
