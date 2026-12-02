@@ -28,8 +28,14 @@ Grenzen (bitte bei der Darstellung nennen):
     Richtung: Der Fehlbestand ist dann zu hoch. Deshalb Tage mit dünnem
     Empfang getrennt ausweisen.
 
+Website (seit 20.10.2026): Mit --app-db werden die Tageswerte zusätzlich in
+die Tabelle pendel_68 der Website-Datenbank geschrieben (je Tag ersetzt).
+quoten_berechnen.py bildet daraus die Untergrenze der 68-Ausfallquote.
+
 Aufruf (in /opt/hadag):
     ./venv/bin/python pendel_68.py --von 2026-09-03 --bis 2026-10-04
+    ./venv/bin/python pendel_68.py --von 2026-10-17 --bis 2026-10-19 \\
+        --app-db web/faehrinfo.sqlite --out auswertung/pendel_68_nacht.csv
 """
 
 import argparse
@@ -139,6 +145,30 @@ def ueberfahrten(conn, tag):
     return out
 
 
+APP_SCHEMA = """
+CREATE TABLE IF NOT EXISTS pendel_68 (
+    datum       TEXT PRIMARY KEY,
+    soll        INTEGER NOT NULL,
+    gezaehlt    INTEGER NOT NULL,
+    fehlbestand INTEGER NOT NULL,
+    berechnet   TEXT
+);
+"""
+
+
+def schreibe_app_db(pfad, rows):
+    """Tageswerte in die Website-Datenbank (je Tag ersetzt)."""
+    conn = sqlite3.connect(pfad)
+    conn.executescript(APP_SCHEMA)
+    jetzt = datetime.now(TZ).isoformat(timespec="seconds")
+    conn.executemany(
+        "INSERT OR REPLACE INTO pendel_68 (datum, soll, gezaehlt, fehlbestand, "
+        "berechnet) VALUES (?,?,?,?,?)",
+        [(r["datum"], r["soll"], r["gezaehlt"], r["fehlbestand"], jetzt) for r in rows])
+    conn.commit()
+    conn.close()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--db", default="hadag_ais.sqlite")
@@ -148,10 +178,14 @@ def main():
     ap.add_argument("--auswertung-dir", default="auswertung",
                     help="Ordner mit ausfaelle_<datum>.csv zum Vergleich")
     ap.add_argument("--out", default="pendel_68.csv")
+    ap.add_argument("--app-db", default=None,
+                    help="Website-Datenbank (faehrinfo.sqlite); Tageswerte "
+                         "werden dort in die Tabelle pendel_68 geschrieben")
     args = ap.parse_args()
 
     soll_alle = lies_soll(args.fahrplan)
-    conn = sqlite3.connect(args.db)
+    conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True, timeout=30)
+    conn.execute("PRAGMA busy_timeout = 30000")
 
     print("=" * 78)
     print("GEGENPROBE LINIE 68 — gezählte Überfahrten gegen Soll")
@@ -197,6 +231,7 @@ def main():
         summe[2] += fehl
         summe[3] += abgleich if isinstance(abgleich, int) else 0
         tag += timedelta(days=1)
+    conn.close()
 
     if not rows:
         print("Keine Werktage mit 68-Soll im Zeitraum.")
@@ -225,6 +260,9 @@ def main():
         w.writeheader()
         w.writerows(rows)
     print(f"\nGeschrieben: {args.out}")
+    if args.app_db:
+        schreibe_app_db(args.app_db, rows)
+        print(f"In die Website-Datenbank übernommen: {len(rows)} Tage ({args.app_db})")
 
 
 if __name__ == "__main__":

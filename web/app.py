@@ -5,12 +5,20 @@ app — Website und API für die Fährinfo Finkenwerder
 Vier Endpunkte plus eine statische Seite:
 
   GET /api/live           welches Schiff fährt als nächstes ab Finkenwerder
-  GET /api/statistik      ausgefallene Fahrten für Tag, Woche und Monat
-  GET /api/heatmap        Ausfälle und Leerfahrten je Wochentag und Stunde
-                          für einen frei wählbaren Zeitraum (?von=…&bis=…)
+  GET /api/statistik      Ausfallquoten und Leerfahrten-Rate mit 95-%-Intervall
+                          für Gesamtzeitraum und letzte 28 Tage
+  GET /api/heatmap        Ausfallquote bzw. Leerfahrten je Tag nach Wochentag
+                          und Stunde für einen frei wählbaren Zeitraum
+                          (?von=…&bis=…), nur auswertbare Tage
   GET /api/linieneinsatz  Fahrzeit der gefahrenen Fahrplanfahrten je Schiff und Linie
                           für einen frei wählbaren Zeitraum (?von=…&bis=…)
   GET /                   die Seite selbst
+
+Seit 20.10.2026 zeigt die Seite keine absoluten Zahlen von Ausfällen oder
+Leerfahrten mehr, nur Quoten mit Konfidenzintervall aus Tagen mit
+vollständiger Datenerfassung. Die Quoten berechnet quoten_berechnen.py
+nachts (Tabellen quoten, zeitraeume, tag_laufzeit); die Website liest sie
+nur aus.
 
 Die Live-Auskunft liest direkt die letzten Minuten aus der
 Tracker-Datenbank. Statistik, Heatmap und Linieneinsatz lesen den
@@ -33,6 +41,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import faehrinfo as fi
+import quoten_berechnen as qb   # Festlegungen (Mindesttage, Fenster) an einer Stelle
 
 TRACKER_DB = os.environ.get("HADAG_TRACKER_DB", "/opt/hadag/hadag_ais.sqlite")
 APP_DB = os.environ.get("HADAG_APP_DB", "/opt/hadag/web/faehrinfo.sqlite")
@@ -41,15 +50,23 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 # Ab dieser Stille gilt die Live-Auskunft als veraltet.
 VERALTET_MIN = 15
 
-# Linien, für die die Seite Ausfälle und Quoten zeigt. Die Abgleichstabelle
-# enthält alle HADAG-Linien (Grundlage des Netzdiagramms); die
-# Ausfallstatistik bleibt auf diese vier beschränkt.
+# Linien, für die die Seite Ausfallquoten zeigt. Die Abgleichstabelle
+# enthält alle HADAG-Linien (Grundlage des Netzdiagramms).
 LINIEN_AUSFALL = ("62", "64", "68", "73")
 _IN_AUSFALL = "linie IN (" + ",".join("?" * len(LINIEN_AUSFALL)) + ")"
 
-# Linien, deren Ausfallzahlen noch gegengeprüft werden. Sie werden auf der
-# Seite angezeigt, aber gekennzeichnet und nicht in die Summen gerechnet.
-IN_PRUEFUNG = {"68"}
+# --- Offene Entscheidungen aus dem Briefing (Vorschlagswerte) --------------
+# Linie 68: "spanne" = Untergrenze aus Überfahrtszählung bis Obergrenze aus
+# dem Fahrtenabgleich; "untergrenze" = nur die Zählung.
+LINIE_68_MODUS = "spanne"
+# Leerfahrten: "tag" = je Betriebstag; "100_soll" = je 100 Soll-Fahrten 62/64/68
+LEER_BEZUG = "tag"
+# Ausfälle in Stunden mit fehlendem Schiff: erst einschalten, wenn die
+# Definition in quoten_berechnen.py mit faehrcheck_F2_F4_ausfaelle.R
+# abgeglichen ist.
+ZEIGE_SCHIFFSFEHLEN = False
+# Heatmap: Zellen mit weniger Soll-Fahrten zeigen keine Quote.
+MIN_SOLL_ZELLE = 20
 
 app = FastAPI(title="Fährinfo Finkenwerder", docs_url=None, redoc_url=None)
 
@@ -298,112 +315,84 @@ def live() -> JSONResponse:
 
 
 # ---------------------------------------------------------------------------
+# Statistik: Quoten mit Konfidenzintervall
+# ---------------------------------------------------------------------------
 
-def _zeitraum(conn: sqlite3.Connection, von: date, bis: date) -> dict:
-    """Ausfallzahlen je Linie für einen Kalenderzeitraum.
+def _hat_tabelle(conn: sqlite3.Connection, name: str) -> bool:
+    return conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' "
+                        "AND name=?", (name,)).fetchone() is not None
 
-    Gezählt werden Abfahrten ab und Ankünfte in Finkenwerder gemeinsam:
-    eine Fähre, die nicht ankommt, fehlt den Wartenden genauso wie eine,
-    die nicht abfährt. Keine Fahrt der 62 oder 64 tut beides, also zählt
-    keine doppelt. Die Aufschlüsselung steht zusätzlich unter "je_art".
-    """
-    rows = conn.execute(
-        "SELECT linie, status, COUNT(*) FROM abgleich "
-        f"WHERE datum >= ? AND datum <= ? AND {_IN_AUSFALL} "
-        "GROUP BY linie, status",
-        (von.isoformat(), bis.isoformat(), *LINIEN_AUSFALL)).fetchall()
 
-    je_linie: dict[str, dict] = {}
-    for linie, status, anzahl in rows:
-        eintrag = je_linie.setdefault(
-            linie, {"gefahren": 0, "ausgefallen": 0, "unbekannt": 0})
-        eintrag[status] = anzahl
+def _auswertbar(conn: sqlite3.Connection, spalte: str = "datum") -> str:
+    """SQL-Bedingung: nur auswertbare Tage (F0); ohne Laufzeittabelle alle."""
+    if _hat_tabelle(conn, "tag_laufzeit"):
+        return (f"{spalte} IN (SELECT datum FROM tag_laufzeit "
+                "WHERE auswertbar = 1)")
+    return "1 = 1"
 
-    for linie, e in je_linie.items():
-        bewertbar = e["gefahren"] + e["ausgefallen"]
-        e["bewertbar"] = bewertbar
-        e["ausfallquote"] = round(e["ausgefallen"] / bewertbar * 100, 1) \
-            if bewertbar else None
 
-    leer = conn.execute(
-        "SELECT kategorie, COUNT(*) FROM leerfahrten "
-        "WHERE datum >= ? AND datum <= ? GROUP BY kategorie",
-        (von.isoformat(), bis.isoformat())).fetchall()
-
-    je_art: dict[str, dict[str, int]] = {}
-    for art, status, anzahl in conn.execute(
-            "SELECT art, status, COUNT(*) FROM abgleich "
-            f"WHERE datum >= ? AND datum <= ? AND {_IN_AUSFALL} "
-            "GROUP BY art, status",
-            (von.isoformat(), bis.isoformat(), *LINIEN_AUSFALL)).fetchall():
-        je_art.setdefault(art, {"gefahren": 0, "ausgefallen": 0,
-                                "unbekannt": 0})[status] = anzahl
-
-    return {
-        "von": von.isoformat(),
-        "bis": bis.isoformat(),
-        "linien": je_linie,
-        "je_art": je_art,
-        "ausgefallen_gesamt": sum(e["ausgefallen"] for e in je_linie.values()),
-        "leerfahrten_gesamt": sum(n for _, n in leer),
-        "leerfahrten": {k: n for k, n in leer},
-    }
+def _wert(x: float | None) -> float | None:
+    return None if x is None else round(x, 2)
 
 
 @app.get("/api/statistik")
 def statistik() -> JSONResponse:
     if not os.path.exists(APP_DB):
-        return JSONResponse(
-            {"hinweis": "Noch keine Auswertung vorhanden — "
-                        "auswertung.py einmal laufen lassen."},
-            status_code=503)
-
+        return JSONResponse({"hinweis": "Noch keine Auswertung vorhanden."},
+                            status_code=503)
     conn = sqlite3.connect(f"file:{APP_DB}?mode=ro", uri=True)
-    heute = date.today()
-    gestern = heute - timedelta(days=1)
+    if not _hat_tabelle(conn, "quoten"):
+        conn.close()
+        return JSONResponse({"hinweis": "Die Quoten werden gerade neu "
+                                        "berechnet — bitte später erneut versuchen."},
+                            status_code=503)
 
-    daten = {
-        "tag": _zeitraum(conn, gestern, gestern),
-        "woche": _zeitraum(conn, heute - timedelta(days=7), gestern),
-        "monat": _zeitraum(conn, heute - timedelta(days=30), gestern),
-    }
+    zeitraeume = {
+        zr: {"von": von, "bis": bis, "tage": t, "tage_auswertbar": ta}
+        for zr, von, bis, t, ta in conn.execute(
+            "SELECT zeitraum, von, bis, tage, tage_auswertbar FROM zeitraeume")}
 
+    erlaubt = {"ausfall", "ausfall_zaehlung", f"leer_{LEER_BEZUG}"}
+    if ZEIGE_SCHIFFSFEHLEN:
+        erlaubt |= {"anteil_fehlt", "ausfall_voll", "ausfall_fehlt"}
+    quoten: dict[str, dict] = {}
+    for k, linie, zr, tage, genug, wert, ku, ko, unklar in conn.execute(
+            "SELECT kennzahl, linie, zeitraum, tage, genug, wert, ki_unten, "
+            "ki_oben, spanne_unklar FROM quoten"):
+        if k not in erlaubt:
+            continue
+        name = "leerfahrten" if k.startswith("leer_") else k
+        eintrag = {"tage": tage, "genug": bool(genug)}
+        if genug:
+            eintrag.update(wert=_wert(wert), ki_unten=_wert(ku), ki_oben=_wert(ko))
+            if unklar is not None and wert is not None and unklar > wert + 0.05:
+                eintrag["bis_unklar"] = _wert(unklar)
+        quoten.setdefault(name, {}).setdefault(linie or "alle", {})[zr] = eintrag
+
+    nicht_auswertbar = []
+    if _hat_tabelle(conn, "tag_laufzeit") and "gesamt" in zeitraeume:
+        g = zeitraeume["gesamt"]
+        nicht_auswertbar = [
+            {"datum": d, "grund": grund} for d, grund in conn.execute(
+                "SELECT datum, grund FROM tag_laufzeit WHERE auswertbar = 0 "
+                "AND datum >= ? AND datum <= ? ORDER BY datum",
+                (g["von"], g["bis"]))]
     meta = dict(conn.execute("SELECT schluessel, wert FROM meta").fetchall())
-
-    # Tagesverlauf des letzten Monats, für den Verlauf auf der Seite
-    verlauf = conn.execute(
-        "SELECT datum, linie, SUM(status = 'ausgefallen') "
-        f"FROM abgleich WHERE datum >= ? AND datum <= ? AND {_IN_AUSFALL} "
-        "GROUP BY datum, linie ORDER BY datum",
-        ((heute - timedelta(days=30)).isoformat(), gestern.isoformat(),
-         *LINIEN_AUSFALL)
-    ).fetchall()
     conn.close()
 
-    je_tag: dict[str, dict[str, int]] = {}
-    for datum, linie, anzahl in verlauf:
-        je_tag.setdefault(datum, {})[linie] = anzahl
-
     return JSONResponse({
-        "zeitraeume": daten,
-        "verlauf": je_tag,
-        "letzter_lauf": meta.get("letzter_lauf"),
-        "in_pruefung": sorted(IN_PRUEFUNG),
-        "hinweis": "Gezählt wird jede planmäßige Fahrt der Linien 62, 64, 68 "
-                   "und 73 als Ganzes. Als ausgefallen gilt eine Fahrt, wenn "
-                   "kein Schiff sie im Zeitfenster gefahren hat, oder wenn "
-                   "ein planmäßiger Halt nachweislich ausgelassen wurde — "
-                   "nachweislich heißt: die Zeit zwischen zwei "
-                   "Positionsmeldungen reicht nicht für den Weg über den "
-                   "Anleger plus Halt. Grenzfälle und Stunden mit zu dünnem "
-                   "AIS-Empfang zählen nicht als Ausfall.",
-        "hinweis_leerfahrten":
-            "Als Leerfahrt zählt jede Fahrt ohne Fahrgastbetrieb von oder "
-            "nach Finkenwerder (einschließlich Rüschpark und Airbus) über "
-            "die Elbe: weil ein planmäßiger Halt ausgelassen wurde, weil sie "
-            "zu einem Liegeplatz führte, oder weil zwischen den beiden "
-            "Anlegern keine Fahrgastverbindung im Fahrplan besteht. "
-            "Umsetzfahrten im Hafen ohne Finkenwerder-Bezug zählen nicht.",
+        "stand": meta.get("quoten_stand") or meta.get("letzter_lauf"),
+        "zeitraeume": zeitraeume,
+        "fenster_tage": qb.FENSTER_TAGE,
+        "min_tage": qb.MIN_TAGE,
+        "min_laufzeit": qb.MIN_LAUFZEIT,
+        "linien": list(LINIEN_AUSFALL),
+        "linie_68_modus": LINIE_68_MODUS,
+        "linie_bis": qb.LINIE_BIS,
+        "leer_bezug": LEER_BEZUG,
+        "schiffsfehlen": ZEIGE_SCHIFFSFEHLEN,
+        "quoten": quoten,
+        "nicht_auswertbar": nicht_auswertbar,
     })
 
 
@@ -417,10 +406,10 @@ def _datum(wert: str | None, ersatz: date) -> date:
 
 
 def _grenzen(conn: sqlite3.Connection, von: str | None,
-             bis: str | None) -> tuple[date, date, str, str] | None:
+             bis: str | None, tage: int = 30) -> tuple[date, date, str, str] | None:
     """Gewählter Zeitraum, auf die vorhandenen Daten begrenzt.
 
-    Ohne Angabe: die letzten 30 ausgewerteten Tage. Rückgabe (von, bis,
+    Ohne Angabe: die letzten `tage` ausgewerteten Tage. Rückgabe (von, bis,
     erster Tag, letzter Tag mit Daten); None, wenn die Tabelle leer ist.
     """
     erster, letzter = conn.execute(
@@ -429,14 +418,14 @@ def _grenzen(conn: sqlite3.Connection, von: str | None,
         return None
     erster_d, letzter_d = date.fromisoformat(erster), date.fromisoformat(letzter)
     bis_d = min(_datum(bis, letzter_d), letzter_d)
-    von_d = max(_datum(von, bis_d - timedelta(days=29)), erster_d)
+    von_d = max(_datum(von, bis_d - timedelta(days=tage - 1)), erster_d)
     if von_d > bis_d:
         von_d = bis_d
     return von_d, bis_d, erster, letzter
 
 
 # ---------------------------------------------------------------------------
-# Heatmap: Ausfälle und Leerfahrten je Wochentag und Stunde
+# Heatmap: Ausfallquote bzw. Leerfahrten je Tag, nach Wochentag und Stunde
 # ---------------------------------------------------------------------------
 
 # Leerfahrten haben immer Finkenwerder-Bezug. Als Fahrplanzeit für ihre
@@ -457,54 +446,73 @@ def _stunde(spalte: str) -> str:
 
 @app.get("/api/heatmap")
 def heatmap(von: str | None = None, bis: str | None = None) -> JSONResponse:
-    """Ausfälle und Leerfahrten je Wochentag und Stunde im Zeitraum [von, bis].
+    """Ausfallquote und Leerfahrten-Rate je Wochentag und Stunde in [von, bis].
 
+    Nur auswertbare Tage (Tracker-Laufzeit im Betriebsfenster ≥ 95 %).
     Wochentag ist der des Verkehrstags: Eine Fahrt um 00:15 gehört zum
     Vortag und steht in der Heatmap hinter der Stunde 23. Stunde ist die
     der Soll-Abfahrt am ersten Anleger, bei Leerfahrten die der
     beobachteten Abfahrt. Alle Zeiten Ortszeit.
 
-    Je Linie und Zelle: geplante Fahrten (soll), ausgefallene und unklare
-    (wegen dünnen AIS-Empfangs nicht bewertbar). Eine Zelle ohne geplante
-    Fahrt liegt außerhalb des Fahrplans. Die Seite summiert absolut über
-    den Zeitraum; tage_je_wochentag sagt, wie oft jeder Wochentag darin
-    mit Daten vorkommt.
+    Je Linie und Zelle: geplante Fahrten (soll) und die Ausfallquote in
+    Prozent (Ausfälle / Soll-Fahrten ohne „Fahrt liegt in der Zukunft“);
+    unter MIN_SOLL_ZELLE Soll-Fahrten keine Quote. Leerfahrten als Rate je
+    Tag: Anzahl im Zeitraum geteilt durch die Zahl auswertbarer Tage dieses
+    Wochentags. Absolute Anzahlen gibt der Endpunkt nicht aus.
     """
     if not os.path.exists(APP_DB):
         return JSONResponse({"hinweis": "Noch keine Auswertung vorhanden."},
                             status_code=503)
     conn = sqlite3.connect(f"file:{APP_DB}?mode=ro", uri=True)
-    g = _grenzen(conn, von, bis)
+    # Ohne Angabe der Gesamtzeitraum: Einzelne Felder brauchen viele Tage,
+    # um überhaupt genug Fahrten für eine Quote zu haben.
+    g = _grenzen(conn, von, bis, 100000)
     if g is None:
         conn.close()
         return JSONResponse({"hinweis": "Noch keine Daten für die Heatmap."},
                             status_code=503)
     von_d, bis_d, erster, letzter = g
     zeitraum = (von_d.isoformat(), bis_d.isoformat())
+    nur = _auswertbar(conn)
+
+    spalten = {r[1] for r in conn.execute("PRAGMA table_info(abgleich)")}
+    zukunft = ("AND (bewertung IS NULL OR bewertung NOT LIKE '%Zukunft%') "
+               if "bewertung" in spalten else "")
 
     linien: dict[str, list[dict]] = {l: [] for l in LINIEN_AUSFALL}
     for linie, wt, h, soll, aus, unklar in conn.execute(
             f"SELECT linie, {_WOCHENTAG}, {_stunde('soll_zeit')}, COUNT(*), "
             "SUM(status = 'ausgefallen'), SUM(status = 'unbekannt') "
             f"FROM abgleich WHERE datum >= ? AND datum <= ? AND {_IN_AUSFALL} "
-            "GROUP BY 1, 2, 3",
+            f"AND {nur} {zukunft}GROUP BY 1, 2, 3",
             (*zeitraum, *LINIEN_AUSFALL)).fetchall():
-        linien[linie].append({"wt": wt, "h": h, "soll": soll,
-                              "ausgefallen": aus or 0, "unklar": unklar or 0})
-
-    leerfahrten = [
-        {"wt": wt, "h": h, "kategorie": kat, "n": n}
-        for wt, h, kat, n in conn.execute(
-            f"SELECT {_WOCHENTAG}, {_stunde('zeit')}, kategorie, COUNT(*) "
-            "FROM leerfahrten WHERE datum >= ? AND datum <= ? "
-            "GROUP BY 1, 2, 3", zeitraum).fetchall()]
+        genug = soll >= MIN_SOLL_ZELLE
+        linien[linie].append({
+            "wt": wt, "h": h, "soll": soll,
+            "quote": round(100 * (aus or 0) / soll, 1) if genug else None,
+            "quote_unklar": round(100 * ((aus or 0) + (unklar or 0)) / soll, 1)
+            if genug and unklar else None,
+        })
 
     tage = [0] * 7
     for wt, n in conn.execute(
             f"SELECT wt, COUNT(*) FROM (SELECT DISTINCT datum, {_WOCHENTAG} AS wt "
-            "FROM abgleich WHERE datum >= ? AND datum <= ?) GROUP BY wt",
+            f"FROM abgleich WHERE datum >= ? AND datum <= ? AND {nur}) GROUP BY wt",
             zeitraum).fetchall():
         tage[wt] = n
+
+    leerfahrten = []
+    for wt, h, kat, n in conn.execute(
+            f"SELECT {_WOCHENTAG}, {_stunde('zeit')}, kategorie, COUNT(*) "
+            f"FROM leerfahrten WHERE datum >= ? AND datum <= ? AND {nur} "
+            "AND kategorie != 'depot' GROUP BY 1, 2, 3", zeitraum).fetchall():
+        if tage[wt]:
+            leerfahrten.append({"wt": wt, "h": h, "kategorie": kat,
+                                "je_tag": round(n / tage[wt], 3)})
+
+    tage_gesamt = conn.execute(
+        "SELECT COUNT(DISTINCT datum) FROM abgleich WHERE datum >= ? AND datum <= ?",
+        zeitraum).fetchone()[0]
     conn.close()
 
     return JSONResponse({
@@ -513,10 +521,12 @@ def heatmap(von: str | None = None, bis: str | None = None) -> JSONResponse:
         "erster_tag": erster,
         "letzter_tag": letzter,
         "tage_je_wochentag": tage,
+        "tage_auswertbar": sum(tage),
+        "tage_gesamt": tage_gesamt,
+        "min_soll_zelle": MIN_SOLL_ZELLE,
         "linien": linien,
         "linien_finkenwerder": list(LINIEN_FINKENWERDER),
         "leerfahrten": leerfahrten,
-        "in_pruefung": sorted(IN_PRUEFUNG),
     })
 
 

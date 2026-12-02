@@ -4,8 +4,8 @@ importiere_auswertung — Ergebnisse von ausfaelle_leerfahrten.py in die Website
 ==============================================================================
 Überträgt je Tag die vollständige Abgleichsliste (abgleich_<datum>.csv) und
 die Leerfahrten (leerfahrten_<datum>.csv) in faehrinfo.sqlite. Die Website
-(app.py) liest daraus unverändert die Tabellen `abgleich`, `leerfahrten` und
-`meta`.
+(app.py) liest daraus die Tabellen `abgleich`, `leerfahrten` und `meta`;
+die Quoten berechnet anschließend quoten_berechnen.py.
 
 Damit zeigt die Website dieselben Zahlen wie die Auswertung für den
 Vorstand: alle Linien aus nacht_auswertung.sh, vollständige Fahrten statt nur
@@ -14,6 +14,12 @@ letzte Fahrt zum Liegeplatz als erbracht.
 
 Je importiertem Tag werden die alten Einträge dieses Tages vorher gelöscht —
 ein erneuter Lauf ersetzt, er addiert nicht.
+
+Bewertung (Spalte bewertung, seit 20.10.2026): Die vollständige Bewertung
+aus abgleich_<datum>.csv wird mitgespeichert. Die Quoten brauchen sie, weil
+„Fahrt liegt in der Zukunft“ aus dem Nenner fällt, die übrigen unklaren
+Fälle aber nicht. Ältere Einträge ohne Bewertung: einmal den ganzen
+Zeitraum neu importieren.
 
 Fahrzeit (Spalte soll_min): Für jede Fahrt wird die Fahrzeit laut Fahrplan
 vom ersten bis zum letzten Anleger übernommen, genau so abgegrenzt wie in
@@ -54,6 +60,7 @@ CREATE TABLE IF NOT EXISTS abgleich (
     art       TEXT NOT NULL DEFAULT 'abfahrt',
     status    TEXT NOT NULL,
     soll_min  REAL,
+    bewertung TEXT,
     PRIMARY KEY (datum, linie, soll_zeit, trip_id)
 );
 CREATE INDEX IF NOT EXISTS idx_abgleich_datum ON abgleich (datum);
@@ -102,10 +109,12 @@ def setze_meta(conn, k, v):
 
 
 def migriere(conn: sqlite3.Connection) -> None:
-    """Ältere Datenbanken bekommen die Spalte soll_min nachgerüstet."""
+    """Ältere Datenbanken bekommen soll_min und bewertung nachgerüstet."""
     spalten = {r[1] for r in conn.execute("PRAGMA table_info(abgleich)")}
     if "soll_min" not in spalten:
         conn.execute("ALTER TABLE abgleich ADD COLUMN soll_min REAL")
+    if "bewertung" not in spalten:
+        conn.execute("ALTER TABLE abgleich ADD COLUMN bewertung TEXT")
 
 
 def _sekunden(hhmmss: str) -> int | None:
@@ -194,11 +203,12 @@ def main() -> None:
                 n_ohne_zeit += 1
             zeilen.append((d, r["linie"], r["soll_ab"], r["trip_id"],
                            f"{r['von']} → {r['nach']}", r["ist_ab"] or None,
-                           r["schiff"] or None, "fahrt", r["status"], minuten))
+                           r["schiff"] or None, "fahrt", r["status"], minuten,
+                           r.get("bewertung") or None))
         conn.executemany(
             "INSERT OR REPLACE INTO abgleich (datum, linie, soll_zeit, trip_id, "
-            "richtung, ist_zeit, schiff, art, status, soll_min) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?)", zeilen)
+            "richtung, ist_zeit, schiff, art, status, soll_min, bewertung) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?)", zeilen)
         n_fahrten += len(zeilen)
 
         if os.path.exists(p_leer):

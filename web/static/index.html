@@ -56,6 +56,7 @@ h2 {
   font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.07em;
   color: var(--gedaempft); margin: 34px 0 12px; font-weight: 600;
 }
+a { color: var(--akzent); }
 .karte {
   background: var(--karte); border: 1px solid var(--rand);
   border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px;
@@ -94,8 +95,7 @@ h2 {
 .leer { color: var(--gedaempft); font-style: italic; }
 
 .raster { display: grid; gap: 12px; grid-template-columns: 1fr; }
-@media (min-width: 620px) { .raster.drei { grid-template-columns: repeat(3, 1fr); } }
-.kennzahl { text-align: left; }
+@media (min-width: 620px) { .raster.zwei { grid-template-columns: repeat(2, 1fr); } }
 .kennzahl .titel {
   font-size: 0.8rem; color: var(--gedaempft); text-transform: uppercase;
   letter-spacing: 0.05em; margin-bottom: 8px;
@@ -104,30 +104,17 @@ h2 {
   font-size: 2.1rem; font-weight: 680; line-height: 1;
   font-variant-numeric: tabular-nums;
 }
-.kennzahl .zahl.hat-ausfall { color: var(--schlecht); }
-.kennzahl .zahl.hat-leerfahrt { color: var(--unbekannt); }
-.kennzahl .zahl.ohne-ausfall { color: var(--gut); }
+.kennzahl .zahl .ki { font-size: 1rem; font-weight: 500; color: var(--gedaempft); }
 .kennzahl .einheit { font-size: 0.85rem; color: var(--gedaempft); margin-top: 6px; }
-.aufschlues { margin-top: 12px; font-size: 0.86rem; color: var(--gedaempft); }
-.aufschlues div { display: flex; justify-content: space-between; padding: 2px 0; }
 
 table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
 th, td { text-align: right; padding: 7px 4px; border-bottom: 1px solid var(--rand); }
 th:first-child, td:first-child { text-align: left; }
 th { font-weight: 600; color: var(--gedaempft); font-size: 0.8rem;
      text-transform: uppercase; letter-spacing: 0.04em; }
+th .klein { display: block; text-transform: none; letter-spacing: 0; font-weight: 400; }
 td { font-variant-numeric: tabular-nums; }
 tr:last-child td { border-bottom: none; }
-
-.balken { display: flex; align-items: flex-end; gap: 3px; height: 92px;
-          margin-top: 6px; }
-.balken .tag { flex: 1; display: flex; flex-direction: column;
-               justify-content: flex-end; height: 100%; }
-.balken .stab { background: var(--schlecht); border-radius: 2px 2px 0 0;
-                min-height: 2px; }
-.balken .stab.null { background: var(--rand); }
-.achse { display: flex; justify-content: space-between;
-         font-size: 0.75rem; color: var(--gedaempft); margin-top: 6px; }
 
 .hinweis {
   font-size: 0.86rem; color: var(--gedaempft); line-height: 1.6;
@@ -139,10 +126,24 @@ tr:last-child td { border-bottom: none; }
   font-size: 0.9rem; margin-bottom: 12px;
 }
 .klein { font-size: 0.8rem; color: var(--gedaempft); }
-#quoten td { vertical-align: middle; }
+/* Datenbasis: steht immer bei den Quoten */
+.datenbasis {
+  display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 0.82rem;
+  color: var(--gedaempft); margin: 0 0 12px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--rand);
+}
+.datenbasis strong { color: var(--text); font-weight: 600; }
+/* Quoten-Tabelle */
+#quoten td { vertical-align: top; padding-top: 10px; padding-bottom: 10px; }
 #quoten td:first-child { white-space: normal; }
-.in-pruefung { opacity: 0.6; }
 #quoten .nummer { font-size: 0.82rem; padding: 1px 7px; }
+.quote { font-weight: 650; font-size: 1.02rem; white-space: nowrap; }
+.ki-text { color: var(--gedaempft); font-size: 0.84rem; white-space: nowrap; }
+.unklar-satz { display: block; font-size: 0.76rem; color: var(--gedaempft);
+               line-height: 1.35; margin-top: 3px; max-width: 16em; margin-left: auto; }
+.zu-wenig { color: var(--gedaempft); font-style: italic; font-size: 0.86rem; }
+.linien-hinweis { display: block; font-size: 0.76rem; color: var(--gedaempft);
+                  line-height: 1.35; margin-top: 3px; }
 /* Beta-Störer */
 .beta-band {
   position: static; z-index: 10; margin: 0 -16px;
@@ -159,6 +160,12 @@ tr:last-child td { border-bottom: none; }
 @media (min-width: 620px) { .beta-band { position: sticky; top: 0; } }
 h1 .beta-marke { font-size: 0.7rem; vertical-align: 0.3em; margin-left: 8px; }
 footer { margin-top: 38px; font-size: 0.8rem; color: var(--gedaempft); }
+/* Methodenhinweis */
+#methode-text p { margin: 0 0 10px; font-size: 0.9rem; line-height: 1.6; }
+#methode-text h3 { font-size: 0.92rem; margin: 16px 0 4px; }
+#methode-text ul { margin: 0 0 10px; padding-left: 20px; font-size: 0.9rem; }
+details.ausgeschlossen summary { cursor: pointer; font-size: 0.86rem; color: var(--gedaempft); }
+details.ausgeschlossen ul { font-size: 0.84rem; color: var(--gedaempft); }
 /* Netzdiagramm Linieneinsatz */
 .netz-wurzel {
   --serie-1: #2a78d6; --serie-2: #eb6834; --serie-3: #1baf7a; --serie-4: #eda100;
@@ -263,20 +270,22 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 .hm-tabelle th.uhr, .hm-tabelle td.uhr { width: 3.2em; text-align: left;
                                          color: var(--gedaempft); font-size: 0.78rem;
                                          font-weight: 500; padding-left: 2px; }
-.hm-tabelle th.summe, .hm-tabelle td.summe { width: 2.9em; }
+.hm-tabelle th.summe, .hm-tabelle td.summe { width: 3.4em; }
 .hm-tabelle td.zelle { height: 26px; border-radius: 4px; cursor: pointer;
                        font-variant-numeric: tabular-nums; font-weight: 600; }
 .hm-tabelle td.zelle:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
 .hm-tabelle td.zelle.gewaehlt { box-shadow: inset 0 0 0 2px var(--text); }
+.hm-tabelle td.zelle.wenig { background: var(--bg); color: var(--gedaempft);
+                             font-weight: 400; }
 .hm-tabelle td.ohne-plan {
   background: repeating-linear-gradient(135deg, transparent 0 4px,
                                         var(--rand) 4px 5px);
   cursor: default;
 }
 .hm-tabelle td.summe { color: var(--gedaempft); font-variant-numeric: tabular-nums;
-                       font-weight: 600; font-size: 0.78rem; }
+                       font-weight: 600; font-size: 0.74rem; }
 .hm-tabelle tfoot td { padding-top: 4px; color: var(--gedaempft); font-weight: 600;
-                       font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+                       font-size: 0.74rem; font-variant-numeric: tabular-nums; }
 .hm-tabelle tr:last-child td { border-bottom: none; }
 .hm-detail { min-height: 1.6em; margin: 10px 0 0; font-size: 0.88rem; }
 .hm-legende { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
@@ -291,8 +300,10 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 .hm-legende .muster.ohne-plan {
   background: repeating-linear-gradient(135deg, transparent 0 3px, var(--rand) 3px 4px); }
 @media (max-width: 420px) {
-  .hm-tabelle { font-size: 0.76rem; }
+  .hm-tabelle { font-size: 0.74rem; }
   .hm-tabelle td.zelle { height: 24px; }
+  #quoten th, #quoten td { padding-left: 2px; padding-right: 2px; }
+  .quote { font-size: 0.95rem; }
 }
 </style>
 </head>
@@ -303,14 +314,14 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
     <span>Diese Seite befindet sich im Testbetrieb. Alle Angaben werden
       automatisch aus öffentlichen AIS-Positionsdaten ermittelt und sind
       <strong>nicht von der HADAG bestätigt</strong>. Einzelne Fahrten können
-      falsch eingestuft sein — die Methode steht unten auf der Seite.</span>
+      falsch eingestuft sein — <a href="#methode">wie die Zahlen entstehen</a>.</span>
   </div>
 </div>
 <div class="huelle">
 
 <header>
   <h1>Fährinfo Finkenwerder<span class="beta-marke">BETA</span></h1>
-  <p class="unterzeile">Nächste Fähre ab Finkenwerder, ausgefallene Fahrten
+  <p class="unterzeile">Nächste Fähre ab Finkenwerder, Ausfallquoten
     und leere Elbquerungen der Linien 62, 64, 68 (Airbus) und 73 (Musicals)</p>
 </header>
 
@@ -323,30 +334,47 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 
 <h2>Ausfallquote je Linie</h2>
 <div class="karte">
+  <div class="datenbasis" id="datenbasis"><span class="leer">wird geladen …</span></div>
   <table id="quoten">
-    <thead><tr><th>Linie</th><th>Gestern</th><th>7 Tage</th><th>30 Tage</th></tr></thead>
-    <tbody><tr><td colspan="4"><span class="leer">wird geladen …</span></td></tr></tbody>
+    <thead><tr><th>Linie</th><th id="kopf-gesamt">Gesamtzeitraum</th>
+      <th id="kopf-fenster">Letzte 28 Tage</th></tr></thead>
+    <tbody><tr><td colspan="3"><span class="leer">wird geladen …</span></td></tr></tbody>
   </table>
-  <p class="hinweis" id="quoten-hinweis">Anteil der planmäßigen Fahrten, die
-    ausgefallen sind. In Klammern: ausgefallene von bewertbaren Fahrten.</p>
+  <p class="hinweis" id="quoten-hinweis">Anteil der ausgefallenen an allen
+    planmäßigen Fahrten, nur aus Tagen mit vollständiger Datenerfassung. In
+    Klammern das 95-%-Konfidenzintervall: der Bereich, in dem die tatsächliche
+    Quote bei dieser Datenlage mit hoher Wahrscheinlichkeit liegt.
+    <a href="#methode">Wie diese Zahlen entstehen</a></p>
 </div>
 
-<h2>Ausgefallene Fahrten</h2>
-<div id="statistik" class="raster drei">
-  <div class="karte"><span class="leer">wird geladen …</span></div>
-</div>
-
-<h2>Leerfahrten über die Elbe</h2>
-<div id="leerfahrten" class="raster drei">
-  <div class="karte"><span class="leer">wird geladen …</span></div>
-</div>
-<p class="hinweis" id="leer-hinweis"></p>
-
-<h2>Verlauf der letzten 30 Tage <span id="verlauf-titel"></span></h2>
+<section id="schiffsfehlen-bereich" hidden>
+<h2>Ausfälle, wenn ein Schiff fehlt</h2>
 <div class="karte">
-  <div id="verlauf" class="balken"></div>
-  <div class="achse"><span id="verlauf-von"></span><span id="verlauf-bis"></span></div>
+  <table id="schiffsfehlen">
+    <thead><tr><th>Linie</th>
+      <th>Anteil der Ausfälle<span class="klein">in Stunden mit fehlendem Schiff</span></th>
+      <th>Ausfallquote<span class="klein">bei vollem Einsatz</span></th>
+      <th>Ausfallquote<span class="klein">bei fehlendem Schiff</span></th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="hinweis">Gesamtzeitraum, nur auswertbare Tage. Eine Stunde gilt
+    als Stunde mit fehlendem Schiff, wenn darin weniger Schiffe auf der Linie
+    gefahren sind als in derselben Stunde an vergleichbaren Tagen üblich.
+    In Klammern das 95-%-Konfidenzintervall.</p>
 </div>
+</section>
+
+<h2>Leerfahrten mit Finkenwerder-Bezug</h2>
+<div id="leerfahrten" class="raster zwei">
+  <div class="karte"><span class="leer">wird geladen …</span></div>
+</div>
+<p class="hinweis" id="leer-hinweis">Fahrten ohne Fahrgastbetrieb von oder
+  nach Finkenwerder (einschließlich Rüschpark und Airbus), die nachweislich
+  zwischen zwei Anlegern gefahren sind: weil ein planmäßiger Halt ausgelassen
+  wurde oder weil zwischen den beiden Anlegern keine Fahrgastverbindung im
+  Fahrplan besteht. Fahrten zum oder vom Betriebshof und Liegeplatz sowie
+  Umsetzfahrten im Hafen ohne Finkenwerder-Bezug zählen nicht. Mittelwert je
+  auswertbarem Tag, in Klammern das 95-%-Konfidenzintervall.</p>
 
 <h2 id="hm-titel">Wann fallen Fähren aus?</h2>
 <div class="karte" id="hm">
@@ -354,15 +382,14 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
     <label>Von<input type="date" id="hm-von"></label>
     <label>Bis<input type="date" id="hm-bis"></label>
     <div class="knopfgruppe" role="group" aria-label="Zeitraum">
-      <button type="button" data-tage="7" aria-pressed="false">7 Tage</button>
-      <button type="button" data-tage="30" aria-pressed="false">30 Tage</button>
+      <button type="button" data-tage="28" aria-pressed="false">28 Tage</button>
       <button type="button" data-tage="alle" aria-pressed="false">Gesamt</button>
     </div>
   </div>
   <div class="steuerung">
-    <div class="knopfgruppe" role="group" aria-label="Was zählen">
-      <button type="button" data-hm-modus="ausfall" aria-pressed="true">Ausfälle</button>
-      <button type="button" data-hm-modus="leer" aria-pressed="false">Leerfahrten</button>
+    <div class="knopfgruppe" role="group" aria-label="Was zeigen">
+      <button type="button" data-hm-modus="ausfall" aria-pressed="true">Ausfallquote</button>
+      <button type="button" data-hm-modus="leer" aria-pressed="false">Leerfahrten je Tag</button>
     </div>
     <div class="knopfgruppe" role="group" aria-label="Linie" id="hm-linien">
       <button type="button" data-hm-linie="62" aria-pressed="true">62</button>
@@ -422,23 +449,62 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
   <p class="hinweis" id="netz-erklaerung"></p>
   <p class="hinweis" id="netz-hinweis"></p>
 </div>
-<h2>Wie diese Zahlen entstehen</h2>
-<div class="karte">
-  <p class="hinweis" id="methode">
-    Grundlage sind AIS-Positionsmeldungen der HADAG-Flotte, der Soll-Fahrplan
+
+<h2 id="methode">Wie diese Zahlen entstehen</h2>
+<div class="karte" id="methode-text">
+  <h3>Messung</h3>
+  <p>Grundlage sind AIS-Positionsmeldungen der HADAG-Flotte, der Soll-Fahrplan
     aus den HVV-GTFS-Daten und für die Linie 68, die dort fehlt, der
-    veröffentlichte Linienfahrplan. Jede planmäßige Fahrt wird als Ganzes
+    veröffentlichte Aushangfahrplan. Jede planmäßige Fahrt wird als Ganzes
     geprüft: Sie gilt als gefahren, wenn ein Schiff ihre Anleger in der
     richtigen Reihenfolge und zur passenden Zeit angelaufen hat. Hat der
-    AIS-Empfang einen Halt nicht erfasst, entscheidet die Zeitbilanz: Reicht
-    die Zeit zwischen zwei Meldungen für den Weg über den Anleger plus Halt,
-    gilt der Halt als bedient; reicht sie eindeutig nicht, als ausgelassen —
-    dann zählt die Fahrt als ausgefallen. Grenzfälle und Stunden mit zu
-    dünnem Empfang erscheinen nirgends als Ausfall. Die letzte Fahrt des
-    Tages, die direkt am Liegeplatz neben dem Anleger endet, gilt als
-    erbracht.
-  </p>
-  <p class="hinweis" id="pruef-hinweis"></p>
+    Empfang einen Halt nicht erfasst, entscheidet die Zeitbilanz: Reicht die
+    Zeit zwischen zwei Meldungen für den Weg über den Anleger plus Halt, gilt
+    der Halt als bedient; reicht sie eindeutig nicht, als ausgelassen — dann
+    zählt die Fahrt als ausgefallen. Die letzte Fahrt des Tages, die direkt am
+    Liegeplatz neben dem Anleger endet, gilt als erbracht.</p>
+  <h3>Nur Tage mit vollständiger Datenerfassung</h3>
+  <p id="methode-tage">In die Quoten gehen nur Tage ein, an denen der Tracker
+    im Betriebsfenster von 5 bis 24 Uhr mindestens 95 % der Zeit Daten
+    empfangen hat. Als Ausfall des Trackers gilt jede Pause von mehr als
+    30 Minuten, in der von keinem einzigen Schiff der Flotte eine Meldung
+    eingeht. An solchen Tagen ließe sich ein fehlendes Schiff nicht von einer
+    Empfangslücke unterscheiden.</p>
+  <h3>Quote und Intervall</h3>
+  <p>Die Ausfallquote ist der Anteil ausgefallener an allen planmäßigen
+    Fahrten des Zeitraums. Das Intervall in Klammern ist ein
+    95-%-Konfidenzintervall. Es wird über Tage berechnet, nicht über einzelne
+    Fahrten, weil Ausfälle eines Tages zusammenhängen: Fehlt ein Schiff,
+    fallen viele Fahrten hintereinander aus. Dazu werden die auswertbaren Tage
+    2.000-mal zufällig neu gezogen (Bootstrap). Ein Zeitraum mit weniger als
+    <span id="methode-min">10</span> auswertbaren Tagen zeigt keine Quote.
+    Absolute Zahlen und Tagesverläufe zeigt die Seite bewusst nicht: Sie
+    hängen stark von der Empfangsqualität ab, und ein Trend ließe sich bei so
+    schwankendem Empfang nicht belastbar ablesen.</p>
+  <h3>Grenzen</h3>
+  <ul>
+    <li>Der öffentliche AIS-Empfang erfasst nur einen Teil der gesendeten
+      Meldungen. Fahrten, die sich deshalb weder als gefahren noch als
+      ausgefallen bewerten lassen, gelten als unklar; die Seite nennt, wie
+      hoch die Quote wäre, wenn sie alle ausgefallen wären.</li>
+    <li>Linie 68: Im 7/8-Minuten-Takt liegen die Schiffe nur kurz am
+      Anleger, ein Halt kann durchs Raster fallen. Deshalb steht hier eine
+      Spanne aus zwei Methoden: Die Untergrenze stammt aus einer Zählung der
+      Überfahrten zwischen Teufelsbrück und Airbus, die Obergrenze aus dem
+      Fahrtenabgleich. Die tatsächliche Quote liegt dazwischen.</li>
+    <li>Leerfahrten sind nur die gesicherten Fälle; Querungen, bei denen ein
+      Halt nur nicht empfangen worden sein könnte, zählen nicht mit.</li>
+    <li id="methode-68-bis" hidden></li>
+  </ul>
+  <h3>Reproduzierbarkeit</h3>
+  <p>Die Werte werden jede Nacht für den ganzen Zeitraum neu berechnet,
+    mit festem Startwert für die Zufallsziehung — gleiche Daten ergeben
+    immer gleiche Zahlen. Die Berechnung ist mit einer unabhängigen
+    Auswertung in R abgeglichen. <span id="methode-stand"></span></p>
+  <details class="ausgeschlossen" id="ausgeschlossen" hidden>
+    <summary>Nicht auswertbare Tage im Gesamtzeitraum</summary>
+    <ul id="ausgeschlossen-liste"></ul>
+  </details>
 </div>
 
 <footer>
@@ -450,7 +516,6 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 <script>
 const AKTUALISIERUNG_MS = 5 * 60 * 1000;   // Live-Anzeige alle 5 Minuten
 const LINIENZIEL = { "62": "Richtung Landungsbrücken", "64": "Richtung Teufelsbrück" };
-const LINIEN = ["62", "64", "68", "73"];
 const LIVE_LINIEN = ["62", "64"];          // Karten unter „Nächste Fähre“
 const LINIENNAME = {
   "62": "Finkenwerder – Landungsbrücken",
@@ -458,7 +523,6 @@ const LINIENNAME = {
   "68": "Teufelsbrück – Airbus",
   "73": "Musicalverkehr",
 };
-let IN_PRUEFUNG = ["68"];
 
 function uhr(iso) {
   if (!iso) return "–";
@@ -469,6 +533,18 @@ function datumKurz(iso) {
   return new Date(iso + "T12:00:00").toLocaleDateString("de-DE",
     { day: "2-digit", month: "2-digit" });
 }
+function htmlText(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+function datumLang(iso) {
+  return new Date(iso + "T12:00:00").toLocaleDateString("de-DE",
+    { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+// Zahl mit einer Nachkommastelle und Dezimalkomma
+function eins(x) {
+  return x.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+function spanneText(a, b) { return `${eins(a)}–${eins(b)}`; }
 
 // Schiffsname, verlinkt auf die Detailseite bei MarineTraffic (neuer Tab).
 // Ohne Link (MMSI unbekannt) bleibt es beim reinen Namen.
@@ -488,7 +564,7 @@ async function ladeLive() {
     const d = await r.json();
 
     warnung.innerHTML = d.hinweis
-      ? `<div class="warnung">${d.hinweis}</div>` : "";
+      ? `<div class="warnung">${htmlText(d.hinweis)}</div>` : "";
 
     // Immer eine Karte je Linie, auch wenn gerade kein Schiff erkannt ist.
     ziel.innerHTML = LIVE_LINIEN.map(l => {
@@ -528,146 +604,157 @@ async function ladeLive() {
   }
 }
 
-function kennzahlKarte(titel, zeitraum) {
-  const n = LINIEN.filter(l => !IN_PRUEFUNG.includes(l) && zeitraum.linien[l])
-    .reduce((a, l) => a + zeitraum.linien[l].ausgefallen, 0);
-  const klasse = n > 0 ? "hat-ausfall" : "ohne-ausfall";
-  const zeilen = LINIEN.filter(l => zeitraum.linien[l]).map(l => {
-    const e = zeitraum.linien[l];
-    const quote = e.ausfallquote === null ? "–"
-      : e.ausfallquote.toLocaleString("de-DE") + " %";
-    const pruef = IN_PRUEFUNG.includes(l) ? " (in Prüfung)" : "";
-    return `<div${pruef ? ' class="in-pruefung"' : ""}><span>Linie ${l}${pruef}</span>`
-      + `<span>${e.ausgefallen} von ${e.bewertbar} · ${quote}</span></div>`;
+// ---------------------------------------------------------------------------
+// Quoten mit Konfidenzintervall
+// ---------------------------------------------------------------------------
+const ZEITRAEUME = ["gesamt", "fenster"];
+let STAT = null;
+
+function zuWenig(e) {
+  return `<span class="zu-wenig">zu wenig Daten</span>`
+    + (e ? `<span class="unklar-satz">${e.tage} auswertbare Tag${e.tage === 1 ? "" : "e"}</span>` : "");
+}
+
+// Normale Linie: „7,0 % (5,5–8,9 %)“ plus Satz zu den unklaren Fällen
+function zelleQuote(e) {
+  if (!e || !e.genug) return zuWenig(e);
+  let html = `<span class="quote">${eins(e.wert)} %</span> `
+    + `<span class="ki-text">(${spanneText(e.ki_unten, e.ki_oben)} %)</span>`;
+  if (e.bis_unklar != null) {
+    html += `<span class="unklar-satz">bis zu ${eins(e.bis_unklar)} %, wenn alle `
+      + `unklaren Fälle Ausfälle wären</span>`;
+  }
+  return html;
+}
+
+// Linie 68: Spanne aus Überfahrtszählung (unten) und Fahrtenabgleich (oben)
+function zelle68(zaehlung, abgleich, modus) {
+  if (modus === "untergrenze") {
+    if (!zaehlung || !zaehlung.genug) return zuWenig(zaehlung);
+    return `<span class="quote">mind. ${eins(zaehlung.wert)} %</span> `
+      + `<span class="ki-text">(${spanneText(zaehlung.ki_unten, zaehlung.ki_oben)} %)</span>`;
+  }
+  if (!zaehlung || !zaehlung.genug || !abgleich || !abgleich.genug) {
+    return zuWenig(abgleich || zaehlung);
+  }
+  const unten = Math.min(zaehlung.wert, abgleich.wert);
+  const oben = Math.max(zaehlung.wert, abgleich.wert);
+  return `<span class="quote">${spanneText(unten, oben)} %</span> `
+    + `<span class="ki-text">(${spanneText(zaehlung.ki_unten, abgleich.ki_oben)} %)</span>`;
+}
+
+function zeichneDatenbasis(d) {
+  const z = d.zeitraeume;
+  const teil = (k, name) => {
+    const t = z[k];
+    if (!t) return "";
+    return `<span>${name}: <strong>${datumLang(t.von)} – ${datumLang(t.bis)}</strong>, `
+      + `${t.tage_auswertbar} von ${t.tage} Tagen auswertbar</span>`;
+  };
+  const stand = d.stand ? new Date(d.stand).toLocaleString("de-DE",
+    { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    + " Uhr" : "–";
+  document.getElementById("datenbasis").innerHTML =
+    teil("gesamt", "Gesamtzeitraum") + teil("fenster", `Letzte ${d.fenster_tage} Tage`)
+    + `<span>Stand: <strong>${stand}</strong></span>`;
+  document.getElementById("kopf-fenster").textContent = `Letzte ${d.fenster_tage} Tage`;
+  document.getElementById("methode-min").textContent = d.min_tage;
+  document.getElementById("methode-stand").textContent = `Stand der Berechnung: ${stand}.`;
+}
+
+function zeichneQuoten(d) {
+  const q = d.quoten;
+  const tbody = document.querySelector("#quoten tbody");
+  tbody.innerHTML = d.linien.map(l => {
+    const a = (q.ausfall || {})[l] || {};
+    const z = (q.ausfall_zaehlung || {})[l] || {};
+    const ist68 = l === "68";
+    const zellen = ZEITRAEUME.map(zr => `<td>${ist68
+      ? zelle68(z[zr], a[zr], d.linie_68_modus) : zelleQuote(a[zr])}</td>`).join("");
+    let hinweis = "";
+    if (ist68) {
+      hinweis = `<span class="linien-hinweis">Dichter 7/8-Minuten-Takt: Spanne aus `
+        + `Überfahrtszählung und Fahrtenabgleich, <a href="#methode">siehe Grenzen</a>`
+        + `${d.linie_bis && d.linie_bis["68"] ? ` · Fahrplan bis ${datumLang(d.linie_bis["68"])}` : ""}</span>`;
+    }
+    return `<tr><td><span class="nummer">${l}</span> <span class="klein">${LINIENNAME[l]}</span>`
+      + `${hinweis}</td>${zellen}</tr>`;
   }).join("");
-  return `<div class="karte kennzahl">
-    <div class="titel">${titel}</div>
-    <div class="zahl ${klasse}">${n}</div>
-    <div class="einheit">ausgefallene Fahrten${IN_PRUEFUNG.length
-      ? " (ohne Linie " + IN_PRUEFUNG.join(", ") + ")" : ""}</div>
-    <div class="aufschlues">${zeilen || "<div>keine Daten</div>"}</div>
-  </div>`;
 }
 
-const LEER_TEXT = {
-  "ausgelassen": "Halt ausgelassen",
-  "depot": "zum oder vom Liegeplatz",
-  "ohne_verbindung": "ohne Fahrgastverbindung",
-  "sonstige": "sonstige",
-  "fremd": "Ziel außerhalb des Netzes",
-  "unplausibel": "Fahrzeit unplausibel",
-};
-function leerText(k) {
-  if (k.startsWith("direkt:")) return "Direktfahrt, Linie " + k.split(":")[1] + " nicht im Plan";
-  return LEER_TEXT[k] || k;
+function zeichneSchiffsfehlen(d) {
+  const bereich = document.getElementById("schiffsfehlen-bereich");
+  bereich.hidden = !d.schiffsfehlen;
+  if (!d.schiffsfehlen) return;
+  const q = d.quoten;
+  const zelle = (k, l) => zelleQuote((((q[k] || {})[l]) || {}).gesamt);
+  document.querySelector("#schiffsfehlen tbody").innerHTML = d.linien.map(l =>
+    `<tr><td><span class="nummer">${l}</span></td><td>${zelle("anteil_fehlt", l)}</td>`
+    + `<td>${zelle("ausfall_voll", l)}</td><td>${zelle("ausfall_fehlt", l)}</td></tr>`).join("");
 }
 
-function leerKarte(titel, zeitraum) {
-  const n = zeitraum.leerfahrten_gesamt || 0;
-  const arten = zeitraum.leerfahrten || {};
-  const zeilen = Object.keys(arten).sort((a, b) => arten[b] - arten[a])
-    .map(k => `<div><span>${leerText(k)}</span><span>${arten[k]}</span></div>`)
-    .join("");
-  return `<div class="karte kennzahl">
-    <div class="titel">${titel}</div>
-    <div class="zahl ${n > 0 ? "hat-leerfahrt" : "ohne-ausfall"}">${n}</div>
-    <div class="einheit">Leerfahrten über die Elbe</div>
-    <div class="aufschlues">${zeilen || "<div>keine</div>"}</div>
-  </div>`;
+function zeichneLeerfahrten(d) {
+  const e = ((d.quoten.leerfahrten || {}).alle) || {};
+  const einheit = d.leer_bezug === "100_soll"
+    ? "Leerfahrten je 100 planmäßige Fahrten der Linien 62, 64, 68" : "Leerfahrten je Tag";
+  const karte = (titel, x) => {
+    const inhalt = x && x.genug
+      ? `<div class="zahl">${eins(x.wert)} <span class="ki">(${spanneText(x.ki_unten, x.ki_oben)})</span></div>
+         <div class="einheit">${einheit} · ${x.tage} auswertbare Tage</div>`
+      : `<div class="zahl"><span class="zu-wenig">zu wenig Daten</span></div>
+         <div class="einheit">${x ? x.tage : 0} auswertbare Tage</div>`;
+    return `<div class="karte kennzahl"><div class="titel">${titel}</div>${inhalt}</div>`;
+  };
+  document.getElementById("leerfahrten").innerHTML =
+    karte("Gesamtzeitraum", e.gesamt) + karte(`Letzte ${d.fenster_tage} Tage`, e.fenster);
 }
 
-async function ladeStatistik() {
-  const ziel = document.getElementById("statistik");
-  try {
-    const r = await fetch("/api/statistik");
-    if (!r.ok) {
-      const d = await r.json();
-      ziel.innerHTML = `<div class="karte"><span class="leer">`
-        + `${d.hinweis || "Keine Auswertung vorhanden."}</span></div>`;
-      return;
-    }
-    const d = await r.json();
-    const z = d.zeitraeume;
-    if (Array.isArray(d.in_pruefung)) IN_PRUEFUNG = d.in_pruefung;
-    zeichneQuoten(z);
-    if (IN_PRUEFUNG.length) {
-      document.getElementById("pruef-hinweis").textContent =
-        `Linie ${IN_PRUEFUNG.join(", ")} wird zurzeit gegengeprüft: Im dichten `
-        + `7/8-Minuten-Takt kann ein kurzer Halt durchs Raster fallen. Ihre Zahlen `
-        + `werden angezeigt, gehen aber nicht in die Summen und den Verlauf ein.`;
-    }
-    ziel.innerHTML = kennzahlKarte("Gestern", z.tag)
-      + kennzahlKarte("Letzte 7 Tage", z.woche)
-      + kennzahlKarte("Letzte 30 Tage", z.monat);
-
-    document.getElementById("leerfahrten").innerHTML =
-      leerKarte("Gestern", z.tag)
-      + leerKarte("Letzte 7 Tage", z.woche)
-      + leerKarte("Letzte 30 Tage", z.monat);
-    if (d.hinweis_leerfahrten) {
-      document.getElementById("leer-hinweis").textContent = d.hinweis_leerfahrten;
-    }
-
-    zeichneVerlauf(d.verlauf);
-
-    if (d.letzter_lauf) {
-      document.getElementById("methode").insertAdjacentHTML("beforeend",
-        `<br><br>Letzte Auswertung: `
-        + new Date(d.letzter_lauf).toLocaleString("de-DE") + " Uhr.");
-    }
-  } catch (e) {
-    ziel.innerHTML = `<div class="karte"><span class="leer">`
-      + `Die Statistik ist gerade nicht erreichbar.</span></div>`;
+function zeichneAusgeschlossen(d) {
+  const liste = d.nicht_auswertbar || [];
+  const el = document.getElementById("ausgeschlossen");
+  el.hidden = !liste.length;
+  document.getElementById("ausgeschlossen-liste").innerHTML = liste.map(t =>
+    `<li>${datumLang(t.datum)}: ${htmlText(t.grund || "nicht auswertbar")}</li>`).join("");
+  const bis68 = d.linie_bis && d.linie_bis["68"];
+  const li = document.getElementById("methode-68-bis");
+  if (bis68) {
+    li.hidden = false;
+    li.textContent = `Für die Linie 68 liegt ein Soll-Fahrplan bis zum `
+      + `${datumLang(bis68)} vor; danach geht sie nicht in die Quoten ein, bis der neue `
+      + `Aushang eingetragen ist.`;
   }
 }
 
-function zelleQuote(e) {
-  if (!e || !e.bewertbar) return '<span class="leer">–</span>';
-  const q = e.ausfallquote === null ? "–" : e.ausfallquote.toLocaleString("de-DE") + " %";
-  return `<strong>${q}</strong> <span class="klein">(${e.ausgefallen}/${e.bewertbar})</span>`;
-}
-
-function zeichneQuoten(z) {
+async function ladeStatistik() {
   const tbody = document.querySelector("#quoten tbody");
-  tbody.innerHTML = LINIEN.map(l => {
-    const pruef = IN_PRUEFUNG.includes(l);
-    return `<tr${pruef ? ' class="in-pruefung"' : ""}>
-      <td><span class="nummer">${l}</span> <span class="klein">${LINIENNAME[l]}`
-      + `${pruef ? " · in Prüfung" : ""}</span></td>
-      <td>${zelleQuote(z.tag.linien[l])}</td>
-      <td>${zelleQuote(z.woche.linien[l])}</td>
-      <td>${zelleQuote(z.monat.linien[l])}</td></tr>`;
-  }).join("");
-}
-
-function zeichneVerlauf(verlauf) {
-  const tage = Object.keys(verlauf).sort();
-  const ziel = document.getElementById("verlauf");
-  if (tage.length === 0) { ziel.innerHTML = ""; return; }
-  const summen = tage.map(t => Object.entries(verlauf[t])
-    .filter(([l]) => !IN_PRUEFUNG.includes(l))
-    .reduce((a, [, b]) => a + b, 0));
-  const max = Math.max(...summen, 1);
-  ziel.innerHTML = tage.map((t, i) => {
-    const hoehe = Math.round(summen[i] / max * 100);
-    const klasse = summen[i] === 0 ? "stab null" : "stab";
-    return `<div class="tag" title="${datumKurz(t)}: ${summen[i]} Ausfälle">`
-      + `<div class="${klasse}" style="height:${Math.max(hoehe, 2)}%"></div></div>`;
-  }).join("");
-  document.getElementById("verlauf-titel").textContent = IN_PRUEFUNG.length
-    ? "· ohne Linie " + IN_PRUEFUNG.join(", ") : "";
-  document.getElementById("verlauf-von").textContent = datumKurz(tage[0]);
-  document.getElementById("verlauf-bis").textContent =
-    datumKurz(tage[tage.length - 1]);
+  try {
+    const r = await fetch("/api/statistik");
+    const d = await r.json();
+    if (!r.ok) {
+      tbody.innerHTML = `<tr><td colspan="3"><span class="leer">`
+        + `${htmlText(d.hinweis || "Keine Auswertung vorhanden.")}</span></td></tr>`;
+      document.getElementById("datenbasis").innerHTML = "";
+      return;
+    }
+    STAT = d;
+    zeichneDatenbasis(d);
+    zeichneQuoten(d);
+    zeichneSchiffsfehlen(d);
+    zeichneLeerfahrten(d);
+    zeichneAusgeschlossen(d);
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="3"><span class="leer">`
+      + `Die Statistik ist gerade nicht erreichbar.</span></td></tr>`;
+  }
 }
 
 // ---------------------------------------------------------------------------
-// Heatmap: Ausfälle oder Leerfahrten je Wochentag und Stunde
+// Heatmap: Ausfallquote oder Leerfahrten je Tag nach Wochentag und Stunde
 // ---------------------------------------------------------------------------
-// Absolute Anzahl im gewählten Zeitraum. Gezeigt werden nur Stunden, in
-// denen laut Fahrplan gefahren wird; Zellen ohne Fahrplanfahrt sind
-// schraffiert. Die Stunde nach Mitternacht gehört zum Verkehrstag davor und
-// steht deshalb unter 23 Uhr.
+// Nur auswertbare Tage. Gezeigt werden nur Stunden, in denen laut Fahrplan
+// gefahren wird; Zellen ohne Fahrplanfahrt sind schraffiert, Zellen mit zu
+// wenigen Fahrten für eine Quote grau. Die Stunde nach Mitternacht gehört
+// zum Verkehrstag davor und steht deshalb unter 23 Uhr.
 const WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const WOCHENTAGE_LANG = ["Montag", "Dienstag", "Mittwoch", "Donnerstag",
                          "Freitag", "Samstag", "Sonntag"];
@@ -705,8 +792,8 @@ async function ladeHeatmap(von, bis) {
   }
 }
 
-// Zellen der Heatmap für den aktuellen Modus:
-// plan: Schlüssel -> geplante Fahrten, werte: Schlüssel -> {n, …Aufschlüsselung}
+// Zellen für den aktuellen Modus.
+// plan: Schlüssel -> geplante Fahrten; werte: Schlüssel -> {v (Quote bzw. je Tag), …}
 function hmZellen() {
   const d = hm.daten;
   const ausfall = hm.modus === "ausfall";
@@ -722,35 +809,49 @@ function hmZellen() {
   if (ausfall) {
     for (const z of d.linien[hm.linie] || []) {
       werte.set(hmSchluessel(z.wt, z.h),
-                { n: z.ausgefallen, unklar: z.unklar, soll: z.soll });
+                { v: z.quote, unklar: z.quote_unklar, soll: z.soll });
     }
   } else {
     for (const z of d.leerfahrten) {
       const k = hmSchluessel(z.wt, z.h);
-      if (!plan.has(k)) { ausserhalb += z.n; continue; }
-      const w = werte.get(k) || { n: 0, arten: {} };
-      w.n += z.n;
-      w.arten[z.kategorie] = (w.arten[z.kategorie] || 0) + z.n;
+      if (!plan.has(k)) { ausserhalb += z.je_tag * d.tage_je_wochentag[z.wt]; continue; }
+      const w = werte.get(k) || { v: 0, arten: {} };
+      w.v += z.je_tag;
+      w.arten[z.kategorie] = (w.arten[z.kategorie] || 0) + z.je_tag;
       werte.set(k, w);
     }
   }
   return { plan, werte, ausserhalb };
 }
 
+const LEER_TEXT = {
+  "ausgelassen": "Halt ausgelassen",
+  "ohne_verbindung": "ohne Fahrgastverbindung",
+  "sonstige": "sonstige",
+};
+function leerText(k) { return LEER_TEXT[k] || k; }
+
+// Leerfahrten je Tag: eine Nachkommastelle; Werte unter 0,05 als „<0,1“
+function jeTag(x) { return x > 0 && x < 0.05 ? "<0,1" : eins(x); }
+
 function hmDetailText(wt, h, w, soll) {
   const tag = WOCHENTAGE_LANG[wt];
   const anzahlTage = hm.daten.tage_je_wochentag[wt];
-  const tageText = `${anzahlTage} ${tag}${anzahlTage === 1 ? "" : "e"} im Zeitraum`;
+  const tageText = `${anzahlTage} auswertbare${anzahlTage === 1 ? "r" : ""} ${tag}`
+    + `${anzahlTage === 1 ? "" : "e"} im Zeitraum`;
   if (hm.modus === "ausfall") {
-    const n = w ? w.n : 0, unklar = w ? w.unklar : 0;
-    return `${tag}, ${hmSpanne(h)}: ${n} ausgefallen von ${soll} geplanten Fahrten`
-      + ` der Linie ${hm.linie}${unklar ? `, ${unklar} nicht bewertbar` : ""}`
+    if (!w || w.v == null) {
+      return `${tag}, ${hmSpanne(h)}: zu wenig planmäßige Fahrten der Linie ${hm.linie} `
+        + `für eine Quote (unter ${hm.daten.min_soll_zelle}) · ${tageText}`;
+    }
+    return `${tag}, ${hmSpanne(h)}: Ausfallquote ${eins(w.v)} % der Linie ${hm.linie}`
+      + `${w.unklar != null ? ` (bis zu ${eins(w.unklar)} %, wenn alle unklaren Fälle Ausfälle wären)` : ""}`
       + ` · ${tageText}`;
   }
-  const n = w ? w.n : 0;
+  const v = w ? w.v : 0;
   const arten = w ? Object.entries(w.arten).sort((a, b) => b[1] - a[1])
-    .map(([k, v]) => `${v} ${leerText(k)}`).join(", ") : "";
-  return `${tag}, ${hmSpanne(h)}: ${n} Leerfahrt${n === 1 ? "" : "en"}`
+    .map(([k, x]) => `${leerText(k)} ${jeTag(x)}`).join(", ") : "";
+  return `${tag}, ${hmSpanne(h)}: ${jeTag(v)} Leerfahrten je ${tag}`
     + `${arten ? ` (${arten})` : ""} · ${tageText}`;
 }
 
@@ -772,24 +873,57 @@ function zeichneHeatmap() {
     .map(k => Number(k.split("-")[1])))).sort((a, b) => hmReihenfolge(a) - hmReihenfolge(b));
   if (!stunden.length) {
     tabelle.innerHTML = `<tbody><tr><td><span class="leer">Keine Fahrplanfahrten `
-      + `im gewählten Zeitraum.</span></td></tr></tbody>`;
+      + `an auswertbaren Tagen im gewählten Zeitraum.</span></td></tr></tbody>`;
     detail.textContent = "";
     document.getElementById("hm-legende").innerHTML = "";
     return;
   }
 
   let max = 0;
-  for (const [k, w] of werte) if (plan.has(k)) max = Math.max(max, w.n);
-  const zeilenSumme = h => WOCHENTAGE.reduce((a, _, wt) =>
-    a + ((werte.get(hmSchluessel(wt, h)) || {}).n || 0), 0);
-  const spaltenSumme = wt => stunden.reduce((a, h) =>
-    a + ((werte.get(hmSchluessel(wt, h)) || {}).n || 0), 0);
-  const gesamt = WOCHENTAGE.reduce((a, _, wt) => a + spaltenSumme(wt), 0);
+  for (const [k, w] of werte) if (plan.has(k) && w.v != null) max = Math.max(max, w.v);
+
+  // Randwerte. Ausfall: Quote über die Zellen, gewichtet mit den Soll-Fahrten.
+  // Leerfahrten: je Wochentag Summe über die Stunden (= je Tag dieses
+  // Wochentags); je Stunde Mittel über die Wochentage, gewichtet mit der
+  // Zahl auswertbarer Tage.
+  const tage = d.tage_je_wochentag;
+  function rand(zellen) {
+    if (ausfall) {
+      let a = 0, n = 0;
+      for (const [wt, h] of zellen) {
+        const w = werte.get(hmSchluessel(wt, h));
+        if (w && w.v != null) { a += w.v * w.soll; n += w.soll; }
+      }
+      return n ? Math.round(a / n) + " %" : "–";
+    }
+    let s = 0, t = 0;
+    const wts = new Set(zellen.map(([wt]) => wt));
+    for (const [wt, h] of zellen) {
+      const w = werte.get(hmSchluessel(wt, h));
+      if (w) s += w.v * tage[wt];
+    }
+    for (const wt of wts) t += tage[wt];
+    if (!t) return "–";
+    return jeTag(s / t);
+  }
+  const zeilenRand = h => rand(WOCHENTAGE.map((_, wt) => [wt, h]));
+  const spaltenRand = wt => {
+    if (ausfall) return rand(stunden.map(h => [wt, h]));
+    const s = stunden.reduce((a, h) => a + ((werte.get(hmSchluessel(wt, h)) || {}).v || 0), 0);
+    return tage[wt] ? jeTag(s) : "–";
+  };
+  const gesamtRand = () => {
+    if (ausfall) return rand(stunden.flatMap(h => WOCHENTAGE.map((_, wt) => [wt, h])));
+    let s = 0;
+    for (const [k, w] of werte) s += w.v * tage[Number(k.split("-")[0])];
+    const t = tage.reduce((a, b) => a + b, 0);
+    return t ? jeTag(s / t) : "–";
+  };
 
   const kopf = `<thead><tr><th class="uhr" scope="col">Uhr</th>${WOCHENTAGE.map((t, wt) =>
-    `<th scope="col" title="${d.tage_je_wochentag[wt]} ${WOCHENTAGE_LANG[wt]}e im Zeitraum">${t}`
-    + `<span class="klein">${d.tage_je_wochentag[wt]}×</span></th>`).join("")}`
-    + `<th class="summe" scope="col">Σ</th></tr></thead>`;
+    `<th scope="col" title="${tage[wt]} auswertbare ${WOCHENTAGE_LANG[wt]}e im Zeitraum">${t}`
+    + `<span class="klein">${tage[wt]}×</span></th>`).join("")}`
+    + `<th class="summe" scope="col">${ausfall ? "Ø" : "Ø/Tag"}</th></tr></thead>`;
 
   const koerper = stunden.map(h => {
     const zellen = WOCHENTAGE.map((_, wt) => {
@@ -800,25 +934,30 @@ function zeichneHeatmap() {
           + `keine Fahrplanfahrt"><span class="sr">kein Fahrplan</span></td>`;
       }
       const w = werte.get(k);
-      const n = w ? w.n : 0;
-      // Farbstärke linear zur Anzahl; 0 bleibt neutral
-      const anteil = max ? n / max : 0;
-      const staerke = n ? Math.round(18 + 82 * anteil) : 0;
-      const grund = n
-        ? `color-mix(in srgb, var(--hm-farbe) ${staerke}%, var(--karte))` : "var(--bg)";
-      const schrift = staerke >= 60 ? "var(--karte)" : "var(--text)";
       const text = hmDetailText(wt, h, w, soll);
       const gewaehlt = hm.gewaehlt === k ? " gewaehlt" : "";
+      if (ausfall && (!w || w.v == null)) {
+        return `<td class="zelle wenig${gewaehlt}" tabindex="0" data-k="${k}"
+          title="${htmlText(text)}" aria-label="${htmlText(text)}">·</td>`;
+      }
+      const v = w ? w.v : 0;
+      // Farbstärke linear zum Wert; 0 bleibt neutral
+      const anteil = max ? v / max : 0;
+      const staerke = v ? Math.round(18 + 82 * anteil) : 0;
+      const grund = v
+        ? `color-mix(in srgb, var(--hm-farbe) ${staerke}%, var(--karte))` : "var(--bg)";
+      const schrift = staerke >= 60 ? "var(--karte)" : "var(--text)";
+      const anzeige = ausfall ? (v ? Math.round(v) : "") : (v ? jeTag(v) : "");
       return `<td class="zelle${gewaehlt}" tabindex="0" data-k="${k}" title="${htmlText(text)}"
         aria-label="${htmlText(text)}" style="background:${grund};color:${schrift}">`
-        + `${n || ""}</td>`;
+        + `${anzeige}</td>`;
     }).join("");
     return `<tr><th class="uhr" scope="row">${hmStunde(h)}</th>${zellen}`
-      + `<td class="summe">${zeilenSumme(h)}</td></tr>`;
+      + `<td class="summe">${zeilenRand(h)}</td></tr>`;
   }).join("");
 
-  const fuss = `<tfoot><tr><td class="uhr">Σ</td>${WOCHENTAGE.map((_, wt) =>
-    `<td>${spaltenSumme(wt)}</td>`).join("")}<td>${gesamt}</td></tr></tfoot>`;
+  const fuss = `<tfoot><tr><td class="uhr">${ausfall ? "Ø" : "je Tag"}</td>${WOCHENTAGE.map((_, wt) =>
+    `<td>${spaltenRand(wt)}</td>`).join("")}<td>${gesamtRand()}</td></tr></tfoot>`;
   tabelle.innerHTML = kopf + `<tbody>${koerper}</tbody>` + fuss;
 
   if (hm.gewaehlt && plan.has(hm.gewaehlt)) {
@@ -829,36 +968,40 @@ function zeichneHeatmap() {
     detail.innerHTML = `<span class="klein">Feld antippen für Details.</span>`;
   }
 
+  const maxText = ausfall ? `${Math.round(max)} %` : jeTag(max);
   document.getElementById("hm-legende").innerHTML =
-    `<span class="skala">0<span class="verlauf" aria-hidden="true"></span>${max}</span>`
+    `<span class="skala">0<span class="verlauf" aria-hidden="true"></span>${maxText}</span>`
     + `<span><span class="muster null" aria-hidden="true"></span>keine</span>`
+    + (ausfall ? `<span><span class="muster null" aria-hidden="true"></span>· zu wenig Fahrten</span>` : "")
     + `<span><span class="muster ohne-plan" aria-hidden="true"></span>kein Fahrplan</span>`;
 
   const zeitraum = `${datumLang(d.von)} bis ${datumLang(d.bis)}`;
+  const basis = `Grundlage: ${d.tage_auswertbar} auswertbare von ${d.tage_gesamt} Tagen `
+    + `im Zeitraum ${zeitraum}.`;
   let text;
   if (ausfall) {
-    text = `Anzahl der ausgefallenen Fahrten der Linie ${hm.linie} je Wochentag und `
-      + `Abfahrtsstunde am ersten Anleger, zusammengezählt über den Zeitraum ${zeitraum}. `
-      + `Die Zahl unter dem Wochentag sagt, wie oft er im Zeitraum vorkommt. Fahrten, die `
-      + `wegen dünnen AIS-Empfangs nicht bewertbar sind, zählen nicht als Ausfall; sie `
-      + `stehen in den Details eines Feldes.`;
-    if (IN_PRUEFUNG.includes(hm.linie)) {
-      text += ` Die Zahlen der Linie ${hm.linie} werden zurzeit gegengeprüft.`;
+    text = `Ausfallquote der Linie ${hm.linie} in Prozent je Wochentag und Abfahrtsstunde `
+      + `am ersten Anleger: Anteil der ausgefallenen an allen planmäßigen Fahrten dieses `
+      + `Feldes. ${basis} Die Zahl unter dem Wochentag sagt, wie oft er darin vorkommt. `
+      + `Felder mit weniger als ${d.min_soll_zelle} planmäßigen Fahrten zeigen keine Quote, `
+      + `weil einzelne Fahrten sie zu stark bewegen würden. Einzelne Felder bleiben `
+      + `unsicher — belastbar sind die Quoten oben mit ihrem Intervall.`;
+    if (hm.linie === "68") {
+      text += ` Bei der 68 ist dies die Quote aus dem Fahrtenabgleich, also die Obergrenze.`;
     }
   } else {
-    text = `Anzahl der Leerfahrten mit Finkenwerder-Bezug je Wochentag und Stunde der `
-      + `Abfahrt, zusammengezählt über den Zeitraum ${zeitraum}. Als Fahrplanzeit gilt `
-      + `die Betriebszeit der Linien ${d.linien_finkenwerder.join(", ")}.`;
-    if (ausserhalb) {
-      text += ` ${ausserhalb} Leerfahrt${ausserhalb === 1 ? " lag" : "en lagen"} `
-        + `außerhalb dieser Zeiten und ${ausserhalb === 1 ? "ist" : "sind"} nicht enthalten.`;
+    text = `Leerfahrten mit Finkenwerder-Bezug je Tag nach Wochentag und Stunde der `
+      + `Abfahrt, ohne Fahrten zum oder vom Betriebshof und Liegeplatz. ${basis} Als `
+      + `Fahrplanzeit gilt die Betriebszeit der Linien ${d.linien_finkenwerder.join(", ")}.`;
+    if (ausserhalb > 0.05) {
+      text += ` Ein kleiner Teil der Leerfahrten lag außerhalb dieser Zeiten und ist nicht enthalten.`;
     }
   }
   text += ` Die Stunde nach Mitternacht zählt zum Verkehrstag davor.`;
   document.getElementById("hm-erklaerung").textContent = text;
 }
 
-// Zeitraum-Knöpfe (7 Tage, 30 Tage, Gesamt) eines Bereichs markieren
+// Zeitraum-Knöpfe eines Bereichs markieren
 function markiereKnoepfe(bereich, d) {
   for (const b of document.querySelectorAll(`${bereich} [data-tage]`)) {
     const t = b.dataset.tage;
@@ -943,14 +1086,7 @@ function netzMuster(k, breite = 28) {
     x2="${breite - 1}" y2="5" stroke="${netzFarbe(k)}" stroke-width="2.5"
     stroke-dasharray="${netzStrich(k)}"/></svg>`;
 }
-function htmlText(s) {
-  return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-}
 
-function datumLang(iso) {
-  return new Date(iso + "T12:00:00").toLocaleDateString("de-DE",
-    { day: "2-digit", month: "2-digit", year: "numeric" });
-}
 function isoMinus(iso, tage) {
   const d = new Date(iso + "T12:00:00");
   d.setDate(d.getDate() - tage);
@@ -1022,7 +1158,7 @@ async function ladeNetz(von, bis) {
     const r = await fetch("/api/linieneinsatz?" + p);
     const d = await r.json();
     if (!r.ok) {
-      chips.innerHTML = `<span class="leer">${d.hinweis || "Keine Daten."}</span>`;
+      chips.innerHTML = `<span class="leer">${htmlText(d.hinweis || "Keine Daten.")}</span>`;
       return;
     }
     netz.daten = d;

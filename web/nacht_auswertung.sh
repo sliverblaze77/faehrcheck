@@ -2,21 +2,23 @@
 #
 # nacht_auswertung.sh — nächtliche Aktualisierung der Website-Statistik
 # ---------------------------------------------------------------------
-# Rechnet die letzten TAGE abgeschlossenen Tage mit ausfaelle_leerfahrten.py
-# (Vorstands-Methode) für alle HADAG-Linien und überträgt sie in die
-# Website-Datenbank. Die Ausfallstatistik der Seite zeigt davon nur
-# 62/64/68/73 (app.py, LINIEN_AUSFALL); die übrigen Linien braucht das
-# Netzdiagramm, um den Einsatz jedes Schiffs vollständig zu verteilen.
+# 1. ausfaelle_leerfahrten.py (Vorstands-Methode) für die letzten TAGE
+#    abgeschlossenen Tage, alle HADAG-Linien. Die Quoten der Seite zeigen
+#    davon nur 62/64/68/73; die übrigen Linien braucht das Netzdiagramm.
+# 2. pendel_68.py: Überfahrtszählung der 68 (Untergrenze der Ausfallquote),
+#    Tageswerte in die Website-Datenbank.
+# 3. importiere_auswertung.py: Abgleich und Leerfahrten in faehrinfo.sqlite.
+# 4. quoten_berechnen.py: Tracker-Laufzeit je Tag (auswertbare Tage) und
+#    Quoten mit Tages-Bootstrap für Gesamtzeitraum und letzte 28 Tage.
+#
 # Die letzten Tage werden jeweils neu gerechnet, weil Meldungen kurz nach
 # Mitternacht noch zum Vortag gehören können.
-#
-# Ersetzt den bisherigen Cron-Aufruf von web/auswertung.py.
 #
 # Aufruf (cron, 3:20 Uhr):
 #   20 3 * * * /opt/hadag/web/nacht_auswertung.sh >> /opt/hadag/web/auswertung.log 2>&1
 #
 # Einmalig für einen ganzen Zeitraum (z.B. Erstbefüllung):
-#   /opt/hadag/web/nacht_auswertung.sh 2026-09-03 2026-10-04
+#   /opt/hadag/web/nacht_auswertung.sh 2026-09-03 2026-10-19
 
 set -u
 cd /opt/hadag
@@ -25,6 +27,7 @@ TAGE=3
 VON="${1:-$(date -d "$TAGE days ago" +%F)}"
 BIS="${2:-$(date -d yesterday +%F)}"
 OUT=/opt/hadag/auswertung
+APP_DB=/opt/hadag/web/faehrinfo.sqlite
 mkdir -p "$OUT"
 
 echo "=== $(date '+%F %T') Website-Auswertung $VON bis $BIS"
@@ -42,5 +45,14 @@ while [[ "$TAG" < "$BIS" || "$TAG" == "$BIS" ]]; do
     TAG=$(date -d "$TAG + 1 day" +%F)
 done
 
+./venv/bin/python pendel_68.py --db hadag_ais.sqlite --fahrplan fahrplan_68.csv \
+    --von "$VON" --bis "$BIS" --auswertung-dir "$OUT" \
+    --out "$OUT/pendel_68_nacht.csv" --app-db "$APP_DB" > "$OUT/pendel_68_nacht.txt" 2>&1 \
+  && echo "  pendel_68 ok" \
+  || echo "  pendel_68 FEHLER, siehe $OUT/pendel_68_nacht.txt"
+
 ./venv/bin/python web/importiere_auswertung.py --dir "$OUT" --von "$VON" --bis "$BIS" \
-    --fahrplan gtfs/faehre_fahrplan.csv fahrplan_68.csv
+    --fahrplan gtfs/faehre_fahrplan.csv fahrplan_68.csv --app-db "$APP_DB"
+
+./venv/bin/python web/quoten_berechnen.py --app-db "$APP_DB" \
+    --tracker-db hadag_ais.sqlite --von "$VON" --bis "$BIS"
