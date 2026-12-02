@@ -23,25 +23,28 @@ from datetime import datetime, timedelta
 import faehrinfo as fi
 
 # Typ je Liegeort: "betriebshof" | "liegeplatz" | "werft" | "unbekannt".
-# "unbekannt" sind Orte, an denen die AIS-Daten Schiffe über viele Tage
-# stillliegend zeigen, die aber noch keinem Zweck zugeordnet sind. Die
-# Seite zeigt sie als „abgestellt“ ohne Typ. Nach Zuordnung hier den Typ
-# und einen Namen eintragen.
+# "unbekannt" ist für neu entdeckte Orte gedacht, die noch keinem Zweck
+# zugeordnet sind; die Seite zeigt sie als „abgestellt“ ohne Typ.
+#
+# Zuordnung von GQ, 02.12.2026. Werft Finkenwerder und Werft Oortkaten
+# liegen dort, wo faehrinfo.DEPOTS „Liegeplatz Finkenwerder Süd“ und
+# „Liegeplatz Südost“ führt (40 bzw. 70 m daneben). DEPOTS bleibt
+# unverändert, weil es die Auswertung steuert; hier zählt die Zuordnung.
+# Liegeplätze A–F: Orte, an denen die AIS-Daten 29.07.–24.11.2026 Schiffe
+# über viele Tage stillliegend zeigen (< 0,3 kn außerhalb aller Anleger).
 LIEGEORTE: dict[str, dict] = {
-    name: {"typ": "betriebshof" if name.startswith("Betriebshof") else "liegeplatz",
-           "pos": pos, "radius_m": fi.RADIUS_M}
-    for name, pos in fi.DEPOTS.items()
+    "Betriebshof":                  {"typ": "betriebshof", "pos": (53.544711, 9.956421), "radius_m": 200},
+    "Werft Finkenwerder":           {"typ": "werft",       "pos": (53.532865, 9.883401), "radius_m": 200},
+    "Werft Oortkaten":              {"typ": "werft",       "pos": (53.447386, 10.096722), "radius_m": 200},
+    "Liegeplatz Finkenwerder West": {"typ": "liegeplatz",
+                                     "pos": fi.DEPOTS["Liegeplatz Finkenwerder West"], "radius_m": 200},
+    "Theater am Hafen":             {"typ": "liegeplatz", "pos": (53.5410, 9.9748), "radius_m": 250},
+    "Sandtorhöft":                  {"typ": "liegeplatz", "pos": (53.5420, 9.9820), "radius_m": 200},
+    "Veddel":                       {"typ": "liegeplatz", "pos": (53.5340, 10.0140), "radius_m": 250},
+    "Steinwerder":                  {"typ": "liegeplatz", "pos": (53.5285, 9.9645), "radius_m": 250},
+    "Kleiner Grasbrook":            {"typ": "liegeplatz", "pos": (53.5250, 10.0090), "radius_m": 250},
+    "Steendieckkanal":              {"typ": "liegeplatz", "pos": (53.5395, 9.8675), "radius_m": 200},
 }
-LIEGEORTE.update({
-    # Kandidaten aus den AIS-Daten 29.07.–24.11.2026 (Stillstand < 0,3 kn
-    # außerhalb aller Anleger, nach Zahl der Tage). Zuordnung offen.
-    "Liegeort A (53,541 / 9,975)": {"typ": "unbekannt", "pos": (53.5410, 9.9748), "radius_m": 250},
-    "Liegeort B (53,542 / 9,982)": {"typ": "unbekannt", "pos": (53.5420, 9.9820), "radius_m": 200},
-    "Liegeort C (53,534 / 10,014)": {"typ": "unbekannt", "pos": (53.5340, 10.0140), "radius_m": 250},
-    "Liegeort D (53,528 / 9,965)": {"typ": "unbekannt", "pos": (53.5285, 9.9645), "radius_m": 250},
-    "Liegeort E (53,525 / 10,009)": {"typ": "unbekannt", "pos": (53.5250, 10.0090), "radius_m": 250},
-    "Liegeort F (53,539 / 9,868)": {"typ": "unbekannt", "pos": (53.5395, 9.8675), "radius_m": 200},
-})
 
 TYP_TEXT = {"betriebshof": "Betriebshof", "liegeplatz": "Liegeplatz",
             "werft": "Werft", "unbekannt": "abgestellt"}

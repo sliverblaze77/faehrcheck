@@ -59,12 +59,14 @@ export AISSTREAM_API_KEY=...        # nie ins Repository
 
 Umgebungsvariablen: `HADAG_TRACKER_DB`, `HADAG_APP_DB`, `HADAG_TRACKER_SKRIPT`.
 
-## Liegeorte zuordnen
+## Liegeorte
 
-`web/flotte.py` enthält in `LIEGEORTE` sechs Orte (A–F), an denen die AIS-Daten
-Schiffe über viele Tage stillliegend zeigen, die aber noch keinem Zweck
-zugeordnet sind. Die Seite zeigt sie als „abgestellt“. Nach Zuordnung dort Typ
-(`betriebshof`, `liegeplatz`, `werft`) und Namen eintragen.
+`web/flotte.py` führt in `LIEGEORTE` Betriebshof, die Werften Finkenwerder und
+Oortkaten sowie die Liegeplätze (Finkenwerder West, Theater am Hafen,
+Sandtorhöft, Veddel, Steinwerder, Kleiner Grasbrook, Steendieckkanal). Ein
+neuer Ort bekommt dort Typ (`betriebshof`, `liegeplatz`, `werft`), Position und
+Radius. `faehrinfo.DEPOTS` bleibt davon unberührt, weil es die Auswertung
+steuert.
 
 ## Stand
 
