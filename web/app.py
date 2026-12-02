@@ -41,6 +41,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import faehrinfo as fi
+import flotte as fl
 import quoten_berechnen as qb   # Festlegungen (Mindesttage, Fenster) an einer Stelle
 
 TRACKER_DB = os.environ.get("HADAG_TRACKER_DB", "/opt/hadag/hadag_ais.sqlite")
@@ -51,16 +52,14 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 VERALTET_MIN = 15
 
 # Linien, für die die Seite Ausfallquoten zeigt. Die Abgleichstabelle
-# enthält alle HADAG-Linien (Grundlage des Netzdiagramms).
-LINIEN_AUSFALL = ("62", "64", "68", "73")
+# enthält alle HADAG-Linien (Grundlage des Netzdiagramms). Seit 12/2026 nur
+# 62 und 64: Für die übrigen Linien ist die AIS-Abdeckung noch zu lückenhaft,
+# solange der lokale Empfänger nicht an den Server liefert. quoten_berechnen.py
+# rechnet weiter alle Linien; die Seite zeigt nur diese.
+LINIEN_AUSFALL = ("62", "64")
 _IN_AUSFALL = "linie IN (" + ",".join("?" * len(LINIEN_AUSFALL)) + ")"
 
 # --- Offene Entscheidungen aus dem Briefing (Vorschlagswerte) --------------
-# Linie 68: "spanne" = Untergrenze aus Überfahrtszählung bis Obergrenze aus
-# dem Fahrtenabgleich; "untergrenze" = nur die Zählung.
-LINIE_68_MODUS = "spanne"
-# Leerfahrten: "tag" = je Betriebstag; "100_soll" = je 100 Soll-Fahrten 62/64/68
-LEER_BEZUG = "tag"
 # Ausfälle in Stunden mit fehlendem Schiff: erst einschalten, wenn die
 # Definition in quoten_berechnen.py mit faehrcheck_F2_F4_ausfaelle.R
 # abgeglichen ist.
@@ -245,6 +244,81 @@ def im_umlauf(pings: dict[str, list[fi.Ping]],
 
 
 # ---------------------------------------------------------------------------
+# Alle Schiffe im Dienst, je Linie
+# ---------------------------------------------------------------------------
+
+# Linien außer 62/64, für die die Seite die Schiffe im Umlauf zeigt.
+LINIEN_ANDERE = ("61", "65", "68", "72", "73", "75")
+
+
+def _minuten_bis_heimat(linie: str, spur: list[fi.Ping]) -> tuple[str, float | None]:
+    """(Richtung, Minuten bis Finkenwerder) für ein Schiff der 62/64.
+
+    Richtung "hin" (nähert sich Finkenwerder), "weg" (entfernt sich) oder
+    "am Anleger" (liegt in Finkenwerder). Hin: Entfernung durch gemeldete
+    Geschwindigkeit wie in fi.naechste_schiffe. Weg: Rückkehrschätzung wie
+    in im_umlauf. Grobe Schätzung, kein Fahrplanwert.
+    """
+    heimat = _koord(fi.HEIMAT)
+    letzte = spur[-1]
+    dist = fi.hav(letzte.lat, letzte.lon, *heimat)
+    if dist <= fi.RADIUS_M and letzte.sog < fi.STOPP_KN:
+        return "am Anleger", 0.0
+    frueher = spur[max(0, len(spur) - 6)]
+    if dist < fi.hav(frueher.lat, frueher.lon, *heimat):
+        tempo = max(letzte.sog, 1.0) * 1852 / 60
+        return "hin", round(dist / tempo, 1)
+    u = im_umlauf({"_": spur}, (linie,)).get(linie)
+    return "weg", (u["minuten"] if u else None)
+
+
+def schiffe_im_dienst(pings: dict[str, list[fi.Ping]]
+                      ) -> tuple[dict[str, list[dict]], list[dict]]:
+    """Je Linie alle Schiffe, die gerade auf ihr fahren oder am Anleger liegen.
+
+    Linie wie in der Live-Auskunft aus den zuletzt angelaufenen Anlegern
+    (fi._letzte_linie). Schiffe, die an einem Liegeplatz oder Betriebshof
+    still liegen, sind außer Dienst und fehlen. Schiffe ohne eindeutige
+    Linie kommen in die zweite Liste.
+    """
+    je_linie: dict[str, list[dict]] = {}
+    unklar: list[dict] = []
+    for schiff, spur in pings.items():
+        if len(spur) < 2 or schiff in NICHT_IM_NETZ:
+            continue
+        letzte = spur[-1]
+        ort, ist_depot = fi.locate(letzte.lat, letzte.lon)
+        if ist_depot and letzte.sog < fi.STOPP_KN:
+            continue
+        if fl.liegeort(letzte.lat, letzte.lon) and letzte.sog < fi.STOPP_KN:
+            continue
+        hs = fi.halte(spur)
+        linie = fi._letzte_linie(hs)
+        letzter_halt = next((h.ort for h in reversed(hs) if not h.ist_depot), None)
+        am_anleger = ort is not None and not ist_depot and letzte.sog < fi.STOPP_KN
+        eintrag = {
+            "schiff": schiff,
+            "link": marinetraffic_link(schiff),
+            "zustand": "am Anleger" if am_anleger else "unterwegs",
+            "ort": ort if am_anleger else None,
+            "letzter_halt": letzter_halt,
+            "stand": letzte.zeit.isoformat(timespec="seconds"),
+        }
+        if linie in fi.LINIEN_WEBSITE:
+            richtung, minuten = _minuten_bis_heimat(linie, spur)
+            eintrag.update(richtung=richtung, minuten=minuten)
+        if linie == "?":
+            if not am_anleger and letzte.sog >= fi.STOPP_KN:
+                unklar.append(eintrag)
+            continue
+        je_linie.setdefault(linie, []).append(eintrag)
+    for liste in je_linie.values():
+        liste.sort(key=lambda e: (e.get("minuten") is None,
+                                  e.get("minuten") or 0, e["schiff"]))
+    return je_linie, unklar
+
+
+# ---------------------------------------------------------------------------
 
 @app.get("/api/live")
 def live() -> JSONResponse:
@@ -298,6 +372,14 @@ def live() -> JSONResponse:
             "stand": u["stand"].isoformat(timespec="seconds"),
         }
 
+    # Weitere Schiffe im Umlauf derselben Linie (ohne das nächste) und die
+    # Schiffe aller anderen Linien.
+    im_dienst, linie_unklar = schiffe_im_dienst(pings)
+    for linie, e in ergebnis.items():
+        e["weitere"] = [s for s in im_dienst.get(linie, [])
+                        if s["schiff"] != e["schiff"]]
+    andere = {l: im_dienst.get(l, []) for l in LINIEN_ANDERE}
+
     hinweis = None
     if not aktuell:
         hinweis = ("Keine aktuellen AIS-Meldungen — der Tracker steht "
@@ -311,6 +393,32 @@ def live() -> JSONResponse:
         "hinweis": hinweis,
         "anleger": fi.HEIMAT,
         "linien": ergebnis,
+        "andere_linien": andere,
+        "linie_unklar": linie_unklar,
+    })
+
+
+@app.get("/api/flotte")
+def flotte_ausser_dienst() -> JSONResponse:
+    """Schiffe außer Dienst: Betriebshof, Liegeplatz, Werft und Übrige.
+
+    Je Schiff die letzte bekannte Position (bis flotte.SUCHE_TAGE zurück).
+    Schiffe im Einsatz fehlen hier; sie stehen in /api/live.
+    """
+    jetzt = datetime.now(fi.BERLIN)
+    try:
+        conn = fi.oeffne_tracker(TRACKER_DB)
+        gruppen = fl.abgestellt(conn, {m: n for m, n in _flotte_roh().items()
+                                       if n not in NICHT_IM_NETZ}, jetzt)
+        conn.close()
+    except sqlite3.Error as exc:
+        return JSONResponse({"hinweis": f"Datenbank nicht lesbar: {exc}"},
+                            status_code=503)
+    return JSONResponse({
+        "stand": jetzt.isoformat(timespec="seconds"),
+        "gruppen": gruppen,
+        "typen": fl.TYP_TEXT,
+        "einsatz_min": fl.EINSATZ_MIN,
     })
 
 
@@ -352,16 +460,18 @@ def statistik() -> JSONResponse:
         for zr, von, bis, t, ta in conn.execute(
             "SELECT zeitraum, von, bis, tage, tage_auswertbar FROM zeitraeume")}
 
-    erlaubt = {"ausfall", "ausfall_zaehlung", f"leer_{LEER_BEZUG}"}
+    # Nur Ausfallquoten. Leerfahrten und die Überfahrtszählung der 68 zeigt
+    # die Seite seit 12/2026 nicht mehr.
+    erlaubt = {"ausfall"}
     if ZEIGE_SCHIFFSFEHLEN:
         erlaubt |= {"anteil_fehlt", "ausfall_voll", "ausfall_fehlt"}
     quoten: dict[str, dict] = {}
     for k, linie, zr, tage, genug, wert, ku, ko, unklar in conn.execute(
             "SELECT kennzahl, linie, zeitraum, tage, genug, wert, ki_unten, "
             "ki_oben, spanne_unklar FROM quoten"):
-        if k not in erlaubt:
+        if k not in erlaubt or linie not in LINIEN_AUSFALL:
             continue
-        name = "leerfahrten" if k.startswith("leer_") else k
+        name = k
         eintrag = {"tage": tage, "genug": bool(genug)}
         if genug:
             eintrag.update(wert=_wert(wert), ki_unten=_wert(ku), ki_oben=_wert(ko))
@@ -387,9 +497,6 @@ def statistik() -> JSONResponse:
         "min_tage": qb.MIN_TAGE,
         "min_laufzeit": qb.MIN_LAUFZEIT,
         "linien": list(LINIEN_AUSFALL),
-        "linie_68_modus": LINIE_68_MODUS,
-        "linie_bis": qb.LINIE_BIS,
-        "leer_bezug": LEER_BEZUG,
         "schiffsfehlen": ZEIGE_SCHIFFSFEHLEN,
         "quoten": quoten,
         "nicht_auswertbar": nicht_auswertbar,
@@ -428,11 +535,6 @@ def _grenzen(conn: sqlite3.Connection, von: str | None,
 # Heatmap: Ausfallquote bzw. Leerfahrten je Tag, nach Wochentag und Stunde
 # ---------------------------------------------------------------------------
 
-# Leerfahrten haben immer Finkenwerder-Bezug. Als Fahrplanzeit für ihre
-# Heatmap gilt deshalb die Betriebszeit der Linien, die Finkenwerder,
-# Rüschpark oder Airbus bedienen.
-LINIEN_FINKENWERDER = ("62", "64", "68")
-
 # Wochentag des Verkehrstags, Montag = 0 (SQLite: %w zählt ab Sonntag = 0)
 _WOCHENTAG = "(CAST(strftime('%w', datum) AS INTEGER) + 6) % 7"
 
@@ -446,7 +548,7 @@ def _stunde(spalte: str) -> str:
 
 @app.get("/api/heatmap")
 def heatmap(von: str | None = None, bis: str | None = None) -> JSONResponse:
-    """Ausfallquote und Leerfahrten-Rate je Wochentag und Stunde in [von, bis].
+    """Ausfallquote je Wochentag und Stunde in [von, bis], Linien 62 und 64.
 
     Nur auswertbare Tage (Tracker-Laufzeit im Betriebsfenster ≥ 95 %).
     Wochentag ist der des Verkehrstags: Eine Fahrt um 00:15 gehört zum
@@ -456,9 +558,9 @@ def heatmap(von: str | None = None, bis: str | None = None) -> JSONResponse:
 
     Je Linie und Zelle: geplante Fahrten (soll) und die Ausfallquote in
     Prozent (Ausfälle / Soll-Fahrten ohne „Fahrt liegt in der Zukunft“);
-    unter MIN_SOLL_ZELLE Soll-Fahrten keine Quote. Leerfahrten als Rate je
-    Tag: Anzahl im Zeitraum geteilt durch die Zahl auswertbarer Tage dieses
-    Wochentags. Absolute Anzahlen gibt der Endpunkt nicht aus.
+    unter MIN_SOLL_ZELLE Soll-Fahrten keine Quote. Absolute Anzahlen von
+    Ausfällen gibt der Endpunkt nicht aus; Leerfahrten zeigt die Seite seit
+    12/2026 nicht mehr.
     """
     if not os.path.exists(APP_DB):
         return JSONResponse({"hinweis": "Noch keine Auswertung vorhanden."},
@@ -501,15 +603,6 @@ def heatmap(von: str | None = None, bis: str | None = None) -> JSONResponse:
             zeitraum).fetchall():
         tage[wt] = n
 
-    leerfahrten = []
-    for wt, h, kat, n in conn.execute(
-            f"SELECT {_WOCHENTAG}, {_stunde('zeit')}, kategorie, COUNT(*) "
-            f"FROM leerfahrten WHERE datum >= ? AND datum <= ? AND {nur} "
-            "AND kategorie != 'depot' GROUP BY 1, 2, 3", zeitraum).fetchall():
-        if tage[wt]:
-            leerfahrten.append({"wt": wt, "h": h, "kategorie": kat,
-                                "je_tag": round(n / tage[wt], 3)})
-
     tage_gesamt = conn.execute(
         "SELECT COUNT(DISTINCT datum) FROM abgleich WHERE datum >= ? AND datum <= ?",
         zeitraum).fetchone()[0]
@@ -525,8 +618,6 @@ def heatmap(von: str | None = None, bis: str | None = None) -> JSONResponse:
         "tage_gesamt": tage_gesamt,
         "min_soll_zelle": MIN_SOLL_ZELLE,
         "linien": linien,
-        "linien_finkenwerder": list(LINIEN_FINKENWERDER),
-        "leerfahrten": leerfahrten,
     })
 
 
@@ -611,6 +702,14 @@ def linieneinsatz(von: str | None = None, bis: str | None = None) -> JSONRespons
         schiffe.setdefault(schiff, {"linien": {}})["linien"][linie] = {
             "fahrten": fahrten, "minuten": round(minuten, 1), "tage": tage}
 
+    # Nach außen nur die gefahrene Fahrzeit je Linie (Bezug für „Anteil an
+    # der Linie“). Soll- und Ist-Anzahlen blieben intern: Aus ihrer Differenz
+    # ließen sich absolute Ausfallzahlen ablesen, auch für Linien, deren
+    # Empfang dafür zu lückenhaft ist.
+    je_linie_aussen = {l: {"gefahren_min": e["gefahren_min"],
+                           "ohne_fahrzeit": e["ohne_fahrzeit"]}
+                       for l, e in je_linie.items()}
+
     return JSONResponse({
         "von": von_d.isoformat(),
         "bis": bis_d.isoformat(),
@@ -619,7 +718,7 @@ def linieneinsatz(von: str | None = None, bis: str | None = None) -> JSONRespons
         "tage_mit_daten": tage_mit_daten,
         "linien": LINIEN_EINSATZ,
         "flotte": flotte(),
-        "je_linie": je_linie,
+        "je_linie": je_linie_aussen,
         "schiffe": schiffe,
         "hinweis": "Grundlage sind die Fahrten des HVV-Fahrplans (Linie 68: "
                    "Aushangfahrplan), die ein Schiff nachweislich gefahren hat, "
@@ -633,6 +732,114 @@ def linieneinsatz(von: str | None = None, bis: str | None = None) -> JSONRespons
                    "62. Ausgefallene Fahrten und solche, die wegen dünnen "
                    "AIS-Empfangs nicht bewertbar sind, fehlen in den Anteilen.",
     })
+
+
+# ---------------------------------------------------------------------------
+# Einsatzzeiten: Rangliste der Schiffe
+# ---------------------------------------------------------------------------
+
+@app.get("/api/rangliste")
+def rangliste(von: str | None = None, bis: str | None = None) -> JSONResponse:
+    """Fahrzeit je Schiff im Zeitraum [von, bis], absteigend sortiert.
+
+    Fahrzeit = Summe der Soll-Fahrzeiten (soll_min) aller Fahrplanfahrten,
+    die das Schiff nachweislich gefahren hat, über alle Linien des
+    Netzdiagramms — dieselbe Grundlage wie /api/linieneinsatz. Dazu die
+    Zahl der Einsatztage und die Fahrzeit je Einsatztag. Ohne Angabe: die
+    letzten 30 ausgewerteten Tage.
+    """
+    if not os.path.exists(APP_DB):
+        return JSONResponse({"hinweis": "Noch keine Auswertung vorhanden."},
+                            status_code=503)
+    conn = sqlite3.connect(f"file:{APP_DB}?mode=ro", uri=True)
+    g = _grenzen(conn, von, bis)
+    if g is None:
+        conn.close()
+        return JSONResponse({"hinweis": "Noch keine Daten für die Rangliste."},
+                            status_code=503)
+    von_d, bis_d, erster, letzter = g
+    platzhalter = ",".join("?" * len(LINIEN_EINSATZ))
+    try:
+        rows = conn.execute(
+            "SELECT schiff, COALESCE(SUM(soll_min), 0), COUNT(DISTINCT datum), "
+            "GROUP_CONCAT(DISTINCT linie) FROM abgleich "
+            "WHERE datum >= ? AND datum <= ? AND status = 'gefahren' "
+            f"AND schiff IS NOT NULL AND schiff != '' AND linie IN ({platzhalter}) "
+            "GROUP BY schiff",
+            (von_d.isoformat(), bis_d.isoformat(), *LINIEN_EINSATZ)).fetchall()
+    except sqlite3.OperationalError:
+        conn.close()
+        return JSONResponse({"hinweis": "Fahrzeiten fehlen noch — "
+                                        "importiere_auswertung.py einmal laufen lassen."},
+                            status_code=503)
+    tage_mit_daten = conn.execute(
+        "SELECT COUNT(DISTINCT datum) FROM abgleich WHERE datum >= ? AND datum <= ?",
+        (von_d.isoformat(), bis_d.isoformat())).fetchone()[0]
+    conn.close()
+
+    liste = []
+    for schiff, minuten, tage, linien in rows:
+        if schiff in NICHT_IM_NETZ:
+            continue
+        liste.append({
+            "schiff": schiff,
+            "stunden": round(minuten / 60, 1),
+            "tage": tage,
+            "stunden_je_tag": round(minuten / 60 / tage, 1) if tage else None,
+            "linien": sorted((linien or "").split(","),
+                             key=lambda l: LINIEN_EINSATZ.index(l)
+                             if l in LINIEN_EINSATZ else 99),
+        })
+    liste.sort(key=lambda e: -e["stunden"])
+    ohne = sorted(set(flotte()) - {e["schiff"] for e in liste})
+    return JSONResponse({
+        "von": von_d.isoformat(),
+        "bis": bis_d.isoformat(),
+        "erster_tag": erster,
+        "letzter_tag": letzter,
+        "tage_mit_daten": tage_mit_daten,
+        "rangliste": liste,
+        "ohne_einsatz": ohne,
+        "hinweis": "Fahrzeit laut Fahrplan vom ersten bis zum letzten Anleger "
+                   "für jede Fahrt, die das Schiff nachweislich gefahren hat. "
+                   "Liegezeiten, Leer- und Überführungsfahrten zählen nicht.",
+    })
+
+
+# ---------------------------------------------------------------------------
+# Verlauf der Ausfallquoten (62, 64)
+# ---------------------------------------------------------------------------
+
+@app.get("/api/verlauf")
+def verlauf() -> JSONResponse:
+    """Ausfallquote je Kalenderwoche mit 95-%-Intervall, Linien 62 und 64.
+
+    Berechnet nachts von quoten_berechnen.py (Tabelle verlauf), nur aus
+    auswertbaren Tagen. Wochen mit weniger als qb.MIN_TAGE_WOCHE
+    auswertbaren Tagen haben keinen Wert.
+    """
+    if not os.path.exists(APP_DB):
+        return JSONResponse({"hinweis": "Noch keine Auswertung vorhanden."},
+                            status_code=503)
+    conn = sqlite3.connect(f"file:{APP_DB}?mode=ro", uri=True)
+    if not _hat_tabelle(conn, "verlauf"):
+        conn.close()
+        return JSONResponse({"hinweis": "Der Verlauf wird beim nächsten "
+                                        "nächtlichen Lauf berechnet."},
+                            status_code=503)
+    linien: dict[str, list[dict]] = {l: [] for l in LINIEN_AUSFALL}
+    for linie, woche, von, bis, tage, genug, wert, ku, ko in conn.execute(
+            "SELECT linie, woche, von, bis, tage, genug, wert, ki_unten, ki_oben "
+            "FROM verlauf ORDER BY woche"):
+        if linie not in linien:
+            continue
+        e = {"woche": woche, "von": von, "bis": bis, "tage": tage,
+             "genug": bool(genug)}
+        if genug:
+            e.update(wert=_wert(wert), ki_unten=_wert(ku), ki_oben=_wert(ko))
+        linien[linie].append(e)
+    conn.close()
+    return JSONResponse({"linien": linien, "min_tage_woche": qb.MIN_TAGE_WOCHE})
 
 
 # ---------------------------------------------------------------------------

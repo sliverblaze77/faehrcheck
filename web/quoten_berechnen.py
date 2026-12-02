@@ -67,6 +67,9 @@ STILLE_MIN = 30
 MIN_LAUFZEIT = 0.95
 
 LINIEN = ("62", "64", "68", "73")
+# Wochenverlauf (Tabelle verlauf) nur für die Linien, die die Seite zeigt.
+LINIEN_VERLAUF = ("62", "64")
+MIN_TAGE_WOCHE = 4       # so viele auswertbare Tage braucht eine Woche
 LINIEN_FINKENWERDER = ("62", "64", "68")   # Bezug für leer_100
 
 # Tage, die unabhängig von der Laufzeit nicht in die Quoten eingehen.
@@ -108,6 +111,18 @@ CREATE TABLE IF NOT EXISTS zeitraeume (
     bis             TEXT,
     tage            INTEGER,
     tage_auswertbar INTEGER
+);
+CREATE TABLE IF NOT EXISTS verlauf (
+    linie     TEXT NOT NULL,
+    woche     TEXT NOT NULL,         -- ISO-Woche, z. B. '2026-W45'
+    von       TEXT NOT NULL,         -- Montag
+    bis       TEXT NOT NULL,         -- Sonntag
+    tage      INTEGER NOT NULL,      -- auswertbare Tage mit Soll
+    genug     INTEGER NOT NULL,
+    wert      REAL,                  -- Ausfallquote in %
+    ki_unten  REAL,
+    ki_oben   REAL,
+    PRIMARY KEY (linie, woche)
 );
 CREATE TABLE IF NOT EXISTS meta (
     schluessel TEXT PRIMARY KEY,
@@ -439,7 +454,37 @@ def berechne_quoten(conn: sqlite3.Connection) -> list[tuple]:
 
     conn.execute("DELETE FROM quoten")
     conn.executemany("INSERT INTO quoten VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", zeilen)
+    berechne_verlauf(conn, je_linie_tag)
     return zeilen
+
+
+def berechne_verlauf(conn: sqlite3.Connection,
+                     je_linie_tag: dict[str, dict[str, tuple[int, int, int]]]) -> None:
+    """Ausfallquote je ISO-Woche mit Tages-Bootstrap (Tabelle verlauf).
+
+    Gleiche Tageswerte wie die Quoten (nur auswertbare Tage, Ausfall nach
+    Bewertung). Eine Woche braucht MIN_TAGE_WOCHE auswertbare Tage; mit so
+    wenigen Tagen ist das Intervall breit — die Seite zeigt es mit an.
+    """
+    zeilen = []
+    for linie in LINIEN_VERLAUF:
+        wochen: dict[tuple[int, int], list[tuple[int, int]]] = defaultdict(list)
+        for d, (a, n, _u) in je_linie_tag.get(linie, {}).items():
+            if n:
+                wochen[date.fromisoformat(d).isocalendar()[:2]].append((a, n))
+        for (jahr, kw), paare in sorted(wochen.items()):
+            montag = date.fromisocalendar(jahr, kw, 1)
+            genug = len(paare) >= MIN_TAGE_WOCHE
+            wert = verhaeltnis(paare) if genug else None
+            ku = ko = None
+            if wert is not None:
+                ku, ko = bootstrap(paare, verhaeltnis)
+            r4 = lambda x: None if x is None else round(x, 4)
+            zeilen.append((linie, f"{jahr}-W{kw:02d}", montag.isoformat(),
+                           (montag + timedelta(days=6)).isoformat(), len(paare),
+                           int(genug and wert is not None), r4(wert), r4(ku), r4(ko)))
+    conn.execute("DELETE FROM verlauf")
+    conn.executemany("INSERT INTO verlauf VALUES (?,?,?,?,?,?,?,?,?)", zeilen)
 
 
 # ---------------------------------------------------------------------------

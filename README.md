@@ -1,0 +1,75 @@
+# faehrcheck.de — Fährinfo Finkenwerder
+
+Live-Auskunft und Ausfallstatistik für die HADAG-Fähren rund um Finkenwerder,
+ermittelt aus öffentlichen AIS-Positionsdaten. Die Angaben sind **nicht von der
+HADAG bestätigt**.
+
+## Was die Seite zeigt
+
+| Bereich | Endpunkt | Grundlage |
+| --- | --- | --- |
+| Nächste Fähre ab Finkenwerder (62, 64) mit weiteren Schiffen im Umlauf | `/api/live` | Tracker, letzte 45 min |
+| Schiffe auf den anderen Linien (61, 65, 68, 72, 73, 75) | `/api/live` | Tracker, letzte 45 min |
+| Schiffe außer Dienst: Betriebshof, Liegeplatz, Werft | `/api/flotte` | letzte Position je Schiff (bis 60 Tage) |
+| Ausfallquote 62 und 64 mit 95-%-Intervall | `/api/statistik` | nächtliche Auswertung |
+| Ausfallquote je Kalenderwoche (62, 64) | `/api/verlauf` | nächtliche Auswertung |
+| Heatmap Wochentag × Stunde (62, 64) | `/api/heatmap` | nächtliche Auswertung |
+| Linieneinsatz je Schiff (Netzdiagramm) | `/api/linieneinsatz` | nächtliche Auswertung |
+| Einsatzzeiten: Rangliste der Fahrzeit je Schiff | `/api/rangliste` | nächtliche Auswertung |
+
+Die Seite zeigt keine absoluten Zahlen von Ausfällen oder Leerfahrten, nur
+Quoten aus Tagen mit vollständiger Datenerfassung. Ausfallquoten gibt es nur für
+die 62 und 64: Für die übrigen Linien reicht die AIS-Abdeckung noch nicht,
+solange der lokale Empfänger in Finkenwerder nicht an den Server liefert.
+
+## Aufbau
+
+Das Repository bildet `/opt/hadag` auf dem Server ab.
+
+```
+hadag_ais_tracker.py        AIS-Tracker (aisstream.io) -> hadag_ais.sqlite
+ais_lokal_empfang.py        lokaler AIS-Empfänger -> positions_lokal
+ausfaelle_leerfahrten.py    Soll-Ist-Abgleich je Tag -> auswertung/*.csv
+pendel_68.py                Überfahrtszählung Linie 68
+zusammenfassung.py          Zusammenfassung über Zeiträume
+fahrplan_68_erzeugen.py     Soll-Fahrplan 68 aus dem Aushang
+web/app.py                  FastAPI: Website und API
+web/faehrinfo.py            Anleger, Linien, Halteerkennung, Live-Logik
+web/flotte.py               Liegeorte und Schiffe außer Dienst
+web/importiere_auswertung.py  auswertung/*.csv -> faehrinfo.sqlite
+web/quoten_berechnen.py     Quoten, Intervalle, Wochenverlauf (nachts)
+web/nacht_auswertung.sh     nächtlicher Lauf (Cron 3:20 Uhr)
+web/static/index.html       die Seite
+docs/                       Umstellungsnotizen (Stufe 1 und 2)
+```
+
+Nicht im Repository (siehe `.gitignore`): Datenbanken, Auswertungen,
+GTFS-Rohdaten, `venv/`, Sicherungen.
+
+## Einrichtung
+
+Siehe `web/EINRICHTUNG.md`. Kurz:
+
+```bash
+python3 -m venv venv
+./venv/bin/pip install fastapi uvicorn websockets
+export AISSTREAM_API_KEY=...        # nie ins Repository
+./venv/bin/uvicorn app:app --app-dir web --host 127.0.0.1 --port 8000
+```
+
+Umgebungsvariablen: `HADAG_TRACKER_DB`, `HADAG_APP_DB`, `HADAG_TRACKER_SKRIPT`.
+
+## Liegeorte zuordnen
+
+`web/flotte.py` enthält in `LIEGEORTE` sechs Orte (A–F), an denen die AIS-Daten
+Schiffe über viele Tage stillliegend zeigen, die aber noch keinem Zweck
+zugeordnet sind. Die Seite zeigt sie als „abgestellt“. Nach Zuordnung dort Typ
+(`betriebshof`, `liegeplatz`, `werft`) und Namen eintragen.
+
+## Stand
+
+Der Server lief bis zur Umstellung auf GitHub mit dem Stand vom 08.10.2026
+(erster Commit). Stufe 1 (Quoten) und Stufe 2 (Methodenänderungen) lagen als
+Pakete vor, waren aber nicht eingespielt; sie sind als eigene Commits
+enthalten. Vor dem ersten Einspielen aus diesem Repository den Vergleich aus
+`docs/STUFE2_METHODIK.md` laufen lassen.
