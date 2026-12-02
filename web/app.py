@@ -416,6 +416,9 @@ def flotte_ausser_dienst() -> JSONResponse:
     except sqlite3.Error as exc:
         return JSONResponse({"hinweis": f"Datenbank nicht lesbar: {exc}"},
                             status_code=503)
+    for liste in gruppen.values():
+        for e in liste:
+            e["link"] = marinetraffic_link(e["schiff"])
     return JSONResponse({
         "stand": jetzt.isoformat(timespec="seconds"),
         "gruppen": gruppen,
@@ -786,6 +789,7 @@ def rangliste(von: str | None = None, bis: str | None = None) -> JSONResponse:
             continue
         liste.append({
             "schiff": schiff,
+            "link": marinetraffic_link(schiff),
             "stunden": round(minuten / 60, 1),
             "tage": tage,
             "stunden_je_tag": round(minuten / 60 / tage, 1) if tage else None,
@@ -794,7 +798,12 @@ def rangliste(von: str | None = None, bis: str | None = None) -> JSONResponse:
                              if l in LINIEN_EINSATZ else 99),
         })
     liste.sort(key=lambda e: -e["stunden"])
+    # Alle übrigen Schiffe der Flotte am Ende, damit die ganze Flotte auf
+    # einen Blick dasteht (ohne Fahrten im Zeitraum, z. B. Werft).
     ohne = sorted(set(flotte()) - {e["schiff"] for e in liste})
+    liste += [{"schiff": n, "link": marinetraffic_link(n), "stunden": 0.0,
+               "tage": 0, "stunden_je_tag": None, "linien": [],
+               "ohne_einsatz": True} for n in ohne]
     return JSONResponse({
         "von": von_d.isoformat(),
         "bis": bis_d.isoformat(),

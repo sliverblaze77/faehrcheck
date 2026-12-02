@@ -307,7 +307,9 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
            border-top: 1px solid var(--rand); font-size: 0.88rem; }
 .weitere li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; }
 .weitere .wer { font-weight: 600; }
-.weitere .wer a { color: inherit; }
+.weitere .wer a, #rangliste-tabelle td a { color: inherit; text-decoration: underline;
+  text-decoration-color: var(--rand); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.weitere .wer a:hover, #rangliste-tabelle td a:hover { text-decoration-color: var(--akzent); }
 .weitere .was { color: var(--gedaempft); text-align: right; }
 .weitere-titel { font-size: 0.75rem; color: var(--gedaempft); text-transform: uppercase;
                  letter-spacing: 0.05em; margin-top: 10px; }
@@ -333,6 +335,8 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 #rangliste-tabelle th:nth-child(2), #rangliste-tabelle td:nth-child(2) { text-align: left; }
 #rangliste-tabelle th.linien { text-align: left; }
 #rangliste-tabelle td.linien { min-width: 9em; }
+#rangliste-tabelle tr.ohne-einsatz td { color: var(--gedaempft); }
+#rangliste-tabelle tr.ohne-einsatz td[colspan] { display: table-cell; }
 .balken { height: 10px; border-radius: 3px; background: var(--akzent); min-width: 2px; }
 #rangliste-tabelle td.linien { text-align: left; color: var(--gedaempft); font-size: 0.8rem; }
 @media (max-width: 520px) {
@@ -725,7 +729,7 @@ async function ladeFlotte() {
     const teile = GRUPPEN.filter(([k]) => (d.gruppen[k] || []).length).map(([k, titel]) => {
       const liste = d.gruppen[k];
       return `<div class="gruppe"><h3>${titel} <span class="klein">· ${liste.length}</span></h3>`
-        + `<ul class="weitere">${liste.map(e => `<li><span class="wer">${htmlText(e.schiff)}</span>`
+        + `<ul class="weitere">${liste.map(e => `<li><span class="wer">${schiffsnameKurz(e)}</span>`
           + `<span class="was">${e.ort ? htmlText(e.ort) + " · " : ""}${seitText(e.seit)}</span></li>`)
           .join("")}</ul></div>`;
     });
@@ -1634,17 +1638,19 @@ function zeichneRangliste(d) {
   const kopf = `<thead><tr><th>#</th><th>Schiff</th><th>Fahrzeit</th>`
     + `<th class="balken-zelle"><span class="sr">Balken</span></th>`
     + `<th>Tage</th><th>Ø je Tag</th><th class="linien">Linien</th></tr></thead>`;
-  const zeilen = d.rangliste.map((e, i) => `<tr><td>${i + 1}</td>`
-    + `<td>${htmlText(e.schiff)}</td><td>${zahl(e.stunden)} h</td>`
+  const zeilen = d.rangliste.map((e, i) => e.ohne_einsatz
+    ? `<tr class="ohne-einsatz"><td>–</td><td>${schiffsnameKurz(e)}</td>`
+      + `<td colspan="5" class="linien">keine Fahrten im Zeitraum</td></tr>`
+    : `<tr><td>${i + 1}</td>`
+    + `<td>${schiffsnameKurz(e)}</td><td>${zahl(e.stunden)} h</td>`
     + `<td class="balken-zelle"><div class="balken" style="width:${(e.stunden / max * 100).toFixed(1)}%"></div></td>`
     + `<td>${e.tage}</td><td>${e.stunden_je_tag != null ? zahl(e.stunden_je_tag) + " h" : "–"}</td>`
     + `<td class="linien">${e.linien.join(" · ")}</td></tr>`).join("");
   document.getElementById("rangliste-tabelle").innerHTML = kopf + `<tbody>${zeilen}</tbody>`;
-  const ohne = d.ohne_einsatz || [];
   document.getElementById("rangliste-hinweis").textContent =
     `${d.hinweis} Zeitraum ${datumLang(d.von)} bis ${datumLang(d.bis)}, Daten aus `
-    + `${d.tage_mit_daten} Tag${d.tage_mit_daten === 1 ? "" : "en"}.`
-    + (ohne.length ? ` Ohne Fahrten im Zeitraum: ${ohne.join(", ")}.` : "");
+    + `${d.tage_mit_daten} Tag${d.tage_mit_daten === 1 ? "" : "en"}. `
+    + `Schiffe ohne Fahrten im Zeitraum stehen am Ende.`;
 }
 
 function ranglisteSteuerung() {
