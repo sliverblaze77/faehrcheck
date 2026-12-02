@@ -109,8 +109,9 @@ curl -sI http://faehrcheck.de | head -3
 * **Auftragsverarbeitung mit IONOS:** im IONOS Cloud Panel unter
   „Verträge/Datenschutz“ den AV-Vertrag abschließen (kostenlos), falls noch
   nicht geschehen.
-* **Rechenzentrum in Deutschland:** Standort des Servers im Cloud Panel
-  nachsehen.
+* **Rechenzentrum:** Das Cloud Panel nennt „Europa“; so steht es in der
+  Datenschutzerklärung. Ändert sich der Standort, den Satz in
+  `web/vorlagen/datenschutz.html` anpassen.
 
 ## 4. Neu rechnen (Hintergrund)
 
