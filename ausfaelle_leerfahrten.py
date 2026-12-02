@@ -76,6 +76,10 @@ abschalten:
      --toleranz-fest
   6  Schiffsnamen über die MMSI aus HADAG_FLEET (--flotte-skript), nicht
      aus der gespeicherten ship_name-Spalte.  Abschalten: --namen-roh
+  Stufe 3: Fahrten, die mehr als --frueh, aber höchstens --zu-frueh-max
+     Minuten vor dem Soll ablegen, bekommen den Status „zu_frueh“
+     (Bewertung „zu früh abgelegt“). Sie zählen nicht als Ausfall, die
+     Website weist ihren Anteil getrennt aus.
   7  Bezugszeitpunkt für „Fahrt liegt in der Zukunft“ und Liegeplatz-
      Prüfung ist das Ende des Verkehrstags (Folgetag 03:00), nicht die
      Uhrzeit des Laufs. Fester Wert: --bezugszeit; alte Logik: --bezug-jetzt
@@ -981,6 +985,52 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
 # ---------------------------------------------------------------------------
 
 
+def abweichung(s: SollFahrt, i: IstFahrt) -> Optional[float]:
+    """Median-Abweichung Ist − Soll in Minuten über alle gemeinsamen Halte
+    (positiv = verspätet); None, wenn die Ist-Fahrt nicht zur Soll-Fahrt passt
+    (andere Linie/Richtung, fremde Halte, keine gemeinsamen Halte)."""
+    if (s.linie, s.richtung) not in i.kandidaten:
+        return None
+    # Die beobachteten Halte müssen zur Haltefolge der Soll-Fahrt
+    # passen. Ohne diese Bedingung könnte ein Lauf einer Linie der
+    # Soll-Fahrt einer anderen zugeschlagen werden, sobald beide
+    # Linien sich einen Anleger teilen.
+    if (set(i.zeiten) - set(s.zeiten)) - AUSLASSBAR:
+        return None
+    gemeinsam = set(s.zeiten) & set(i.zeiten)
+    if not gemeinsam:
+        return None
+    return statistics.median(
+        (i.zeiten[h] - s.zeiten[h]).total_seconds() / 60 for h in gemeinsam)
+
+
+def zu_frueh_zuordnen(soll: list[SollFahrt], ist: list[IstFahrt],
+                      frueh_min: float, max_min: float
+                      ) -> dict[str, tuple[IstFahrt, float]]:
+    """Soll-Fahrten ohne Treffer, die ein Schiff zu früh gefahren hat.
+
+    Gesucht wird unter den noch nicht zugeordneten Ist-Fahrten eine, die
+    mehr als frueh_min, aber höchstens max_min Minuten vor dem Soll liegt.
+    Gleiche Zuordnung wie abgleich(): kleinste Abweichung zuerst, jede
+    Ist-Fahrt höchstens einmal. Ergebnis: trip_id -> (Ist-Fahrt, Abweichung).
+    """
+    kandidaten = []
+    for si, s in enumerate(soll):
+        for ii, i in enumerate(ist):
+            d = abweichung(s, i)
+            if d is not None and -max_min <= d < -frueh_min:
+                kandidaten.append((abs(d), si, ii, d))
+    kandidaten.sort()
+    out: dict[str, tuple[IstFahrt, float]] = {}
+    belegt: set[int] = set()
+    for _, si, ii, d in kandidaten:
+        if soll[si].trip_id in out or ii in belegt:
+            continue
+        out[soll[si].trip_id] = (ist[ii], d)
+        belegt.add(ii)
+    return out
+
+
 def abgleich(soll: list[SollFahrt], ist: list[IstFahrt],
              frueh_min: float, spaet_min: float):
     """Ordnet jeder Soll-Fahrt höchstens eine Ist-Fahrt zu.
@@ -996,22 +1046,10 @@ def abgleich(soll: list[SollFahrt], ist: list[IstFahrt],
     kandidaten = []
     for si, s in enumerate(soll):
         for ii, i in enumerate(ist):
-            if (s.linie, s.richtung) not in i.kandidaten:
-                continue
-            # Die beobachteten Halte müssen zur Haltefolge der Soll-Fahrt
-            # passen. Ohne diese Bedingung könnte ein Lauf einer Linie der
-            # Soll-Fahrt einer anderen zugeschlagen werden, sobald beide
-            # Linien sich einen Anleger teilen.
-            fremd = set(i.zeiten) - set(s.zeiten)
-            if fremd - AUSLASSBAR:
-                continue
-            gemeinsam = set(s.zeiten) & set(i.zeiten)
-            if not gemeinsam:
-                continue
-            deltas = [(i.zeiten[h] - s.zeiten[h]).total_seconds() / 60 for h in gemeinsam]
-            delta = statistics.median(deltas)
-            if -frueh_min <= delta <= spaet_min:
-                kandidaten.append((abs(delta), -len(gemeinsam), si, ii))
+            delta = abweichung(s, i)
+            if delta is not None and -frueh_min <= delta <= spaet_min:
+                n_gemeinsam = len(set(s.zeiten) & set(i.zeiten))
+                kandidaten.append((abs(delta), -n_gemeinsam, si, ii))
 
     kandidaten.sort()
     soll_belegt: dict[int, int] = {}
@@ -1072,6 +1110,10 @@ def main() -> None:
                     help="So viele Minuten darf eine Fahrt vor dem Soll liegen")
     ap.add_argument("--spaet", type=float, default=10.0,
                     help="So viele Minuten Verspätung zählen noch als gefahren")
+    ap.add_argument("--zu-frueh-max", type=float, default=10.0,
+                    help="Fahrten, die mehr als --frueh, aber höchstens so viele "
+                         "Minuten zu früh ablegen, gelten als „zu früh abgelegt“ "
+                         "(eigene Kategorie, kein Ausfall); 0 schaltet ab")
     ap.add_argument("--toleranz", type=float, default=25.0,
                     help="nur mit --toleranz-fest: altes Fenster ± Minuten")
     ap.add_argument("--min-meldungen", type=int, default=5,
@@ -1336,6 +1378,15 @@ def main() -> None:
             rest.append(s)
     ausfaelle = rest
 
+    # Zu früh abgelegt: eigene Kategorie, kein Ausfall. Nur Soll-Fahrten
+    # ohne nachweislich ausgelassenen Halt, nur noch freie Ist-Fahrten.
+    zu_frueh: dict[str, tuple[IstFahrt, float]] = {}
+    if args.zu_frueh_max > frueh and not args.toleranz_fest:
+        offen = [s for s in ausfaelle if s.trip_id not in halt_fehlt and s.ab <= jetzt]
+        zu_frueh = zu_frueh_zuordnen(offen, ist_ohne_soll, frueh, args.zu_frueh_max)
+        ausfaelle = [s for s in ausfaelle if s.trip_id not in zu_frueh]
+    zu_frueh_soll = [s for s in soll if s.trip_id in zu_frueh]
+
     ausfall_rows = []
     for s in ausfaelle:
         n = empfangsdichte(alle_zeiten, s.ab - timedelta(minutes=15),
@@ -1383,7 +1434,9 @@ def main() -> None:
     print(f"Soll-Fahrten ohne AIS-Entsprechung  : {len(ausfall_rows)}"
           f"  (belastbar: {len(belastbar)}, "
           f"unklar: {len(ausfall_rows) - len(belastbar)})")
-    print(f"AIS-Fahrten ohne Soll-Entsprechung  : {len(ist_ohne_soll)}")
+    print(f"Soll-Fahrten zu früh abgelegt       : {len(zu_frueh)}"
+          f"  (mehr als {frueh:g}, höchstens {args.zu_frueh_max:g} min vor Soll)")
+    print(f"AIS-Fahrten ohne Soll-Entsprechung  : {len(ist_ohne_soll) - len(zu_frueh)}")
     if kein_68_betrieb:
         print("Hinweis: keine einzige 68-Fahrt beobachtet — vermutlich "
               "Airbus-Schließtag; 68-Ausfälle nicht als belastbar gewertet.")
@@ -1428,6 +1481,15 @@ def main() -> None:
                           "status": "gefahren",
                           "ist_ab": i_.ab.isoformat(timespec="seconds") if i_ else "",
                           "schiff": i_.ship if i_ else "", "bewertung": "gefahren"})
+    for s_ in zu_frueh_soll:
+        i_, d_ = zu_frueh[s_.trip_id]
+        abgl_rows.append({"linie": s_.linie, "trip_id": s_.trip_id,
+                          "soll_ab": s_.ab.isoformat(timespec="seconds"),
+                          "von": s_.von, "nach": s_.nach, "fahrtziel": s_.richtung,
+                          "status": "zu_frueh",
+                          "ist_ab": i_.ab.isoformat(timespec="seconds"),
+                          "schiff": i_.ship,
+                          "bewertung": f"zu früh abgelegt ({d_:+.1f} min)"})
     for s_ in ausfaelle:
         b = bew_je_trip.get(s_.trip_id, "")
         abgl_rows.append({"linie": s_.linie, "trip_id": s_.trip_id,

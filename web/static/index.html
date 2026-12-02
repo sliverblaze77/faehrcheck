@@ -520,8 +520,10 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
     geprüft: Sie gilt als gefahren, wenn ein Schiff ihre Anleger in der
     richtigen Reihenfolge und zur passenden Zeit angelaufen hat — höchstens
     2 Minuten vor und höchstens 10 Minuten nach dem Fahrplan. Eine Fahrt,
-    die mehr als 2 Minuten zu früh ablegt, gilt als nicht gefahren: Wer
-    pünktlich am Anleger ist, verpasst sie. Bubendey-Ufer, Dockland und
+    die mehr als 2 Minuten zu früh ablegt, gilt nicht als pünktlich: Wer
+    pünktlich am Anleger ist, verpasst sie. Solche Fahrten — bis zu 10
+    Minuten zu früh — weist die Seite als eigene Kategorie „zu früh
+    abgelegt“ aus; sie zählen nicht als Ausfall. Bubendey-Ufer, Dockland und
     Altona (Fischmarkt) dürfen auf der 62 ausgelassen werden, ohne dass die
     Fahrt als ausgefallen zählt. Hat der
     Empfang einen Halt nicht erfasst, entscheidet die Zeitbilanz: Reicht die
@@ -804,6 +806,13 @@ function zelleQuote(e) {
   return html;
 }
 
+// Zu früh abgelegt: eigener Anteil unter der Ausfallquote, kein Ausfall
+function zelleFrueh(e) {
+  if (!e || !e.genug || e.wert == null) return "";
+  return `<span class="unklar-satz">dazu ${eins(e.wert)} % zu früh abgelegt `
+    + `(${spanneText(e.ki_unten, e.ki_oben)} %)</span>`;
+}
+
 function zeichneDatenbasis(d) {
   const z = d.zeitraeume;
   const teil = (k, name) => {
@@ -828,7 +837,8 @@ function zeichneQuoten(d) {
   const tbody = document.querySelector("#quoten tbody");
   tbody.innerHTML = d.linien.map(l => {
     const a = (q.ausfall || {})[l] || {};
-    const zellen = ZEITRAEUME.map(zr => `<td>${zelleQuote(a[zr])}</td>`).join("");
+    const z = (q.zu_frueh || {})[l] || {};
+    const zellen = ZEITRAEUME.map(zr => `<td>${zelleQuote(a[zr])}${zelleFrueh(z[zr])}</td>`).join("");
     return `<tr><td><span class="nummer">${l}</span> <span class="klein">${LINIENNAME[l]}</span>`
       + `</td>${zellen}</tr>`;
   }).join("");

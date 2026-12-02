@@ -304,6 +304,14 @@ def lade_abgleich(conn: sqlite3.Connection, linien) -> tuple[dict, int]:
     return daten, ohne_bew
 
 
+def lade_zu_frueh(conn: sqlite3.Connection, linien) -> dict[tuple[str, str], int]:
+    """Je (linie, datum): Fahrten mit Status zu_frueh (Stufe 3)."""
+    platz = ",".join("?" * len(linien))
+    return {(l, d): n for l, d, n in conn.execute(
+        f"SELECT linie, datum, COUNT(*) FROM abgleich WHERE status = 'zu_frueh' "
+        f"AND linie IN ({platz}) GROUP BY 1, 2", tuple(linien))}
+
+
 def fehlende_schiffe(daten: dict, linie: str, auswertbar: set[str]) -> dict:
     """Je Tag: (a_voll, n_voll, a_fehlt, n_fehlt) für eine Linie.
 
@@ -392,6 +400,8 @@ def berechne_quoten(conn: sqlite3.Connection) -> list[tuple]:
         print(f"Hinweis: {ohne_bew} Fahrten ohne gespeicherte Bewertung — "
               "importiere_auswertung.py für den ganzen Zeitraum erneut laufen lassen.")
 
+    zu_frueh = lade_zu_frueh(conn, LINIEN)
+
     # Tageswerte je Linie: (a, n, u)
     je_linie_tag: dict[str, dict[str, tuple[int, int, int]]] = defaultdict(dict)
     for (linie, datum), fahrten in daten.items():
@@ -418,6 +428,11 @@ def berechne_quoten(conn: sqlite3.Connection) -> list[tuple]:
             spanne = (100.0 * sum(a + u for a, _n, u in tage) / soll) if soll else None
             zeilen.append(quote_zeile("ausfall", linie, zr, von, bis, paare,
                                       verhaeltnis, soll, spanne))
+            # Zu früh abgelegt: eigener Anteil an allen Soll-Fahrten, kein Ausfall
+            zf = [(zu_frueh.get((linie, d), 0), v[1]) for d, v in
+                  sorted(je_linie_tag[linie].items()) if im(d)]
+            zeilen.append(quote_zeile("zu_frueh", linie, zr, von, bis, zf,
+                                      verhaeltnis, soll))
 
             fs = fehlende_schiffe(daten, linie, auswertbar)
             werte = [w for d, w in sorted(fs.items()) if im(d)]

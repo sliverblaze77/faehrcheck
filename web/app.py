@@ -460,9 +460,10 @@ def statistik() -> JSONResponse:
         for zr, von, bis, t, ta in conn.execute(
             "SELECT zeitraum, von, bis, tage, tage_auswertbar FROM zeitraeume")}
 
-    # Nur Ausfallquoten. Leerfahrten und die Überfahrtszählung der 68 zeigt
-    # die Seite seit 12/2026 nicht mehr.
-    erlaubt = {"ausfall"}
+    # Ausfallquoten und der Anteil zu früh abgelegter Fahrten (Stufe 3).
+    # Leerfahrten und die Überfahrtszählung der 68 zeigt die Seite seit
+    # 12/2026 nicht mehr.
+    erlaubt = {"ausfall", "zu_frueh"}
     if ZEIGE_SCHIFFSFEHLEN:
         erlaubt |= {"anteil_fehlt", "ausfall_voll", "ausfall_fehlt"}
     quoten: dict[str, dict] = {}
@@ -657,7 +658,7 @@ def linieneinsatz(von: str | None = None, bis: str | None = None) -> JSONRespons
         rows = conn.execute(
             "SELECT schiff, linie, COUNT(*), COALESCE(SUM(soll_min), 0), "
             "COUNT(DISTINCT datum) FROM abgleich "
-            "WHERE datum >= ? AND datum <= ? AND status = 'gefahren' "
+            "WHERE datum >= ? AND datum <= ? AND status IN ('gefahren', 'zu_frueh') "
             f"AND schiff IS NOT NULL AND schiff != '' AND linie IN ({platzhalter}) "
             "GROUP BY schiff, linie",
             (*zeitraum, *LINIEN_EINSATZ)).fetchall()
@@ -683,7 +684,7 @@ def linieneinsatz(von: str | None = None, bis: str | None = None) -> JSONRespons
             (*zeitraum, *LINIEN_EINSATZ)).fetchall():
         e = je_linie[linie]
         e["soll"] += anzahl
-        if status == "gefahren":
+        if status in ("gefahren", "zu_frueh"):
             e["gefahren"] += anzahl
             e["gefahren_min"] = round(e["gefahren_min"] + minuten, 1)
             e["ohne_fahrzeit"] += ohne_zeit or 0
@@ -763,7 +764,7 @@ def rangliste(von: str | None = None, bis: str | None = None) -> JSONResponse:
         rows = conn.execute(
             "SELECT schiff, COALESCE(SUM(soll_min), 0), COUNT(DISTINCT datum), "
             "GROUP_CONCAT(DISTINCT linie) FROM abgleich "
-            "WHERE datum >= ? AND datum <= ? AND status = 'gefahren' "
+            "WHERE datum >= ? AND datum <= ? AND status IN ('gefahren', 'zu_frueh') "
             f"AND schiff IS NOT NULL AND schiff != '' AND linie IN ({platzhalter}) "
             "GROUP BY schiff",
             (von_d.isoformat(), bis_d.isoformat(), *LINIEN_EINSATZ)).fetchall()
