@@ -1,0 +1,31 @@
+linie,variante,reihenfolge,anleger,hinweis
+61,Regel,1,Landungsbrücken,verkehrt verhältnismäßig wenig; in Auswertungen klar von 62 trennen
+61,Regel,2,Altona (Fischmarkt),
+61,Regel,3,Dockland,
+61,Regel,4,Köhlbrandhöft,
+61,Regel,5,Waltershof,
+61,Regel,6,Neuhof,
+62,Regel,1,Landungsbrücken,
+62,Regel,2,Altona (Fischmarkt),"auslassbar (seit Stufe 3, 12/2026)"
+62,Regel,3,Dockland,"auslassbar (seit Stufe 3, 12/2026)"
+62,Regel,4,Neumühlen/Övelgönne,nicht auslassbar
+62,Regel,5,Bubendey-Ufer,auslassbar
+62,Regel,6,Finkenwerder,
+62,Westast,1,Finkenwerder,62 bedient auch die Achse Finkenwerder–Rüschpark–Teufelsbrück (teils über Airbus)
+62,Westast,2,Rüschpark,
+62,Westast,3,Teufelsbrück,
+64,Regel,1,Finkenwerder,fährt immer über Rüschpark
+64,Regel,2,Rüschpark,
+64,Regel,3,Teufelsbrück,
+65,Regel,1,Blankenese,Kirchdorf fährt häufig die 65
+65,Regel,2,Finkenwerder,
+68,Regel,1,Teufelsbrück,"Mo–Fr, nicht im HVV-GTFS; Mittagspause ca. 10–12 Uhr"
+68,Regel,2,Airbus (Schiffsanleger),
+72,Regel,1,Landungsbrücken,
+72,Regel,2,Elbphilharmonie,
+72,Regel,3,Arningstraße,
+73,Regel,1,Landungsbrücken,
+73,Regel,2,Argentinienbrücke,
+73,Regel,3,Ernst-August-Schleuse,
+75,Regel,1,Landungsbrücken,
+75,Regel,2,Steinwerder,

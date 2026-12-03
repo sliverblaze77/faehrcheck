@@ -22,6 +22,14 @@ Quoten aus Tagen mit vollständiger Datenerfassung. Ausfallquoten gibt es nur f�
 die 62 und 64: Für die übrigen Linien reicht die AIS-Abdeckung noch nicht,
 solange der lokale Empfänger in Finkenwerder nicht an den Server liefert.
 
+## Methodik nachprüfen
+
+`methodik/KONZEPT.md` beschreibt Datenquellen, Regeln und Kennzahlen
+vollständig. Im selben Ordner: R-Skripte, die die Quoten der Website aus
+deren Datenbank nachrechnen (`methodik/R/`), Referenztabellen (Anleger,
+Liegeorte, Flotte, Linien) und Prüffälle mit bekanntem Ergebnis samt
+Prüfskript (`methodik/pruefaelle/`, Ergebnis in `ERGEBNIS.md`).
+
 ## Aufbau
 
 Das Repository bildet `/opt/hadag` auf dem Server ab.
@@ -33,6 +41,7 @@ ausfaelle_leerfahrten.py    Soll-Ist-Abgleich je Tag -> auswertung/*.csv
 pendel_68.py                Überfahrtszählung Linie 68
 zusammenfassung.py          Zusammenfassung über Zeiträume
 fahrplan_68_erzeugen.py     Soll-Fahrplan 68 aus dem Aushang
+gtfs_faehre_filter.py       HVV-GTFS -> gtfs/faehre_fahrplan.csv
 web/app.py                  FastAPI: Website und API
 web/faehrinfo.py            Anleger, Linien, Halteerkennung, Live-Logik
 web/flotte.py               Liegeorte und Schiffe außer Dienst
@@ -40,7 +49,8 @@ web/importiere_auswertung.py  auswertung/*.csv -> faehrinfo.sqlite
 web/quoten_berechnen.py     Quoten, Intervalle, Wochenverlauf (nachts)
 web/nacht_auswertung.sh     nächtlicher Lauf (Cron 3:20 Uhr)
 web/static/index.html       die Seite
-docs/                       Umstellungsnotizen (Stufe 1 und 2)
+docs/                       Umstellungsnotizen (Stufe 1 bis 3, Git)
+methodik/                   Methodik, Nachrechnen in R, Prüffälle
 ```
 
 Nicht im Repository (siehe `.gitignore`): Datenbanken, Auswertungen,

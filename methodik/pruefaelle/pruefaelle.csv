@@ -1,0 +1,11 @@
+fall;datum;linie;ab_halt;ab_zeit;nach;erwartet;quelle
+1;2026-10-16;64;Finkenwerder;07:01;Teufelsbrück;ausgefallen;GQ, 12/2026
+2;2026-10-16;64;Finkenwerder;07:31;Teufelsbrück;ausgefallen;GQ, 12/2026
+3;2026-10-14;62;Neumühlen/Övelgönne;21:01;Finkenwerder;ausgefallen;GQ, 12/2026
+4;2026-10-29;62;Landungsbrücken;20:45;Finkenwerder;ausgefallen;GQ, 12/2026
+5;2026-10-29;62;Landungsbrücken;22:45;Finkenwerder;ausgefallen;GQ, 12/2026
+6;2026-10-29;62;Landungsbrücken;23:15;Finkenwerder;ausgefallen;GQ, 12/2026
+7;2026-10-30;62;Finkenwerder;19:05;Landungsbrücken;ausgefallen;GQ, 12/2026
+8;2026-11-06;62;Finkenwerder;07:30;Landungsbrücken;ausgefallen;GQ, 12/2026
+9;2026-11-06;62;Finkenwerder;07:45;Landungsbrücken;ausgefallen;GQ, 12/2026
+10;2026-11-20;62;Finkenwerder;09:00;Landungsbrücken;ausgefallen;GQ, 12/2026

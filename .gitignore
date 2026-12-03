@@ -21,3 +21,9 @@ __pycache__/
 
 # Betreiberangaben (Impressum/Datenschutz), nur auf dem Server
 web/betreiber.json
+
+# Methodik: vom Server geholte Rohdaten
+methodik/daten/
+.Rhistory
+.RData
+.Rproj.user/

@@ -1,0 +1,11 @@
+name,typ,lat,lon,radius_m,hinweis
+Betriebshof,betriebshof,53.544711,9.956421,200,
+Werft Finkenwerder,werft,53.532865,9.883401,200,
+Werft Oortkaten,werft,53.447386,10.096722,200,
+Liegeplatz Finkenwerder West,liegeplatz,53.53657,9.87079,200,gleiche Koordinate wie DEPOTS in ausfaelle_leerfahrten.py
+Theater am Hafen,liegeplatz,53.5410,9.9748,250,
+Sandtorhöft,liegeplatz,53.5420,9.9820,200,
+Veddel,liegeplatz,53.5340,10.0140,250,
+Steinwerder,liegeplatz,53.5285,9.9645,250,
+Kleiner Grasbrook,liegeplatz,53.5250,10.0090,250,
+Steendieckkanal,liegeplatz,53.5395,9.8675,200,
