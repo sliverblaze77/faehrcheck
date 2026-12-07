@@ -29,9 +29,12 @@ VON="${1:-$(date -d "$TAGE days ago" +%F)}"
 BIS="${2:-$(date -d yesterday +%F)}"
 OUT=/opt/hadag/auswertung
 APP_DB=/opt/hadag/web/faehrinfo.sqlite
+# Datenquelle: positions (nur aisstream) oder positions_kombiniert
+# (aisstream + lokaler Empfänger). Umschalten nur nach Freigabe.
+TABELLE=positions
 mkdir -p "$OUT"
 
-echo "=== $(date '+%F %T') Website-Auswertung $VON bis $BIS"
+echo "=== $(date '+%F %T') Website-Auswertung $VON bis $BIS (Quelle: $TABELLE)"
 
 TAG="$VON"
 while [[ "$TAG" < "$BIS" || "$TAG" == "$BIS" ]]; do
@@ -40,6 +43,7 @@ while [[ "$TAG" < "$BIS" || "$TAG" == "$BIS" ]]; do
         --gtfs-dir gtfs \
         --linien 61,62,64,65,68,72,73,75 \
         --datum "$TAG" \
+        --tabelle "$TABELLE" \
         --out-dir "$OUT" > "$OUT/ausgabe_$TAG.txt" 2>&1 \
       && echo "  $TAG ok" \
       || echo "  $TAG FEHLER, siehe $OUT/ausgabe_$TAG.txt"
@@ -47,7 +51,7 @@ while [[ "$TAG" < "$BIS" || "$TAG" == "$BIS" ]]; do
 done
 
 ./venv/bin/python pendel_68.py --db hadag_ais.sqlite --fahrplan fahrplan_68.csv \
-    --von "$VON" --bis "$BIS" --auswertung-dir "$OUT" \
+    --von "$VON" --bis "$BIS" --auswertung-dir "$OUT" --tabelle "$TABELLE" \
     --out "$OUT/pendel_68_nacht.csv" --app-db "$APP_DB" > "$OUT/pendel_68_nacht.txt" 2>&1 \
   && echo "  pendel_68 ok" \
   || echo "  pendel_68 FEHLER, siehe $OUT/pendel_68_nacht.txt"
