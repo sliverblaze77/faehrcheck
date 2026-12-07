@@ -29,8 +29,8 @@ VON="${1:-$(date -d "$TAGE days ago" +%F)}"
 BIS="${2:-$(date -d yesterday +%F)}"
 OUT=/opt/hadag/auswertung
 APP_DB=/opt/hadag/web/faehrinfo.sqlite
-# Datenquelle: positions (nur aisstream) oder positions_kombiniert
-# (aisstream + lokaler Empfänger). Umschalten nur nach Freigabe.
+# Datenquelle: positions (nur aisstream), positions_lokal (nur lokaler
+# Empfänger) oder positions_kombiniert (beide). Umschalten nur nach Freigabe.
 TABELLE=positions
 mkdir -p "$OUT"
 

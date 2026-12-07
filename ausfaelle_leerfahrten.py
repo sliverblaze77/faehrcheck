@@ -638,7 +638,8 @@ def load_positions(db: str, tag: date, puffer_h: int = 3,
 
 def lade_tracker_zeiten(db: str, tag: date, puffer_h: int = 3) -> list[datetime]:
     """Meldezeiten NUR aus positions (aisstream) — Grundlage der
-    Tracker-Lücken, auch wenn die Fahrten aus positions_kombiniert kommen.
+    Tracker-Lücken, auch wenn die Fahrten aus positions_lokal oder
+    positions_kombiniert kommen.
     Der lokale Empfänger deckt nur den Westen ab; eine Funkstille des
     aisstream-Trackers bleibt deshalb eine Tracker-Lücke."""
     start_local = datetime.combine(tag, datetime.min.time(), tzinfo=TZ) - timedelta(hours=puffer_h)
@@ -1171,8 +1172,9 @@ def main() -> None:
     ap.add_argument("--bezug-jetzt", action="store_true",
                     help="(7) abschalten: Uhrzeit des Laufs")
     ap.add_argument("--tabelle", default="positions",
-                    choices=["positions", "positions_kombiniert"],
-                    help="Datenquelle der Fahrten: positions (nur aisstream) oder "
+                    choices=["positions", "positions_lokal", "positions_kombiniert"],
+                    help="Datenquelle der Fahrten: positions (nur aisstream), "
+                         "positions_lokal (nur lokaler Empfänger) oder "
                          "positions_kombiniert (aisstream + lokaler Empfänger). "
                          "Tracker-Lücken immer aus positions.")
     args = ap.parse_args()

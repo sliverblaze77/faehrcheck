@@ -5,14 +5,17 @@ lokal_einbinden.py — baut die Option --tabelle in die Auswertungsskripte ein
 Ändert auf dem VPS (in /opt/hadag):
 
   ausfaelle_leerfahrten.py
-      --tabelle positions | positions_kombiniert   (Standard: positions)
+      --tabelle positions | positions_lokal | positions_kombiniert
+                                               (Standard: positions)
       Tracker-Lücken (flottenweite Funkstille) werden IMMER nur aus der
-      Tabelle positions (aisstream) bestimmt, auch bei positions_kombiniert.
+      Tabelle positions (aisstream) bestimmt, auch bei positions_lokal und
+      positions_kombiniert.
   pendel_68.py
-      --tabelle positions | positions_kombiniert   (Standard: positions)
+      --tabelle positions | positions_lokal | positions_kombiniert
+                                               (Standard: positions)
   web/nacht_auswertung.sh
       Variable TABELLE=positions (unverändertes Verhalten), wird an beide
-      Skripte durchgereicht. Umschalten auf positions_kombiniert erst nach
+      Skripte durchgereicht. Umschalten auf positions_lokal/positions_kombiniert erst nach
       Freigabe (Anleitung, Teil 4).
 
 Ohne --tabelle rechnen beide Skripte genau wie bisher.
@@ -51,7 +54,8 @@ AUSFAELLE = [
     ('def tracker_luecken(alle_zeiten: list[datetime], von: datetime, bis: datetime,\n',
      'def lade_tracker_zeiten(db: str, tag: date, puffer_h: int = 3) -> list[datetime]:\n'
      '    """Meldezeiten NUR aus positions (aisstream) — Grundlage der\n'
-     '    Tracker-Lücken, auch wenn die Fahrten aus positions_kombiniert kommen.\n'
+     '    Tracker-Lücken, auch wenn die Fahrten aus positions_lokal oder\n'
+     '    positions_kombiniert kommen.\n'
      '    Der lokale Empfänger deckt nur den Westen ab; eine Funkstille des\n'
      '    aisstream-Trackers bleibt deshalb eine Tracker-Lücke."""\n'
      '    start_local = datetime.combine(tag, datetime.min.time(), tzinfo=TZ) - timedelta(hours=puffer_h)\n'
@@ -76,8 +80,9 @@ AUSFAELLE = [
     # 4 neue Option
     ('    args = ap.parse_args()\n\n    global AUSLASSBAR\n',
      '    ap.add_argument("--tabelle", default="positions",\n'
-     '                    choices=["positions", "positions_kombiniert"],\n'
-     '                    help="Datenquelle der Fahrten: positions (nur aisstream) oder "\n'
+     '                    choices=["positions", "positions_lokal", "positions_kombiniert"],\n'
+     '                    help="Datenquelle der Fahrten: positions (nur aisstream), "\n'
+     '                         "positions_lokal (nur lokaler Empfänger) oder "\n'
      '                         "positions_kombiniert (aisstream + lokaler Empfänger). "\n'
      '                         "Tracker-Lücken immer aus positions.")\n'
      '    args = ap.parse_args()\n\n    global AUSLASSBAR\n'),
@@ -105,8 +110,9 @@ PENDEL = [
      '        f"SELECT ship_name, ts_utc, lat, lon FROM {tabelle} WHERE lat IS NOT NULL "\n'),
     ('    args = ap.parse_args()\n\n    soll_alle = lies_soll(args.fahrplan)\n',
      '    ap.add_argument("--tabelle", default="positions",\n'
-     '                    choices=["positions", "positions_kombiniert"],\n'
-     '                    help="positions (nur aisstream) oder positions_kombiniert")\n'
+     '                    choices=["positions", "positions_lokal", "positions_kombiniert"],\n'
+     '                    help="positions (nur aisstream), positions_lokal (nur lokal) "\n'
+     '                         "oder positions_kombiniert (beide)")\n'
      '    args = ap.parse_args()\n\n    soll_alle = lies_soll(args.fahrplan)\n'),
     ('        ist = ueberfahrten(conn, tag)\n',
      '        ist = ueberfahrten(conn, tag, args.tabelle)\n'),
@@ -115,8 +121,8 @@ PENDEL = [
 NACHT = [
     ('APP_DB=/opt/hadag/web/faehrinfo.sqlite\n',
      'APP_DB=/opt/hadag/web/faehrinfo.sqlite\n'
-     '# Datenquelle: positions (nur aisstream) oder positions_kombiniert\n'
-     '# (aisstream + lokaler Empfänger). Umschalten nur nach Freigabe.\n'
+     '# Datenquelle: positions (nur aisstream), positions_lokal (nur lokaler\n'
+     '# Empfänger) oder positions_kombiniert (beide). Umschalten nur nach Freigabe.\n'
      'TABELLE=positions\n'),
     ('        --datum "$TAG" \\\n',
      '        --datum "$TAG" \\\n'
