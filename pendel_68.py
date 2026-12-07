@@ -43,6 +43,7 @@ import csv
 import math
 import os
 import sqlite3
+import sys
 from collections import defaultdict
 from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -106,6 +107,20 @@ def lies_soll(pfad):
             richtung = "T>A" if r["haltestelle"].startswith("Teufels") else "A>T"
             out.append((richtung, h * 60 + m, von, bis))
     return out
+
+
+def tabelle_pruefen(db, tabelle):
+    """Fällt auf positions zurück, wenn die gewählte Tabelle/Sicht fehlt
+    (z.B. lokaler Empfänger noch nie gestartet)."""
+    if tabelle == "positions":
+        return tabelle
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=30)
+    da = conn.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (tabelle,)).fetchone()
+    conn.close()
+    if da:
+        return tabelle
+    print(f"WARNUNG: {tabelle} fehlt in {db}, nutze positions.", file=sys.stderr)
+    return "positions"
 
 
 def ueberfahrten(conn, tag, tabelle="positions"):
@@ -188,6 +203,7 @@ def main():
     args = ap.parse_args()
 
     soll_alle = lies_soll(args.fahrplan)
+    args.tabelle = tabelle_pruefen(args.db, args.tabelle)
     conn = sqlite3.connect(f"file:{args.db}?mode=ro", uri=True, timeout=30)
     conn.execute("PRAGMA busy_timeout = 30000")
 

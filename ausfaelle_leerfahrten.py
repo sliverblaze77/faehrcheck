@@ -640,6 +640,20 @@ def load_positions(db: str, tag: date, puffer_h: int = 3,
     return by_ship, alle_zeiten, punkte
 
 
+def tabelle_pruefen(db: str, tabelle: str) -> str:
+    """Fällt auf positions zurück, wenn die gewählte Tabelle/Sicht fehlt
+    (z.B. lokaler Empfänger noch nie gestartet)."""
+    if tabelle == "positions":
+        return tabelle
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=30)
+    da = conn.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (tabelle,)).fetchone()
+    conn.close()
+    if da:
+        return tabelle
+    print(f"WARNUNG: {tabelle} fehlt in {db}, nutze positions.", file=sys.stderr)
+    return "positions"
+
+
 DOPPELT_S = 60  # gleiche Meldung aus beiden Quellen: Empfangszeiten liegen Sekunden auseinander
 
 
@@ -1247,6 +1261,7 @@ def main() -> None:
                     datetime.combine(tag + timedelta(days=1), VERKEHRSTAG_ENDE, tzinfo=TZ))
 
     # --- AIS ---
+    args.tabelle = tabelle_pruefen(args.db, args.tabelle)
     by_ship, alle_zeiten, alle_punkte = load_positions(args.db, tag, flotte=flotte,
                                                        tabelle=args.tabelle)
     zeiten_tracker = (alle_zeiten if args.tabelle == "positions"
