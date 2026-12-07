@@ -598,7 +598,8 @@ def lade_flotte(pfad: Optional[str]) -> dict[str, str]:
 
 
 def load_positions(db: str, tag: date, puffer_h: int = 3,
-                   flotte: Optional[dict[str, str]] = None):
+                   flotte: Optional[dict[str, str]] = None,
+                   tabelle: str = "positions"):
     """Positionen je Schiff, alle Meldezeiten und alle Punkte (Zeit, lat, lon).
 
     Mit `flotte` wird der Schiffsname über die MMSI gesetzt (Änderung 6):
@@ -610,15 +611,19 @@ def load_positions(db: str, tag: date, puffer_h: int = 3,
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=30)
     conn.execute("PRAGMA busy_timeout = 30000")
     cur = conn.cursor()
+    quelle = ", quelle" if tabelle == "positions_kombiniert" else ""
     cur.execute(
-        "SELECT mmsi, ship_name, ts_utc, lat, lon, sog FROM positions "
+        f"SELECT mmsi, ship_name, ts_utc, lat, lon, sog{quelle} FROM {tabelle} "
         "WHERE lat IS NOT NULL AND ts_utc >= ? AND ts_utc < ?",
         (start_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"),
          end_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S")),
     )
     by_ship: dict[str, list] = defaultdict(list)
     punkte: list[tuple[datetime, float, float]] = []
-    for mmsi, name, ts, lat, lon, sog in cur.fetchall():
+    zeilen = cur.fetchall()
+    if tabelle == "positions_kombiniert":
+        zeilen = ohne_doppelte(zeilen)
+    for mmsi, name, ts, lat, lon, sog in zeilen:
         try:
             t = parse_ts_utc(ts).astimezone(TZ)
         except ValueError:
@@ -633,6 +638,61 @@ def load_positions(db: str, tag: date, puffer_h: int = 3,
     punkte.sort(key=lambda p: p[0])
     alle_zeiten = [p[0] for p in punkte]
     return by_ship, alle_zeiten, punkte
+
+
+DOPPELT_S = 60  # gleiche Meldung aus beiden Quellen: Empfangszeiten liegen Sekunden auseinander
+
+
+def ohne_doppelte(zeilen):
+    """Entfernt lokale Meldungen, die aisstream ebenfalls geliefert hat
+    (positions_kombiniert = UNION ALL). Doppelt heißt: gleiche MMSI, gleiche
+    Position (5 Nachkommastellen) und Empfangszeit höchstens DOPPELT_S
+    Sekunden auseinander. Sonst zählten Empfangsdichte und Linienkorridor
+    dieselbe Meldung zweimal. Zeilen: (mmsi, name, ts, lat, lon, sog, quelle);
+    zurück kommen sie ohne quelle."""
+    aisstream: dict = defaultdict(list)
+    for z in zeilen:
+        if z[6] != "lokal":
+            try:
+                aisstream[(z[0], round(z[3], 5), round(z[4], 5))].append(parse_ts_utc(z[2]))
+            except ValueError:
+                pass
+    raus = []
+    for z in zeilen:
+        if z[6] == "lokal":
+            try:
+                t = parse_ts_utc(z[2])
+            except ValueError:
+                t = None
+            if t and any(abs((t - u).total_seconds()) <= DOPPELT_S
+                         for u in aisstream.get((z[0], round(z[3], 5), round(z[4], 5)), ())):
+                continue
+        raus.append(z[:6])
+    return raus
+
+
+def lade_tracker_zeiten(db: str, tag: date, puffer_h: int = 3) -> list[datetime]:
+    """Meldezeiten NUR aus positions (aisstream) — Grundlage der
+    Tracker-Lücken, auch wenn die Fahrten aus positions_lokal oder
+    positions_kombiniert kommen.
+    Der lokale Empfänger deckt nur den Westen ab; eine Funkstille des
+    aisstream-Trackers bleibt deshalb eine Tracker-Lücke."""
+    start_local = datetime.combine(tag, datetime.min.time(), tzinfo=TZ) - timedelta(hours=puffer_h)
+    end_local = datetime.combine(tag, datetime.min.time(), tzinfo=TZ) + timedelta(days=1, hours=puffer_h)
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=30)
+    conn.execute("PRAGMA busy_timeout = 30000")
+    zeiten = []
+    for (ts,) in conn.execute(
+            "SELECT ts_utc FROM positions WHERE lat IS NOT NULL AND ts_utc >= ? AND ts_utc < ?",
+            (start_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"),
+             end_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"))):
+        try:
+            zeiten.append(parse_ts_utc(ts).astimezone(TZ))
+        except ValueError:
+            continue
+    conn.close()
+    zeiten.sort()
+    return zeiten
 
 
 def tracker_luecken(alle_zeiten: list[datetime], von: datetime, bis: datetime,
@@ -1146,6 +1206,13 @@ def main() -> None:
                          "Standard: Folgetag 03:00 Ortszeit")
     ap.add_argument("--bezug-jetzt", action="store_true",
                     help="(7) abschalten: Uhrzeit des Laufs")
+    ap.add_argument("--tabelle", default="positions_kombiniert",
+                    choices=["positions", "positions_lokal", "positions_kombiniert"],
+                    help="Datenquelle der Fahrten: positions (nur aisstream), "
+                         "positions_lokal (nur lokaler Empfänger) oder "
+                         "positions_kombiniert (aisstream + lokaler Empfänger). "
+                         "Tracker-Lücken immer aus positions. Standard: positions_kombiniert, "
+                         "doppelt empfangene Meldungen werden dabei entfernt.")
     args = ap.parse_args()
 
     global AUSLASSBAR
@@ -1180,7 +1247,10 @@ def main() -> None:
                     datetime.combine(tag + timedelta(days=1), VERKEHRSTAG_ENDE, tzinfo=TZ))
 
     # --- AIS ---
-    by_ship, alle_zeiten, alle_punkte = load_positions(args.db, tag, flotte=flotte)
+    by_ship, alle_zeiten, alle_punkte = load_positions(args.db, tag, flotte=flotte,
+                                                       tabelle=args.tabelle)
+    zeiten_tracker = (alle_zeiten if args.tabelle == "positions"
+                      else lade_tracker_zeiten(args.db, tag))
     if not alle_zeiten:
         sys.exit(f"Keine AIS-Positionen für {tag} in {args.db}.")
 
@@ -1211,7 +1281,7 @@ def main() -> None:
     tages_meldungen = len([t for t in alle_zeiten if tag_start <= t < tag_ende])
 
     # Flottenweite Funkstillen über den Verkehrstag (mit Puffer)
-    luecken = tracker_luecken(alle_zeiten, tag_start - timedelta(hours=3),
+    luecken = tracker_luecken(zeiten_tracker, tag_start - timedelta(hours=3),
                               tag_ende + timedelta(hours=3), args.tracker_luecke)
 
     print("=" * 78)
@@ -1220,6 +1290,9 @@ def main() -> None:
     print("=" * 78)
     print(f"AIS-Positionsmeldungen am Stichtag : {tages_meldungen}")
     print(f"Schiffe mit Meldungen              : {len(by_ship)}")
+    print(f"Datenquelle                        : {args.tabelle}"
+          + ("" if args.tabelle == "positions" else
+             f" (Tracker-Lücken aus positions, {len(zeiten_tracker)} Meldungen)"))
     print(f"erkannte Fahrgastfahrten (alle Linien): {len(alle_ist)}")
     print("Methode Stufe 2                    : "
           f"(1) {'aus' if args.alt_belastbar else 'an'}, "
