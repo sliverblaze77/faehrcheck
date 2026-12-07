@@ -30,8 +30,8 @@ BIS="${2:-$(date -d yesterday +%F)}"
 OUT=/opt/hadag/auswertung
 APP_DB=/opt/hadag/web/faehrinfo.sqlite
 # Datenquelle: positions (nur aisstream), positions_lokal (nur lokaler
-# Empfänger) oder positions_kombiniert (beide). Umschalten nur nach Freigabe.
-TABELLE=positions
+# Empfänger) oder positions_kombiniert (beide, Standard).
+TABELLE=positions_kombiniert
 mkdir -p "$OUT"
 
 echo "=== $(date '+%F %T') Website-Auswertung $VON bis $BIS (Quelle: $TABELLE)"

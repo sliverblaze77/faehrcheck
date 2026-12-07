@@ -611,15 +611,19 @@ def load_positions(db: str, tag: date, puffer_h: int = 3,
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=30)
     conn.execute("PRAGMA busy_timeout = 30000")
     cur = conn.cursor()
+    quelle = ", quelle" if tabelle == "positions_kombiniert" else ""
     cur.execute(
-        f"SELECT mmsi, ship_name, ts_utc, lat, lon, sog FROM {tabelle} "
+        f"SELECT mmsi, ship_name, ts_utc, lat, lon, sog{quelle} FROM {tabelle} "
         "WHERE lat IS NOT NULL AND ts_utc >= ? AND ts_utc < ?",
         (start_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"),
          end_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S")),
     )
     by_ship: dict[str, list] = defaultdict(list)
     punkte: list[tuple[datetime, float, float]] = []
-    for mmsi, name, ts, lat, lon, sog in cur.fetchall():
+    zeilen = cur.fetchall()
+    if tabelle == "positions_kombiniert":
+        zeilen = ohne_doppelte(zeilen)
+    for mmsi, name, ts, lat, lon, sog in zeilen:
         try:
             t = parse_ts_utc(ts).astimezone(TZ)
         except ValueError:
@@ -634,6 +638,37 @@ def load_positions(db: str, tag: date, puffer_h: int = 3,
     punkte.sort(key=lambda p: p[0])
     alle_zeiten = [p[0] for p in punkte]
     return by_ship, alle_zeiten, punkte
+
+
+DOPPELT_S = 60  # gleiche Meldung aus beiden Quellen: Empfangszeiten liegen Sekunden auseinander
+
+
+def ohne_doppelte(zeilen):
+    """Entfernt lokale Meldungen, die aisstream ebenfalls geliefert hat
+    (positions_kombiniert = UNION ALL). Doppelt heißt: gleiche MMSI, gleiche
+    Position (5 Nachkommastellen) und Empfangszeit höchstens DOPPELT_S
+    Sekunden auseinander. Sonst zählten Empfangsdichte und Linienkorridor
+    dieselbe Meldung zweimal. Zeilen: (mmsi, name, ts, lat, lon, sog, quelle);
+    zurück kommen sie ohne quelle."""
+    aisstream: dict = defaultdict(list)
+    for z in zeilen:
+        if z[6] != "lokal":
+            try:
+                aisstream[(z[0], round(z[3], 5), round(z[4], 5))].append(parse_ts_utc(z[2]))
+            except ValueError:
+                pass
+    raus = []
+    for z in zeilen:
+        if z[6] == "lokal":
+            try:
+                t = parse_ts_utc(z[2])
+            except ValueError:
+                t = None
+            if t and any(abs((t - u).total_seconds()) <= DOPPELT_S
+                         for u in aisstream.get((z[0], round(z[3], 5), round(z[4], 5)), ())):
+                continue
+        raus.append(z[:6])
+    return raus
 
 
 def lade_tracker_zeiten(db: str, tag: date, puffer_h: int = 3) -> list[datetime]:
@@ -1171,12 +1206,13 @@ def main() -> None:
                          "Standard: Folgetag 03:00 Ortszeit")
     ap.add_argument("--bezug-jetzt", action="store_true",
                     help="(7) abschalten: Uhrzeit des Laufs")
-    ap.add_argument("--tabelle", default="positions",
+    ap.add_argument("--tabelle", default="positions_kombiniert",
                     choices=["positions", "positions_lokal", "positions_kombiniert"],
                     help="Datenquelle der Fahrten: positions (nur aisstream), "
                          "positions_lokal (nur lokaler Empfänger) oder "
                          "positions_kombiniert (aisstream + lokaler Empfänger). "
-                         "Tracker-Lücken immer aus positions.")
+                         "Tracker-Lücken immer aus positions. Standard: positions_kombiniert, "
+                         "doppelt empfangene Meldungen werden dabei entfernt.")
     args = ap.parse_args()
 
     global AUSLASSBAR

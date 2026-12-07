@@ -2,6 +2,11 @@
 """
 lokal_einbinden.py — baut die Option --tabelle in die Auswertungsskripte ein
 =========================================================================
+ÜBERHOLT: Das Repo enthält die Option bereits (Standard positions_kombiniert,
+lokale Doppelmeldungen werden entfernt). Auf dem VPS stattdessen git pull.
+Dieses Skript erzeugt den älteren Zwischenstand (Standard positions) und
+lässt bereits geänderte Dateien in Ruhe.
+
 Ändert auf dem VPS (in /opt/hadag):
 
   ausfaelle_leerfahrten.py

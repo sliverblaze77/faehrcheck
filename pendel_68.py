@@ -181,7 +181,7 @@ def main():
     ap.add_argument("--app-db", default=None,
                     help="Website-Datenbank (faehrinfo.sqlite); Tageswerte "
                          "werden dort in die Tabelle pendel_68 geschrieben")
-    ap.add_argument("--tabelle", default="positions",
+    ap.add_argument("--tabelle", default="positions_kombiniert",
                     choices=["positions", "positions_lokal", "positions_kombiniert"],
                     help="positions (nur aisstream), positions_lokal (nur lokal) "
                          "oder positions_kombiniert (beide)")
