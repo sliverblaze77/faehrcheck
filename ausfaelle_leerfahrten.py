@@ -1234,8 +1234,9 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
 
 
 def abweichung(s: SollFahrt, i: IstFahrt) -> Optional[float]:
-    """Median-Abweichung Ist − Soll in Minuten über alle gemeinsamen Halte
-    (positiv = verspätet); None, wenn die Ist-Fahrt nicht zur Soll-Fahrt passt
+    """Abweichung Ist − Soll in Minuten (positiv = verspätet): Stufe 4 am
+    ersten gemeinsamen Halt, mit --halte-alt der Median über alle
+    gemeinsamen Halte; None, wenn die Ist-Fahrt nicht zur Soll-Fahrt passt
     (andere Linie/Richtung, fremde Halte, keine gemeinsamen Halte)."""
     if (s.linie, s.richtung) not in i.kandidaten:
         return None
@@ -1248,6 +1249,15 @@ def abweichung(s: SollFahrt, i: IstFahrt) -> Optional[float]:
     gemeinsam = set(s.zeiten) & set(i.zeiten)
     if not gemeinsam:
         return None
+    if HALTE_DICHT:
+        # Stufe 4: Maßgeblich ist die Abfahrt am ersten gemeinsamen Halt —
+        # in der Regel der Anfangshalt der Soll-Fahrt (Sicht des Fahrgasts
+        # am Abfahrtsanleger; Entscheidung GQ 12/2026). Mit dem Median über
+        # alle Halte zählte eine Fahrt, die unterwegs Verspätung sammelt,
+        # bei dichten Daten als Ausfall (Kehrwieder 21.11., 62 ab
+        # Finkenwerder 12:45: ab +6,2 min, an Landungsbrücken +10,3 min).
+        h = next(h for h in s.zeiten if h in gemeinsam)
+        return (i.zeiten[h] - s.zeiten[h]).total_seconds() / 60
     return statistics.median(
         (i.zeiten[h] - s.zeiten[h]).total_seconds() / 60 for h in gemeinsam)
 
@@ -1283,9 +1293,9 @@ def abgleich(soll: list[SollFahrt], ist: list[IstFahrt],
              frueh_min: float, spaet_min: float):
     """Ordnet jeder Soll-Fahrt höchstens eine Ist-Fahrt zu.
 
-    Verglichen wird nicht nur die Startzeit, sondern die Zeit an allen
-    gemeinsamen Halten (Median der Abweichungen, positiv = verspätet).
-    Dadurch werden auch Ist-Fahrten erkannt, deren Anfang im AIS fehlt.
+    Verglichen wird die Abweichung nach abweichung(): Stufe 4 am ersten
+    gemeinsamen Halt, sonst der Median über alle gemeinsamen Halte. Beides
+    erkennt auch Ist-Fahrten, deren Anfang im AIS fehlt.
 
     Zulässig ist eine Abweichung von höchstens frueh_min Minuten zu früh
     und spaet_min Minuten zu spät (Stufe 3: −2/+10). Bei mehreren

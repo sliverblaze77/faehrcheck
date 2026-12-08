@@ -246,8 +246,14 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
      Abbremsen zum Nachsehen durch, im Test entstanden so rund 40
      Schein-Auslassungen an Bubendey-Ufer an vier Tagen.
 6. **Soll/Ist-Abgleich:** Jede Soll-Fahrt bekommt höchstens eine Ist-Fahrt.
-   Verglichen wird der **Median der Zeitabweichung an allen gemeinsamen
-   Halten** (positiv = verspätet). Der Fahrplan nennt je Halt eine Zeit;
+   Verglichen wird ab Stufe 4 die **Abweichung am ersten gemeinsamen
+   Halt**, in der Regel die Abfahrt am Anfangshalt der Soll-Fahrt
+   (positiv = verspätet; Sicht des Fahrgasts am Abfahrtsanleger,
+   Entscheidung GQ 12/2026). Vorher war es der Median der Abweichung
+   an allen gemeinsamen Halten; bei dichten Daten zählte damit eine Fahrt,
+   die unterwegs Verspätung sammelt, als Ausfall (Kehrwieder 21.11., 62
+   ab Finkenwerder 12:45: ab +6,2 min, Neumühlen +10,8, an Landungsbrücken
+   +10,3). Der Fahrplan nennt je Halt eine Zeit;
    verglichen wird am Anfangs- und an Zwischenhalten die Abfahrt, am
    Endhalt die Ankunft (bis Stufe 3: an Zwischenhalten die Ankunft).
    Lässt die zugeordnete Ist-Fahrt einen Halt nachweislich aus, wird die
@@ -338,7 +344,7 @@ und zeigt auch Schiffe ohne Einsatz im Zeitraum.
 - Die Halteerkennung hängt von der Meldedichte ab. Stufe 4 macht sie für
   dichte und dünne Daten vergleichbar: Auf Testdaten des lokalen Empfängers
   (29.10., 01.11., 04.11., 10.11.2026) weichen dichte und auf eine Meldung
-  je Minute ausgedünnte Daten in 29 statt 91 von 2 086 Bewertungen
+  je Minute ausgedünnte Daten in 27 statt 91 von 2 086 Bewertungen
   voneinander ab.
 - Die Quoten sind **Untergrenzen** im Sinne der Methode: Unklare Fahrten
   zählen nicht als Ausfall.
