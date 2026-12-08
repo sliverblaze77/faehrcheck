@@ -226,19 +226,17 @@ ZUEGIG_KN = 8.0
 # Anleger eine Lücke > DICHT_S, hat das Schiff spätestens um
 # (nächste Meldung − Strecke / VMAX_KN) abgelegt. Beispiel Oortkaten
 # 04.11.: letzte Meldung an den Landungsbrücken 13:34, nächste 13:47:12
-# in 319 m mit 12,8 kn — abgelegt etwa 13:46, nicht 13:34.
+# in 319 m mit 12,8 kn — abgelegt zwischen 13:34 und etwa 13:46.
 VMAX_KN = 14.0
 # Nur bis zu dieser Lücke: Bei längerer Lücke ist nicht anzunehmen, dass
 # das Schiff am Anleger lag (Tollerort 04.12.: 17:28 Landungsbrücken,
 # nächste Meldung 19:53 — dazwischen unbekannt, danach zum Betriebshof).
 ABFAHRT_LUECKE_MAX_MIN = 20.0
-# Und nur, wenn das Schiff bei der nächsten Meldung noch unterwegs ist
-# (mindestens ABFAHRT_FAHRT_KN) und höchstens ABFAHRT_NAH_M entfernt — dann
-# hat es gerade abgelegt. Liegt es dort schon am nächsten Anleger (72
-# Landungsbrücken–Elbphilharmonie, 900 m nach 14 min), wäre die Obergrenze
-# viel später als die echte Abfahrt.
-ABFAHRT_NAH_M = 1500.0
-ABFAHRT_FAHRT_KN = 5.0
+# Die Obergrenze kann weit nach der echten Abfahrt liegen (72
+# Landungsbrücken–Elbphilharmonie: nächste Meldung nach 14 min schon am
+# nächsten Anleger). Deshalb gilt sie nicht als Abfahrtszeit, sondern als
+# Ende eines Zeitfensters, das bei der letzten Meldung beginnt
+# (ab_abweichung).
 # Anfahrt trotz ≥ ZUEGIG_KN: bis ANFAHRT_M an den Anleger heran und dabei um
 # mindestens ANFAHRT_BREMS_KN langsamer geworden (Entscheidung GQ 12/2026;
 # Altona 01.11. 21:37 an Dockland: von 12,3 auf 8,3 kn, bis 11 m).
@@ -794,10 +792,10 @@ class Call:
     is_depot: bool
     enter: datetime
     exit: datetime
-    # Stufe 4: Abfahrt für den Fahrplanvergleich — nach einer Meldungslücke
-    # der spätestmögliche Zeitpunkt (VMAX_KN). exit bleibt die beobachtete
-    # letzte Meldung; Zeitbilanz und Leerfahrten rechnen damit, denn für
-    # sie wäre die Obergrenze zu spät (Zwischenhalt schiene unmöglich).
+    # Stufe 4: nach einer Meldungslücke die spätestmögliche Abfahrt
+    # (VMAX_KN), Ende des Zeitfensters für den Fahrplanvergleich. exit bleibt
+    # die beobachtete letzte Meldung; Zeitbilanz, Leerfahrten und ist_ab
+    # rechnen damit (mit der Obergrenze schiene ein Zwischenhalt unmöglich).
     abfahrt: Optional[datetime] = None
 
     @property
@@ -838,8 +836,7 @@ def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
             if i1 + 1 < len(pings):
                 a, b = pings[i1], pings[i1 + 1]
                 strecke = hav(a[1], a[2], b[1], b[2])
-                if DICHT_S < (b[0] - a[0]).total_seconds() <= ABFAHRT_LUECKE_MAX_MIN * 60 \
-                        and strecke <= ABFAHRT_NAH_M and b[3] >= ABFAHRT_FAHRT_KN:
+                if DICHT_S < (b[0] - a[0]).total_seconds() <= ABFAHRT_LUECKE_MAX_MIN * 60:
                     spaetestens = b[0] - timedelta(seconds=strecke / (VMAX_KN * 0.514444))
                     if spaetestens > exit_:
                         abfahrt = min(spaetestens, b[0])
@@ -983,6 +980,14 @@ class IstFahrt:
     ab: datetime
     an: datetime
     zeiten: dict[str, datetime] = field(default_factory=dict)
+    # Stufe 4: spätestmögliche Abfahrt je Halt nach einer Meldungslücke
+    # (Call.abfahrt); zeiten enthält die beobachtete, also früheste.
+    spaet: dict[str, datetime] = field(default_factory=dict)
+
+    @property
+    def ab_spaet(self) -> datetime:
+        """Spätestmögliche Abfahrt am Anfangshalt (Ausgabe ist_ab)."""
+        return self.spaet.get(self.von, self.ab)
 
 
 def track_zwischen(pings, t0: datetime, t1: datetime):
@@ -1258,15 +1263,16 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
                 # Zeit, an Zwischenhalten praktisch die Abfahrt. Mit der
                 # Ankunft verglichen, wirkte jede Fahrt um die Liegezeit zu
                 # früh (Stufe 4). Endhalt: Ankunft, Anfangshalt: Abfahrt.
-                aktuell.zeiten[a.stop] = a.ab
+                aktuell.zeiten[a.stop] = a.exit
+                aktuell.spaet[a.stop] = a.ab
             aktuell.kandidaten &= kand
             aktuell.nach = b.stop
             aktuell.an = b.enter
             aktuell.zeiten.setdefault(b.stop, b.enter)
         else:
             schliessen()
-            aktuell = IstFahrt(a.ship, set(kand), a.stop, b.stop, a.ab, b.enter,
-                               {a.stop: a.ab, b.stop: b.enter})
+            aktuell = IstFahrt(a.ship, set(kand), a.stop, b.stop, a.exit, b.enter,
+                               {a.stop: a.exit, b.stop: b.enter}, {a.stop: a.ab})
     schliessen()
     return fahrten, leer
 
@@ -1311,17 +1317,21 @@ def teufelsbrueck_beleg(offen, treffer_68, calls_je, by_ship, frueh_min: float,
             j = bisect.bisect_right(zeiten, c.exit)
             if any(richtung_airbus(p[1], p[2]) for p in pings[j:]
                    if p[0] <= c.exit + timedelta(minutes=minuten)):
-                ab.append((c.ab, ship))
+                ab.append((c.exit, ship, c.ab, c.enter, c.exit))
             j = bisect.bisect_left(zeiten, c.enter)
             if any(richtung_airbus(p[1], p[2]) for p in pings[:j]
                    if p[0] >= c.enter - timedelta(minutes=minuten)):
-                an.append((c.enter, ship))
+                an.append((c.enter, ship, c.enter, c.enter, c.exit))
     belegt = set()
     for s, i in treffer_68:
         if i is None or T not in i.zeiten:
             continue
-        for liste in (ab, an):
-            for k, (t, ship) in enumerate(liste):
+        # i.zeiten[T]: Ankunft, wenn T Endhalt ist, sonst beobachtete Abfahrt
+        for liste, passt in ((ab, T != i.nach), (an, T != i.von)):
+            if not passt:
+                continue
+            for k, (_t, ship, _t2, enter, exit_) in enumerate(liste):
+                t = enter if T == i.nach else exit_
                 if ship == i.ship and abs((t - i.zeiten[T]).total_seconds()) <= 120:
                     belegt.add((id(liste), k))
     paare = []
@@ -1329,10 +1339,12 @@ def teufelsbrueck_beleg(offen, treffer_68, calls_je, by_ship, frueh_min: float,
         if T not in s.zeiten:
             continue
         liste = ab if s.von == T else an
-        for k, (t, ship) in enumerate(liste):
+        for k, (t, ship, t2, _e, _x) in enumerate(liste):
             if (id(liste), k) in belegt:
                 continue
-            d = (t - s.zeiten[T]).total_seconds() / 60
+            # Zeitfenster wie ab_abweichung(): beobachtet bis spätestmöglich
+            frueh = (t - s.zeiten[T]).total_seconds() / 60
+            d = min(max(0.0, frueh), max((t2 - s.zeiten[T]).total_seconds() / 60, frueh))
             if -frueh_min <= d <= spaet_min:
                 paare.append((abs(d), n, id(liste), k, ship, t))
     out: dict[str, tuple[str, datetime]] = {}
@@ -1342,6 +1354,17 @@ def teufelsbrueck_beleg(offen, treffer_68, calls_je, by_ship, frueh_min: float,
         belegt.add((lid, k))
         out[offen[n].trip_id] = (ship, t)
     return out
+
+
+def ab_abweichung(i: IstFahrt, h: str, soll: datetime) -> float:
+    """Abweichung Ist − Soll in Minuten an Halt h. Nach einer Meldungslücke
+    liegt die Abfahrt zwischen der letzten Meldung am Anleger und der
+    spätestmöglichen Zeit (i.spaet); gewertet wird der Zeitpunkt in diesem
+    Fenster, der dem Fahrplan am nächsten liegt. „Zu früh“ heißt dann: auch
+    die spätestmögliche Abfahrt lag vor dem Fahrplan (Stufe 4)."""
+    frueh = (i.zeiten[h] - soll).total_seconds() / 60
+    spaet = (i.spaet.get(h, i.zeiten[h]) - soll).total_seconds() / 60
+    return min(max(0.0, frueh), max(spaet, frueh))
 
 
 def abweichung(s: SollFahrt, i: IstFahrt) -> Optional[float]:
@@ -1368,9 +1391,23 @@ def abweichung(s: SollFahrt, i: IstFahrt) -> Optional[float]:
         # bei dichten Daten als Ausfall (Kehrwieder 21.11., 62 ab
         # Finkenwerder 12:45: ab +6,2 min, an Landungsbrücken +10,3 min).
         h = next(h for h in s.zeiten if h in gemeinsam)
-        return (i.zeiten[h] - s.zeiten[h]).total_seconds() / 60
+        return ab_abweichung(i, h, s.zeiten[h])
     return statistics.median(
         (i.zeiten[h] - s.zeiten[h]).total_seconds() / 60 for h in gemeinsam)
+
+
+def abweichung_spaet(s: SollFahrt, i: IstFahrt) -> float:
+    """Zweitrangiges Kriterium bei gleicher Abweichung: Abstand der
+    spätestmöglichen Abfahrt am ersten gemeinsamen Halt zum Fahrplan.
+    Deckt das Zeitfenster einer Ist-Fahrt zwei Fahrplanzeiten ab (Altona
+    29.10., Airbus 17:59–18:07 für 18:00 und 18:07), gehört sie zur
+    späteren, wenn ein anderes Schiff die frühere gefahren ist."""
+    if not HALTE_DICHT:
+        return 0.0
+    h = next((h for h in s.zeiten if h in i.zeiten), None)
+    if h is None:
+        return 0.0
+    return abs((i.spaet.get(h, i.zeiten[h]) - s.zeiten[h]).total_seconds() / 60)
 
 
 def zu_frueh_zuordnen(soll: list[SollFahrt], ist: list[IstFahrt],
@@ -1388,11 +1425,11 @@ def zu_frueh_zuordnen(soll: list[SollFahrt], ist: list[IstFahrt],
         for ii, i in enumerate(ist):
             d = abweichung(s, i)
             if d is not None and -max_min <= d < -frueh_min:
-                kandidaten.append((abs(d), si, ii, d))
+                kandidaten.append((abs(d), abweichung_spaet(s, i), si, ii, d))
     kandidaten.sort()
     out: dict[str, tuple[IstFahrt, float]] = {}
     belegt: set[int] = set()
-    for _, si, ii, d in kandidaten:
+    for _, _s, si, ii, d in kandidaten:
         if soll[si].trip_id in out or ii in belegt:
             continue
         out[soll[si].trip_id] = (ist[ii], d)
@@ -1418,12 +1455,13 @@ def abgleich(soll: list[SollFahrt], ist: list[IstFahrt],
             delta = abweichung(s, i)
             if delta is not None and -frueh_min <= delta <= spaet_min:
                 n_gemeinsam = len(set(s.zeiten) & set(i.zeiten))
-                kandidaten.append((abs(delta), -n_gemeinsam, si, ii))
+                kandidaten.append((abs(delta), abweichung_spaet(s, i),
+                                   -n_gemeinsam, si, ii))
 
     kandidaten.sort()
     soll_belegt: dict[int, int] = {}
     ist_belegt: set[int] = set()
-    for d, _, si, ii in kandidaten:
+    for d, _s, _, si, ii in kandidaten:
         if si in soll_belegt or ii in ist_belegt:
             continue
         soll_belegt[si] = ii
@@ -1835,7 +1873,7 @@ def main() -> None:
             for h in list(s_.zeiten)[:-1]:
                 if h not in i_.zeiten or (erlaubt is not None and h not in erlaubt):
                     continue
-                d_ = (i_.zeiten[h] - s_.zeiten[h]).total_seconds() / 60
+                d_ = ab_abweichung(i_, h, s_.zeiten[h])
                 if -args.zu_frueh_max <= d_ < -frueh and \
                         (s_.trip_id not in frueh_unterwegs or d_ < frueh_unterwegs[s_.trip_id][1]):
                     frueh_unterwegs[s_.trip_id] = (h, d_)
@@ -1937,7 +1975,7 @@ def main() -> None:
                           "soll_ab": s_.ab.isoformat(timespec="seconds"),
                           "von": s_.von, "nach": s_.nach, "fahrtziel": s_.richtung,
                           "status": "zu_frueh" if fu else "gefahren",
-                          "ist_ab": (i_.ab.isoformat(timespec="seconds") if i_
+                          "ist_ab": (i_.ab_spaet.isoformat(timespec="seconds") if i_
                                      else bt[1].isoformat(timespec="seconds") if bt else ""),
                           "schiff": i_.ship if i_ else bt[0] if bt else "",
                           "bewertung": (f"zu früh abgelegt in {fu[0]} ({fu[1]:+.1f} min)"
@@ -1949,7 +1987,7 @@ def main() -> None:
                           "soll_ab": s_.ab.isoformat(timespec="seconds"),
                           "von": s_.von, "nach": s_.nach, "fahrtziel": s_.richtung,
                           "status": "zu_frueh",
-                          "ist_ab": i_.ab.isoformat(timespec="seconds"),
+                          "ist_ab": i_.ab_spaet.isoformat(timespec="seconds"),
                           "schiff": i_.ship,
                           "bewertung": f"zu früh abgelegt ({d_:+.1f} min)"})
     for s_ in ausfaelle:
