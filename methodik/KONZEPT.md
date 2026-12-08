@@ -157,6 +157,10 @@ Haltefolgen aus dem Fahrplan)
   gefahren — ab Stufe 4 nur nach einer Anfahrt (Schritt 5): Eine lückenlos
   beobachtete zügige Vorbeifahrt lässt auch einen auslassbaren Halt aus.
   Alle anderen Halte müssen bedient werden.
+- **Gesperrte Anleger** (`methodik/referenz/sperrungen.csv`: Anleger,
+  Zeitraum, Quelle): Ein Halt, der in der Sperrzeit ausgelassen wird, ist
+  kein Ausfall (Entscheidung GQ, 12/2026). Anlass: Dockland wurde am
+  23./24.11.2026 fast durchgehend zügig passiert.
 - **Finkenwerder**: maßgeblich ist der Fähranleger (53.536444, 9.878914),
   nicht die GTFS-Bushaltestelle 134 m landeinwärts. Schiffe pendeln dort
   zwischen Park- und Anlegeposition → ein Aufenthalt kann als zwei Halte

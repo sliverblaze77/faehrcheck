@@ -189,6 +189,29 @@ SUEDUFER = {
 # der 62). Eine Fahrt, die nur solche Halte auslässt, gilt als gefahren.
 AUSLASSBAR = {"Bubendey-Ufer", "Dockland", "Altona (Fischmarkt)"}
 
+# Gesperrte Anleger (methodik/referenz/sperrungen.csv): Ein Halt, der in
+# einer Sperrzeit ausgelassen wird, ist kein Ausfall (Entscheidung GQ
+# 12/2026, Dockland 23./24.11.2026). Anleger -> [(von, bis)], Ortszeit.
+SPERRUNGEN: dict[str, list[tuple[datetime, datetime]]] = {}
+SPERRUNGEN_DATEI = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                "methodik", "referenz", "sperrungen.csv")
+
+
+def lade_sperrungen(pfad: str) -> dict[str, list[tuple[datetime, datetime]]]:
+    out: dict[str, list[tuple[datetime, datetime]]] = defaultdict(list)
+    if not pfad or not os.path.exists(pfad):
+        return out
+    with open(pfad, encoding="utf-8") as f:
+        for r in csv.DictReader((z for z in f if not z.startswith("#")), delimiter=";"):
+            von = datetime.fromisoformat(r["von"]).replace(tzinfo=TZ)
+            bis = datetime.fromisoformat(r["bis"]).replace(tzinfo=TZ)
+            out[r["anleger"].strip()].append((von, bis))
+    return out
+
+
+def gesperrt(stop: str, t: datetime) -> bool:
+    return any(von <= t <= bis for von, bis in SPERRUNGEN.get(stop, ()))
+
 # Leerfahrten im Sinne der Auswertung haben immer einen Finkenwerder-Bezug:
 # Ableger oder Anleger liegt auf der Finkenwerder Seite. Fahrten ohne
 # Fahrgäste ohne diesen Bezug (z.B. Elbphilharmonie <-> Theater im Hafen
@@ -1165,7 +1188,8 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
             # kurzes Abbremsen zum Nachsehen durch (Test 4 Tage: dünn 40
             # Schein-Auslassungen an Bubendey-Ufer, dicht 7).
             zuegig_passiert = [z for z in netz.auslassbar_zwischen(a.stop, b.stop)
-                               if zuegig_vorbei(punkte, z, dicht=True)]
+                               if zuegig_vorbei(punkte, z, dicht=True)
+                               and not gesperrt(z, a.exit)]
             if zuegig_passiert:
                 schliessen()
                 belege = "; ".join(
@@ -1227,6 +1251,11 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
                 unmoeglich = [z for z in zwischen if not direkt.get(z)
                               and (z in durch
                                    or reserve.get(z, 0) <= HALT_UNMOEGLICH_S)]
+                if unmoeglich and all(gesperrt(z, a.exit) for z in unmoeglich):
+                    # Nur gesperrte Anleger ausgelassen: gefahren
+                    vorbei, grenzwertig = False, False
+                    beleg = belege + " (" + ", ".join(unmoeglich) + " gesperrt)"
+                    break
                 if unmoeglich:
                     vorbei, grenzwertig, beleg = True, False, belege
                     ausgelassen = unmoeglich
@@ -1509,6 +1538,8 @@ def main() -> None:
                          "2026-12-21..2027-01-01,2026-10-02")
     ap.add_argument("--radius", type=float, default=200.0,
                     help="Geofence-Radius je Anleger in Metern")
+    ap.add_argument("--sperrungen", default=SPERRUNGEN_DATEI,
+                    help="CSV gesperrter Anleger (anleger;von;bis;quelle), Ortszeit")
     ap.add_argument("--nah", type=float, default=150.0,
                     help="Bis zu diesem Abstand (m) gilt ein Zwischenhalt als "
                          "angelaufen, unabhängig vom Tempo; darüber nur mit "
@@ -1563,7 +1594,8 @@ def main() -> None:
                          "Tracker-Lücken immer aus positions.")
     args = ap.parse_args()
 
-    global AUSLASSBAR, HALTE_DICHT
+    global AUSLASSBAR, HALTE_DICHT, SPERRUNGEN
+    SPERRUNGEN = lade_sperrungen(args.sperrungen)
     if args.auslassbar_alt:
         AUSLASSBAR = {"Bubendey-Ufer"}
     if args.halte_alt:
