@@ -145,7 +145,9 @@ Haltefolgen aus dem Fahrplan)
 
 - **Auslassbar** sind **Bubendey-Ufer, Dockland und Altona (Fischmarkt)**
   (seit Stufe 3). Eine Fahrt, die nur solche Halte auslässt, gilt als
-  gefahren. Alle anderen Halte müssen bedient werden.
+  gefahren — ab Stufe 4 nur nach einer Anfahrt (Schritt 5): Eine lückenlos
+  beobachtete zügige Vorbeifahrt lässt auch einen auslassbaren Halt aus.
+  Alle anderen Halte müssen bedient werden.
 - **Finkenwerder**: maßgeblich ist der Fähranleger (53.536444, 9.878914),
   nicht die GTFS-Bushaltestelle 134 m landeinwärts. Schiffe pendeln dort
   zwischen Park- und Anlegeposition → ein Aufenthalt kann als zwei Halte
@@ -232,7 +234,17 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
      Neumühlen auf 70–150 m am Anleger vorbei; Vorbeifahrten liegen dort
      bei 8–13 kn, Anfahrten zum Nachsehen bei 5–7 kn (Altenwerder 22.11.:
      6,9 kn in 73 m). Wer zügig vorbeifährt, hat nicht nachgesehen (Prüffall
-     14: Reeperbahn 04.12. 19:29, 150 m mit 12,2 kn).
+     14: Reeperbahn 04.12. 19:29, 150 m mit 12,2 kn). Als Anfahrt gilt
+     auch: bis **50 m** heran und dabei um mindestens **3 kn** langsamer
+     geworden (Altona 01.11. an Dockland: von 12,3 auf 8,3 kn, bis 11 m;
+     Entscheidung GQ, 12/2026).
+   - Das gilt auch für **auslassbare Halte** (Altona, Dockland,
+     Bubendey-Ufer): Auslassen ist nur nach einer Anfahrt in Ordnung. Eine
+     zügige Vorbeifahrt ohne Anfahrt ist ein ausgelassener Halt, die
+     Soll-Fahrt ein Ausfall (Auskunft GQ, 12/2026). Hier nur bei lückenloser
+     Beobachtung (≤ 45 s): Bei einer Meldung je Minute fällt das kurze
+     Abbremsen zum Nachsehen durch, im Test entstanden so rund 40
+     Schein-Auslassungen an Bubendey-Ufer an vier Tagen.
 6. **Soll/Ist-Abgleich:** Jede Soll-Fahrt bekommt höchstens eine Ist-Fahrt.
    Verglichen wird der **Median der Zeitabweichung an allen gemeinsamen
    Halten** (positiv = verspätet). Der Fahrplan nennt je Halt eine Zeit;
@@ -326,7 +338,7 @@ und zeigt auch Schiffe ohne Einsatz im Zeitraum.
 - Die Halteerkennung hängt von der Meldedichte ab. Stufe 4 macht sie für
   dichte und dünne Daten vergleichbar: Auf Testdaten des lokalen Empfängers
   (29.10., 01.11., 04.11., 10.11.2026) weichen dichte und auf eine Meldung
-  je Minute ausgedünnte Daten in 25 statt 91 von 2 086 Bewertungen
+  je Minute ausgedünnte Daten in 29 statt 91 von 2 086 Bewertungen
   voneinander ab.
 - Die Quoten sind **Untergrenzen** im Sinne der Methode: Unklare Fahrten
   zählen nicht als Ausfall.

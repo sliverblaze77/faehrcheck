@@ -222,6 +222,11 @@ DICHT_S = 45.0
 # 5–7 kn (Rüschpark spät abends 5 kn, Altenwerder 22.11. 6,9 kn in 73 m).
 # Beispiel Reeperbahn 04.12. 19:29: 150 m, 12,2 kn, danach 161 s Lücke.
 ZUEGIG_KN = 8.0
+# Anfahrt trotz ≥ ZUEGIG_KN: bis ANFAHRT_M an den Anleger heran und dabei um
+# mindestens ANFAHRT_BREMS_KN langsamer geworden (Entscheidung GQ 12/2026;
+# Altona 01.11. 21:37 an Dockland: von 12,3 auf 8,3 kn, bis 11 m).
+ANFAHRT_M = 50.0
+ANFAHRT_BREMS_KN = 3.0
 HALTE_DICHT = True          # --halte-alt schaltet ab
 
 # Stufe 4 — Koordinate Neumühlen/Övelgönne wie in web/faehrinfo.py (dort
@@ -350,6 +355,20 @@ class Netz:
 
     def ist_fahrgastverbindung(self, a: str, b: str) -> bool:
         return bool(self.kandidaten(a, b))
+
+    def auslassbar_zwischen(self, a: str, b: str) -> list[str]:
+        """Auslassbare Halte, die laut Fahrplan zwischen a und b liegen, wo
+        a -> b als direkte Verbindung gilt (nur auslassbare Halte dazwischen)."""
+        out: list[str] = []
+        for folgen in self.muster.values():
+            for folge in folgen:
+                if a not in folge or b not in folge:
+                    continue
+                i, j = folge.index(a), folge.index(b)
+                zwischen = folge[i + 1:j]
+                if j > i and zwischen and all(z in AUSLASSBAR for z in zwischen):
+                    out += [z for z in zwischen if z not in out]
+        return out
 
     def uebersprungen(self, a: str, b: str) -> list[tuple[tuple[str, str], list[str]]]:
         """Linien, auf denen a vor b liegt, mit den dazwischen liegenden
@@ -833,13 +852,31 @@ def umkreis(punkte, stop: str, weit_m: float) -> list[int]:
     return [k for k, p in enumerate(punkte) if hav(p[1], p[2], sla, slo) <= weit_m]
 
 
-def zuegig_vorbei(punkte, stop: str, weit_m: float = 250.0) -> bool:
+def zuegig_vorbei(punkte, stop: str, weit_m: float = 250.0, dicht: bool = False) -> bool:
     """Stufe 4: Ist das Schiff zügig am Anleger vorbei (zuegig) — ohne
-    Anfahrt zum Nachsehen, auch wenn es dabei auf 150 m herankam?"""
+    Anfahrt zum Nachsehen, auch wenn es dabei auf 150 m herankam?
+    dicht=True verlangt zusätzlich lückenlose Beobachtung (luecken_klein)."""
     if not HALTE_DICHT or stop not in STOPS or not punkte:
         return False
     nah = umkreis(punkte, stop, weit_m)
-    return bool(nah) and zuegig(punkte, nah[0], nah[-1])
+    if not nah or not zuegig(punkte, nah[0], nah[-1]):
+        return False
+    if angefahren(punkte, stop, nah):
+        return False
+    return not dicht or luecken_klein(punkte, nah[0], nah[-1])
+
+
+def angefahren(punkte, stop: str, nah: list[int]) -> bool:
+    """Bis ANFAHRT_M an den Anleger heran und auf dem Weg dorthin um
+    mindestens ANFAHRT_BREMS_KN langsamer geworden: eine Anfahrt zum
+    Nachsehen, auch wenn das Schiff nicht unter ZUEGIG_KN kam."""
+    sla, slo = STOPS[stop]
+    k = min(nah, key=lambda i: hav(punkte[i][1], punkte[i][2], sla, slo))
+    if hav(punkte[k][1], punkte[k][2], sla, slo) > ANFAHRT_M:
+        return False
+    vorher = max(punkte[i][3] for i in nah if i <= k)
+    tief = min(punkte[i][3] for i in nah if i >= k)
+    return vorher - tief >= ANFAHRT_BREMS_KN
 
 
 def durchfahrt_belegt(punkte, stop: str, weit_m: float = 250.0) -> bool:
@@ -1069,6 +1106,30 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
             continue
 
         kand = netz.kandidaten(a.stop, b.stop)
+
+        if kand and HALTE_DICHT:
+            # Stufe 4: Auslassbare Halte (Bedarfshalte) dürfen nur nach einer
+            # Anfahrt ausgelassen werden — die Schiffsführer fahren langsam
+            # heran und sehen nach, ob jemand wartet. Zügig vorbei (alles
+            # ≥ ZUEGIG_KN) heißt: Wer wartet, kommt nicht mit (Auskunft GQ).
+            punkte = punkte_zwischen(pings, a.exit, b.enter)
+            # Nur lückenlos beobachtet: Bei einer Meldung je Minute fällt ein
+            # kurzes Abbremsen zum Nachsehen durch (Test 4 Tage: dünn 40
+            # Schein-Auslassungen an Bubendey-Ufer, dicht 7).
+            zuegig_passiert = [z for z in netz.auslassbar_zwischen(a.stop, b.stop)
+                               if zuegig_vorbei(punkte, z, dicht=True)]
+            if zuegig_passiert:
+                schliessen()
+                belege = "; ".join(
+                    f"{z} in {min_abstand(track, z) or 0:.0f} m zügig ohne Halt passiert"
+                    for z in zuegig_passiert)
+                l = Leerfahrt(a.ship, a.stop, b.stop, a.exit, b.enter, gap,
+                              "Bedarfshalt zügig passiert, ohne Anfahrt",
+                              "Leerfahrt", belege, zuegig_passiert)
+                if not quert:
+                    l.einordnung = "Halt ausgelassen"
+                leer.append(l)
+                continue
 
         if not kand:
             optionen = netz.uebersprungen(a.stop, b.stop)

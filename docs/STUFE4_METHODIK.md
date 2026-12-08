@@ -45,7 +45,8 @@ eine Meldung bei 551 m.
 | 4 | Abgleich: Am Anfangs- und an Zwischenhalten wird die **Abfahrt** mit dem Fahrplan verglichen, am Endhalt die Ankunft (vorher an Zwischenhalten die Ankunft). |
 | 5 | Koordinate **Neumühlen/Övelgönne** wie in `web/faehrinfo.py` (53.543468, 9.914235; vorher 53.54430, 9.91496). Die Schiffe liegen 131 m neben dem alten Wert (Median von 40 477 Stillstand-Meldungen des lokalen Empfängers). Mit dem alten Wert lag eine Anfahrt zum Nachsehen über 150 m (Altenwerder 22.11.: 64 m am Liegeplatz, 175 m am alten Wert) und galt als ausgelassener Halt. Teufelsbrück, Neuhof und Bubendey-Ufer sind in `faehrinfo.py` ebenfalls korrigiert, hier aber nicht übernommen: Die neue Teufelsbrück-Koordinate liegt näher am Fahrweg der 65 und erzeugte bei dünnen Daten Schein-Halte. |
 | 6 | Fällt die zugeordnete Ist-Fahrt wegen eines ausgelassenen Halts heraus, wird die Soll-Fahrt einer anderen freien Ist-Fahrt im Fenster −2/+10 min zugeordnet, wenn ein anderes Schiff sie ohne ausgelassenen Halt erbracht hat. Beispiel 62 ab Finkenwerder 11:45 am 20.11.: Elbmeile legte 11:44:42 ab und fuhr an Neumühlen vorbei (Überführung), Oortkaten fuhr 11:46:17 die Linienfahrt mit Halt; zugeordnet war zuerst die zeitlich nähere Elbmeile. |
-| 7 | **Zügige Durchfahrt:** Sind alle Meldungen im Umkreis und die Strecken von der Meldung davor bis zur Meldung danach mindestens 8 kn schnell, ist es eine Durchfahrt, auch über eine Meldungslücke (für einen Halt bliebe keine Zeit), und auch näher als 150 m: Eine Anfahrt zum Nachsehen braucht Abbremsen. An Neumühlen führt das Fahrwasser auf 70–150 m am Anleger vorbei; dort liegen Vorbeifahrten bei 8–13 kn, Anfahrten zum Nachsehen bei 5–7 kn (Altenwerder 22.11.: 6,9 kn in 73 m; Rüschpark spät abends 5 kn). Anlass Prüffall 14: Reeperbahn 04.12. um 19:29 in 150 m mit 12,2 kn an Neumühlen vorbei, danach 161 s ohne Meldung, um 19:32 918 m weiter mit 12,1 kn. Die einzelne Meldung im Kreis galt als Halt, die 62 ab Landungsbrücken 19:15 als gefahren. |
+| 7 | **Zügige Durchfahrt:** Sind alle Meldungen im Umkreis und die Strecken von der Meldung davor bis zur Meldung danach mindestens 8 kn schnell, ist es eine Durchfahrt, auch über eine Meldungslücke (für einen Halt bliebe keine Zeit), und auch näher als 150 m: Eine Anfahrt zum Nachsehen braucht Abbremsen. An Neumühlen führt das Fahrwasser auf 70–150 m am Anleger vorbei; dort liegen Vorbeifahrten bei 8–13 kn, Anfahrten zum Nachsehen bei 5–7 kn (Altenwerder 22.11.: 6,9 kn in 73 m; Rüschpark spät abends 5 kn). Anlass Prüffall 14: Reeperbahn 04.12. um 19:29 in 150 m mit 12,2 kn an Neumühlen vorbei, danach 161 s ohne Meldung, um 19:32 918 m weiter mit 12,1 kn. Die einzelne Meldung im Kreis galt als Halt, die 62 ab Landungsbrücken 19:15 als gefahren. Ausnahme (Entscheidung GQ): Bis 50 m heran und dabei um mindestens 3 kn langsamer geworden gilt als Anfahrt (Altona 01.11. an Dockland: 12,3 → 8,3 kn, bis 11 m). |
+| 8 | **Auslassbare Halte nur nach Anfahrt:** Altona, Dockland und Bubendey-Ufer dürfen ausgelassen werden, wenn das Schiff heranfährt und nachsieht, ob jemand wartet; eine zügige Vorbeifahrt (Punkt 7) lässt den Halt aus, die Fahrt ist ein Ausfall (Auskunft GQ). Nur bei lückenloser Beobachtung (≤ 45 s): Bei einer Meldung je Minute fällt das Abbremsen durch (Test: 40 Schein-Auslassungen an Bubendey-Ufer auf den ausgedünnten Daten). Testtage dicht: 5 Fahrten mehr Ausfall (vier 62 am 01.11. an Bubendey-Ufer, 72–111 m mit 8–13,5 kn; eine 61 am 20.11. an Dockland); bei dünnen Daten keine Änderung. |
 
 Abschalten für Vergleiche: `--halte-alt`. Die Kopfzeile der Tagesausgabe
 zeigt „Halte Stufe 4: an/aus“. Der R-Nachbau (`methodik/R/02_halte_erkennen.R`,
@@ -65,14 +66,15 @@ Entscheidend ist die Übereinstimmung von dicht und dünn.
 | --- | ---: |
 | bis Stufe 3 | 91 |
 | Stufe 4 bis Punkt 6 | 28 |
-| **Stufe 4** | **25** |
+| Stufe 4 bis Punkt 7 | 25 |
+| **Stufe 4** | **29** |
 
 | Linie 62 | Ausfall | zu früh |
 | --- | ---: | ---: |
 | bis Stufe 3, dünn | 8,9 % | 3,0 % |
 | bis Stufe 3, dicht | 8,9 % | 10,4 % |
 | Stufe 4, dünn | 8,5 % | 0,8 % |
-| Stufe 4, dicht | 8,3 % | 0,9 % |
+| Stufe 4, dicht | 9,1 % | 0,9 % |
 
 Bei dünnen Daten ändert Stufe 4 wenig (46 von 2 086 Bewertungen, vor allem
 „zu früh“ → „gefahren“ durch Punkt 4). Bei dichten Daten verschwindet der
