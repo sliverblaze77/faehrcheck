@@ -1256,6 +1256,74 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
 # ---------------------------------------------------------------------------
 
 
+def richtung_airbus(lat: float, lon: float) -> bool:
+    """Liegt die Position auf der Airbus-Hälfte des Korridors
+    Teufelsbrück–Airbus (Lage ≥ 0,5, höchstens 350 m seitlich)? Rüschpark
+    und Finkenwerder liegen nicht darin."""
+    t, a = STOPS["Teufelsbrück"], STOPS["Airbus (Schiffsanleger)"]
+    k = math.cos(math.radians(t[0]))
+    ax, ay = (a[1] - t[1]) * k * 111320.0, (a[0] - t[0]) * 110540.0
+    x, y = (lon - t[1]) * k * 111320.0, (lat - t[0]) * 110540.0
+    l2 = ax * ax + ay * ay
+    f = (x * ax + y * ay) / l2
+    quer = abs(x * ay - y * ax) / math.sqrt(l2)
+    return f >= 0.5 and quer <= 350.0
+
+
+def teufelsbrueck_beleg(offen, treffer_68, calls_je, by_ship, frueh_min: float,
+                        spaet_min: float, minuten: float = 12.0
+                        ) -> dict[str, tuple[str, datetime]]:
+    """Linie 68: Soll-Fahrten ohne Treffer, die durch eine Fahrt in
+    Teufelsbrück belegt sind — Abfahrt dort mit anschließender Fahrt
+    Richtung Airbus (Soll ab Teufelsbrück) bzw. Ankunft dort aus Richtung
+    Airbus (Soll ab Airbus), höchstens frueh_min zu früh, spaet_min zu spät
+    gegenüber der Fahrplanzeit in Teufelsbrück. Jede beobachtete Fahrt zählt
+    einmal; Fahrten, die schon eine Ist-Fahrt belegt, fallen heraus.
+    Liefert trip_id -> (Schiff, Zeit in Teufelsbrück)."""
+    T = "Teufelsbrück"
+    ab, an = [], []                              # (Zeit, Schiff)
+    for ship, calls in calls_je.items():
+        pings = by_ship[ship]
+        zeiten = [p[0] for p in pings]
+        for c in calls:
+            if c.stop != T:
+                continue
+            j = bisect.bisect_right(zeiten, c.exit)
+            if any(richtung_airbus(p[1], p[2]) for p in pings[j:]
+                   if p[0] <= c.exit + timedelta(minutes=minuten)):
+                ab.append((c.exit, ship))
+            j = bisect.bisect_left(zeiten, c.enter)
+            if any(richtung_airbus(p[1], p[2]) for p in pings[:j]
+                   if p[0] >= c.enter - timedelta(minutes=minuten)):
+                an.append((c.enter, ship))
+    belegt = set()
+    for s, i in treffer_68:
+        if i is None or T not in i.zeiten:
+            continue
+        for liste in (ab, an):
+            for k, (t, ship) in enumerate(liste):
+                if ship == i.ship and abs((t - i.zeiten[T]).total_seconds()) <= 120:
+                    belegt.add((id(liste), k))
+    paare = []
+    for n, s in enumerate(offen):
+        if T not in s.zeiten:
+            continue
+        liste = ab if s.von == T else an
+        for k, (t, ship) in enumerate(liste):
+            if (id(liste), k) in belegt:
+                continue
+            d = (t - s.zeiten[T]).total_seconds() / 60
+            if -frueh_min <= d <= spaet_min:
+                paare.append((abs(d), n, id(liste), k, ship, t))
+    out: dict[str, tuple[str, datetime]] = {}
+    for _d, n, lid, k, ship, t in sorted(paare, key=lambda x: x[:4]):
+        if offen[n].trip_id in out or (lid, k) in belegt:
+            continue
+        belegt.add((lid, k))
+        out[offen[n].trip_id] = (ship, t)
+    return out
+
+
 def abweichung(s: SollFahrt, i: IstFahrt) -> Optional[float]:
     """Abweichung Ist − Soll in Minuten (positiv = verspätet): Stufe 4 am
     ersten gemeinsamen Halt, mit --halte-alt der Median über alle
@@ -1481,8 +1549,10 @@ def main() -> None:
 
     alle_ist: list[IstFahrt] = []
     alle_leer: list[Leerfahrt] = []
+    calls_je: dict[str, list[Call]] = {}
     for ship, pings in by_ship.items():
         calls = merge_doppelhalte(calls_for_ship(ship, pings, args.radius))
+        calls_je[ship] = calls
         f, l = auswerten_schiff(calls, pings, netz, nah_m=args.nah)
         alle_ist.extend(f)
         alle_leer.extend(l)
@@ -1700,6 +1770,24 @@ def main() -> None:
             rest.append(s)
     ausfaelle = rest
 
+    # Stufe 4, Linie 68: Beleg über Teufelsbrück. Airbus liegt im
+    # Empfangsschatten (lokaler Empfänger, 4 Testtage: 26 708 Meldungen im
+    # 200-m-Umkreis von Teufelsbrück, 3 375 an Airbus); fehlt der Halt in
+    # Airbus, fehlen Hin- und Rückfahrt. Teufelsbrück wird gut empfangen:
+    # Eine dort beobachtete Abfahrt Richtung Airbus (bzw. Ankunft von dort)
+    # im Fenster belegt die Soll-Fahrt (Vorschlag GQ 12/2026). Test: 413
+    # von 430 gefahrenen 68-Fahrten so belegt, 24 von 56 Ausfällen.
+    beleg_T: dict[str, tuple[str, datetime]] = {}
+    if HALTE_DICHT and "68" in linien:
+        beleg_T = teufelsbrueck_beleg(
+            [s for s in ausfaelle if s.linie == "68" and s.ab <= jetzt],
+            [(s, i) for s, i in treffer if s.linie == "68"],
+            calls_je, by_ship, frueh, spaet)
+        if beleg_T:
+            for s in [x for x in ausfaelle if x.trip_id in beleg_T]:
+                treffer.append((s, None))
+            ausfaelle = [s for s in ausfaelle if s.trip_id not in beleg_T]
+
     # Zu früh abgelegt: eigene Kategorie, kein Ausfall. Nur Soll-Fahrten
     # ohne nachweislich ausgelassenen Halt, nur noch freie Ist-Fahrten.
     zu_frueh: dict[str, tuple[IstFahrt, float]] = {}
@@ -1824,14 +1912,17 @@ def main() -> None:
     abgl_rows = []
     for s_, i_ in treffer:
         fu = frueh_unterwegs.get(s_.trip_id)
+        bt = beleg_T.get(s_.trip_id)
         abgl_rows.append({"linie": s_.linie, "trip_id": s_.trip_id,
                           "soll_ab": s_.ab.isoformat(timespec="seconds"),
                           "von": s_.von, "nach": s_.nach, "fahrtziel": s_.richtung,
                           "status": "zu_frueh" if fu else "gefahren",
-                          "ist_ab": i_.ab.isoformat(timespec="seconds") if i_ else "",
-                          "schiff": i_.ship if i_ else "",
+                          "ist_ab": (i_.ab.isoformat(timespec="seconds") if i_
+                                     else bt[1].isoformat(timespec="seconds") if bt else ""),
+                          "schiff": i_.ship if i_ else bt[0] if bt else "",
                           "bewertung": (f"zu früh abgelegt in {fu[0]} ({fu[1]:+.1f} min)"
-                                        if fu else "gefahren")})
+                                        if fu else "gefahren (Beleg Teufelsbrück)" if bt
+                                        else "gefahren")})
     for s_ in zu_frueh_soll:
         i_, d_ = zu_frueh[s_.trip_id]
         abgl_rows.append({"linie": s_.linie, "trip_id": s_.trip_id,

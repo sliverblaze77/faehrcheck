@@ -137,7 +137,16 @@ Haltefolgen aus dem Fahrplan)
   – Bubendey-Ufer – Finkenwerder; bedient außerdem die Achse Finkenwerder –
   Rüschpark – Teufelsbrück (teils über Airbus).
 - **64**: Finkenwerder – Rüschpark – Teufelsbrück, immer über Rüschpark.
-- **68**: Teufelsbrück – Airbus, Mo–Fr, nicht im GTFS.
+- **68**: Teufelsbrück – Airbus, Mo–Fr, nicht im GTFS. Airbus liegt im
+  Empfangsschatten des lokalen Empfängers (vier Testtage: 3 375 Meldungen
+  im 200-m-Umkreis gegenüber 26 708 in Teufelsbrück). Fehlt der Halt in
+  Airbus, fehlen Hin- und Rückfahrt. Ab Stufe 4 belegt deshalb eine in
+  Teufelsbrück beobachtete Abfahrt Richtung Airbus bzw. Ankunft von dort
+  (Fenster −2/+10 min, jede Fahrt einmal) eine sonst nicht gefundene
+  Soll-Fahrt: „gefahren (Beleg Teufelsbrück)“ (Vorschlag GQ 12/2026).
+  Richtung Airbus heißt: auf der Airbus-Hälfte des Korridors (höchstens
+  350 m neben der Verbindungslinie), damit zählen Fahrten der 64 nach
+  Rüschpark nicht.
 - **61** und **62** teilen Anleger (Landungsbrücken, Altona, Dockland) und
   werden strikt getrennt. **66** verkehrt nicht mehr.
 
@@ -357,8 +366,8 @@ und zeigt auch Schiffe ohne Einsatz im Zeitraum.
 - Die Halteerkennung hängt von der Meldedichte ab. Stufe 4 macht sie für
   dichte und dünne Daten vergleichbar: Auf Testdaten des lokalen Empfängers
   (29.10., 01.11., 04.11., 10.11.2026) weichen dichte und auf eine Meldung
-  je Minute ausgedünnte Daten in 34 statt 91 von 2 086 Bewertungen
-  voneinander ab (gut die Hälfte davon auf der 68, die die Website
+  je Minute ausgedünnte Daten in 24 statt 91 von 2 086 Bewertungen
+  voneinander ab (ein Drittel davon auf der 68, die die Website
   ohnehin über die Pendelzählung auswertet).
 - Die Quoten sind **Untergrenzen** im Sinne der Methode: Unklare Fahrten
   zählen nicht als Ausfall.
