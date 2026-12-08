@@ -929,9 +929,10 @@ def hat_angelegt(track, stop: str, nah_m: float, weit_m: float = 250.0,
 
     Stufe 4: Ist die Durchfahrt lückenlos beobachtet und nirgends langsam
     (durchfahrt_belegt, braucht punkte mit Zeiten), hat das Schiff nicht
-    angelegt. Die Nähe-Regel (≤ nah_m) geht vor: Spät abends fahren
-    Schiffe Bedarfshalte wie Rüschpark mit 5 kn bis auf 20 m an und fahren
-    weiter, wenn niemand wartet — das gilt wie bisher als bedient.
+    angelegt. Die Nähe-Regel (≤ nah_m) geht vor: Halte dürfen ausgelassen
+    werden, wenn niemand wartet; die Schiffsführer fahren dann an den
+    Anleger heran, um nachzusehen, und legen nicht an (Auskunft GQ;
+    Rüschpark spät abends mit 5 kn bis auf 16–45 m). Das gilt als bedient.
 
     None, wenn der Track zu dünn für eine Aussage ist.
     """

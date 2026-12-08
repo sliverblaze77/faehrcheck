@@ -215,8 +215,15 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
    - Ist die Vorbeifahrt im 250-m-Umkreis lückenlos beobachtet (≤ 45 s
      zwischen zwei Meldungen) und nirgends langsam, und kam das Schiff dem
      Anleger nicht näher als 150 m, ist der Halt **nachweislich
-     ausgelassen**, auch ohne Zeitbilanz. Langsame Vorbeifahrten bis 150 m
-     (spät abends an Bedarfshalten wie Rüschpark) gelten weiter als bedient.
+     ausgelassen**, auch ohne Zeitbilanz.
+   - Halte dürfen grundsätzlich ausgelassen werden, wenn niemand wartet.
+     Die Schiffsführer fahren dann an den Anleger heran, um zu sehen, ob
+     jemand dort steht, und legen nicht an (Auskunft GQ, 12/2026; in den
+     Daten etwa Rüschpark spät abends: mit 5 kn bis auf 16–45 m heran).
+     Eine solche Anfahrt bis 150 m gilt deshalb als **bedient**, auch ohne
+     Anlegen. Fährt das Schiff dagegen nicht heran (weiter als 150 m, ohne
+     abzubremsen), hätte niemand zusteigen können: Der Halt ist ausgelassen,
+     die Soll-Fahrt zählt als Ausfall (Entscheidung GQ, 12/2026).
 6. **Soll/Ist-Abgleich:** Jede Soll-Fahrt bekommt höchstens eine Ist-Fahrt.
    Verglichen wird der **Median der Zeitabweichung an allen gemeinsamen
    Halten** (positiv = verspätet). Der Fahrplan nennt je Halt eine Zeit;
