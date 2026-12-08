@@ -37,6 +37,8 @@ Das Repository bildet `/opt/hadag` auf dem Server ab.
 ```
 hadag_ais_tracker.py        AIS-Tracker (aisstream.io) -> hadag_ais.sqlite
 ais_lokal_empfang.py        lokaler AIS-Empfänger -> positions_lokal
+ais_lokal_auszug.py         ältere Daten des Empfängers -> Auszug (Mac)
+ais_lokal_einspielen.py     Auszug -> positions_lokal (docs/LOKAL_NACHTRAG.md)
 ausfaelle_leerfahrten.py    Soll-Ist-Abgleich je Tag -> auswertung/*.csv
 pendel_68.py                Überfahrtszählung Linie 68
 zusammenfassung.py          Zusammenfassung über Zeiträume

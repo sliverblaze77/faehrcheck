@@ -108,12 +108,12 @@ def lies_soll(pfad):
     return out
 
 
-def ueberfahrten(conn, tag):
+def ueberfahrten(conn, tag, tabelle="positions"):
     """[(richtung, abfahrt_geschätzt)] aller Seitenwechsel an diesem Tag."""
     t0 = datetime.combine(tag, datetime.min.time(), tzinfo=TZ) - timedelta(hours=1)
     t1 = t0 + timedelta(hours=26)
     cur = conn.execute(
-        "SELECT ship_name, ts_utc, lat, lon FROM positions WHERE lat IS NOT NULL "
+        f"SELECT ship_name, ts_utc, lat, lon FROM {tabelle} WHERE lat IS NOT NULL "
         "AND ts_utc >= ? AND ts_utc < ? ORDER BY ship_name, ts_utc",
         (t0.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"),
          t1.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S")))
@@ -181,6 +181,9 @@ def main():
     ap.add_argument("--app-db", default=None,
                     help="Website-Datenbank (faehrinfo.sqlite); Tageswerte "
                          "werden dort in die Tabelle pendel_68 geschrieben")
+    ap.add_argument("--tabelle", default="positions",
+                    choices=["positions", "positions_kombiniert"],
+                    help="positions (nur aisstream) oder positions_kombiniert")
     args = ap.parse_args()
 
     soll_alle = lies_soll(args.fahrplan)
@@ -204,7 +207,7 @@ def main():
         if not soll:
             tag += timedelta(days=1)
             continue
-        ist = ueberfahrten(conn, tag)
+        ist = ueberfahrten(conn, tag, args.tabelle)
         fehl = 0
         for richtung in ("T>A", "A>T"):
             s_n = sum(1 for r, _ in soll if r == richtung)

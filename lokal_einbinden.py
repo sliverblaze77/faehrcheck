@@ -74,13 +74,13 @@ AUSFAELLE = [
      '\n'
      'def tracker_luecken(alle_zeiten: list[datetime], von: datetime, bis: datetime,\n'),
     # 4 neue Option
-    ('    args = ap.parse_args()\n\n    tag = date.fromisoformat(args.datum)\n',
+    ('    args = ap.parse_args()\n\n    global AUSLASSBAR\n',
      '    ap.add_argument("--tabelle", default="positions",\n'
      '                    choices=["positions", "positions_kombiniert"],\n'
      '                    help="Datenquelle der Fahrten: positions (nur aisstream) oder "\n'
      '                         "positions_kombiniert (aisstream + lokaler Empfänger). "\n'
      '                         "Tracker-Lücken immer aus positions.")\n'
-     '    args = ap.parse_args()\n\n    tag = date.fromisoformat(args.datum)\n'),
+     '    args = ap.parse_args()\n\n    global AUSLASSBAR\n'),
     # 5 Aufruf
     ('    by_ship, alle_zeiten, alle_punkte = load_positions(args.db, tag, flotte=flotte)\n',
      '    by_ship, alle_zeiten, alle_punkte = load_positions(args.db, tag, flotte=flotte,\n'

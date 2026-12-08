@@ -2,8 +2,8 @@
 """
 ais_lokal_empfang.py
 --------------------
-Empfängt NMEA-AIS-Sätze des lokalen Empfängers in Finkenwerder (AIS-catcher,
-betrieben von Arne) per UDP über den WireGuard-Tunnel und schreibt die
+Empfängt NMEA-AIS-Sätze des lokalen Empfängers in Finkenwerder (AIS-catcher)
+per UDP über den WireGuard-Tunnel und schreibt die
 HADAG-Meldungen in die Tabelle `positions_lokal` der Tracker-Datenbank.
 
 Außerdem legt das Skript die Sicht `positions_kombiniert` an:
