@@ -222,6 +222,16 @@ DICHT_S = 45.0
 # 5–7 kn (Rüschpark spät abends 5 kn, Altenwerder 22.11. 6,9 kn in 73 m).
 # Beispiel Reeperbahn 04.12. 19:29: 150 m, 12,2 kn, danach 161 s Lücke.
 ZUEGIG_KN = 8.0
+# Abfahrt nach einer Meldungslücke: Folgt auf die letzte Meldung am
+# Anleger eine Lücke > DICHT_S, hat das Schiff spätestens um
+# (nächste Meldung − Strecke / VMAX_KN) abgelegt. Beispiel Oortkaten
+# 04.11.: letzte Meldung an den Landungsbrücken 13:34, nächste 13:47:12
+# in 319 m mit 12,8 kn — abgelegt etwa 13:46, nicht 13:34.
+VMAX_KN = 14.0
+# Nur bis zu dieser Lücke: Bei längerer Lücke ist nicht anzunehmen, dass
+# das Schiff am Anleger lag (Tollerort 04.12.: 17:28 Landungsbrücken,
+# nächste Meldung 19:53 — dazwischen unbekannt, danach zum Betriebshof).
+ABFAHRT_LUECKE_MAX_MIN = 20.0
 # Anfahrt trotz ≥ ZUEGIG_KN: bis ANFAHRT_M an den Anleger heran und dabei um
 # mindestens ANFAHRT_BREMS_KN langsamer geworden (Entscheidung GQ 12/2026;
 # Altona 01.11. 21:37 an Dockland: von 12,3 auf 8,3 kn, bis 11 m).
@@ -808,6 +818,12 @@ def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
                 enter, exit_ = langsam[0], langsam[-1]
             elif luecken_klein(pings, i0, i1) or zuegig(pings, i0, i1):
                 continue                        # Durchfahrt, kein Halt
+            if i1 + 1 < len(pings):
+                a, b = pings[i1], pings[i1 + 1]
+                if DICHT_S < (b[0] - a[0]).total_seconds() <= ABFAHRT_LUECKE_MAX_MIN * 60:
+                    spaetestens = b[0] - timedelta(
+                        seconds=hav(a[1], a[2], b[1], b[2]) / (VMAX_KN * 0.514444))
+                    exit_ = max(exit_, min(spaetestens, b[0]))
         calls.append(Call(ship, stop, depot, enter, exit_))
     return calls
 

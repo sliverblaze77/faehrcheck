@@ -196,7 +196,11 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
    zwei Meldungen) ist es **kein Halt, sondern eine Durchfahrt**; ebenso,
    wenn jede Meldung im Kreis und jede Strecke von der Meldung davor bis
    zur Meldung danach mindestens **8 kn** schnell war (**zügig**: dann
-   reicht auch eine Meldungslücke nicht für einen Halt). Gleicher
+   reicht auch eine Meldungslücke nicht für einen Halt). Folgt auf die
+   letzte Meldung am Anleger eine Lücke von 45 s bis 20 min, gilt als
+   Abfahrt der spätestmögliche Zeitpunkt: nächste Meldung minus Strecke
+   bei **14 kn** (Oortkaten 04.11.: letzte Meldung an den Landungsbrücken
+   13:34, nächste 13:47:12 in 319 m — abgelegt etwa 13:46). Gleicher
    Ort mit Lücke ≤ 12 min wird zusammengefasst (Finkenwerder-Pendeln).
    Begründung (Stufe 4, `docs/STUFE4_METHODIK.md`): Bei dichten Daten fällt
    fast jede Vorbeifahrt mit einer Meldung in einen 200-m-Kreis, und die
@@ -353,8 +357,9 @@ und zeigt auch Schiffe ohne Einsatz im Zeitraum.
 - Die Halteerkennung hängt von der Meldedichte ab. Stufe 4 macht sie für
   dichte und dünne Daten vergleichbar: Auf Testdaten des lokalen Empfängers
   (29.10., 01.11., 04.11., 10.11.2026) weichen dichte und auf eine Meldung
-  je Minute ausgedünnte Daten in 28 statt 91 von 2 086 Bewertungen
-  voneinander ab.
+  je Minute ausgedünnte Daten in 34 statt 91 von 2 086 Bewertungen
+  voneinander ab (gut die Hälfte davon auf der 68, die die Website
+  ohnehin über die Pendelzählung auswertet).
 - Die Quoten sind **Untergrenzen** im Sinne der Methode: Unklare Fahrten
   zählen nicht als Ausfall.
 - Ausfälle hängen innerhalb eines Tages zusammen; deshalb das Intervall über
