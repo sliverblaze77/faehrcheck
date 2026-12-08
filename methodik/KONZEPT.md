@@ -73,7 +73,7 @@ Ein Verkehrstag reicht bis 3:00 Uhr des Folgetags.
 | Quelle | Inhalt | Besonderheiten |
 | --- | --- | --- |
 | **aisstream.io** | Positionsmeldungen (Lage, Fahrt über Grund, Kurs) der 28 HADAG-Schiffe in einer Box um den Hafen | Empfang **lückenhaft**: nur ein Teil der ausgesendeten Meldungen kommt an; schwankt nach Tageszeit und Ort. Vor Einbau des Watchdogs mehrwöchiger Totalausfall. |
-| **Lokaler AIS-Empfänger** Finkenwerder | dieselben Meldungen, vollständiger | liefert noch nicht an den Server; nur für Vergleiche (`vergleich_lokal.py`) |
+| **Lokaler AIS-Empfänger** Finkenwerder | dieselben Meldungen, vollständiger, alle paar Sekunden; deckt vor allem den Westen ab | liefert seit 07.12.2026 in die Tabelle `positions_lokal`, ältere Daten ab 28.10.2026 nachgetragen (`docs/LOKAL_NACHTRAG.md`). Die Website rechnet noch nur mit aisstream; `--tabelle positions_kombiniert` nimmt beide Quellen (`vergleich_lokal.py`) |
 | **HVV-GTFS** | Soll-Fahrplan aller Fährlinien inkl. Kalender (`calendar.txt`, `calendar_dates.txt`) | Lizenz dl-de/by-2-0, Hamburger Verkehrsverbund GmbH. Linie **68 fehlt**. Haltestellen mit Zusatz „(Fähre)“ sind oft Bushaltestellen. Bleckede/Darchau (5160/5170) sind Fremdlinien. |
 | **Aushang F68** | Fahrplan Teufelsbrück–Airbus, abgetippt in `fahrplan_68_erzeugen.py` | Sommer 30.03.–01.11.2026, Winter 02.11.–11.12.2026 |
 | **Flottenliste** | MMSI → Schiffsname (`HADAG_FLEET` in `hadag_ais_tracker.py`, Kopie in `referenz/flotte.csv`) | Auswertungen arbeiten mit dem Namen aus der MMSI, nicht mit dem gespeicherten AIS-Namen |
@@ -185,9 +185,18 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
 
 1. **Geofence:** Jede Meldung wird dem nächstgelegenen Anleger/Liegeplatz
    innerhalb **200 m** zugeordnet, sonst „freie Strecke“.
-2. **Halte:** Aufeinanderfolgende Meldungen am selben Ort = ein Halt
-   (Ankunft = erste, Abfahrt = letzte Meldung). Gleicher Ort mit Lücke
-   ≤ 12 min wird zusammengefasst (Finkenwerder-Pendeln).
+2. **Halte:** Aufeinanderfolgende Meldungen am selben Ort = ein Halt.
+   Ankunft und Abfahrt sind die erste und letzte **langsame** Meldung im
+   Geofence (unter **3 kn**, auch gemittelt zwischen zwei aufeinander
+   folgenden Meldungen); gibt es keine, die erste und letzte Meldung
+   überhaupt. Ohne langsame Meldung und bei lückenloser Beobachtung (von
+   der Meldung davor bis zur Meldung danach höchstens **45 s** zwischen
+   zwei Meldungen) ist es **kein Halt, sondern eine Durchfahrt**. Gleicher
+   Ort mit Lücke ≤ 12 min wird zusammengefasst (Finkenwerder-Pendeln).
+   Begründung (Stufe 4, `docs/STUFE4_METHODIK.md`): Bei dichten Daten fällt
+   fast jede Vorbeifahrt mit einer Meldung in einen 200-m-Kreis, und die
+   erste Meldung im Kreis liegt ein bis zwei Minuten vor dem Anlegen. Bei
+   dünnen Daten (aisstream) ändert sich wenig.
 3. **Liniennetz aus dem Fahrplan:** Zulässige Fahrgastverbindungen werden
    aus den Haltefolgen des Fahrplans abgeleitet, nicht fest verdrahtet.
    Zwischen zwei Halten dürfen nur auslassbare oder im Geofence nicht
@@ -203,17 +212,25 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
    - dazwischen → grenzwertig, ohne Ausfall gewertet
    - Eine Meldung ≤ 150 m am Anleger oder < 5 kn im 250-m-Umkreis gilt als
      Haltbeleg.
+   - Ist die Vorbeifahrt im 250-m-Umkreis lückenlos beobachtet (≤ 45 s
+     zwischen zwei Meldungen) und nirgends langsam, und kam das Schiff dem
+     Anleger nicht näher als 150 m, ist der Halt **nachweislich
+     ausgelassen**, auch ohne Zeitbilanz. Langsame Vorbeifahrten bis 150 m
+     (spät abends an Bedarfshalten wie Rüschpark) gelten weiter als bedient.
 6. **Soll/Ist-Abgleich:** Jede Soll-Fahrt bekommt höchstens eine Ist-Fahrt.
    Verglichen wird der **Median der Zeitabweichung an allen gemeinsamen
-   Halten** (positiv = verspätet). Zugeordnet wird nur im Fenster
+   Halten** (positiv = verspätet). Der Fahrplan nennt je Halt eine Zeit;
+   verglichen wird am Anfangs- und an Zwischenhalten die Abfahrt, am
+   Endhalt die Ankunft (bis Stufe 3: an Zwischenhalten die Ankunft). Zugeordnet wird nur im Fenster
    **höchstens 2 min zu früh, höchstens 10 min zu spät**. Fremde Halte
    schließen eine Zuordnung aus (61/62-Verwechslung).
 7. **Zu früh abgelegt:** Unter den danach noch nicht zugeordneten
    Ist-Fahrten bekommt eine Soll-Fahrt, deren Ist-Fahrt **mehr als 2,
    höchstens 10 min vor dem Soll** ablegte, den Status `zu_frueh`. Sie ist
-   **kein Ausfall** und wird getrennt ausgewiesen. Gemessen wird das
-   Verlassen des 200-m-Kreises, das nach dem Ablegen liegt — eine frühe
-   Abfahrt ist also eher noch früher gewesen.
+   **kein Ausfall** und wird getrennt ausgewiesen. Gemessen wird die letzte
+   langsame Meldung am Anleger (ohne langsame Meldung das Verlassen des
+   200-m-Kreises); beides liegt nach dem Ablegen — eine frühe Abfahrt ist
+   also eher noch früher gewesen.
 8. **Bewertung nicht gefundener Fahrten** (`status` `ausgefallen` oder
    `unbekannt`):
    - **Ausfall (belastbar):** mindestens **5 Flottenmeldungen** im Fenster
@@ -233,9 +250,10 @@ Alle Schwellen sind Aufrufoptionen (`--frueh`, `--spaet`, `--zu-frueh-max`,
 `--min-meldungen`, `--min-korridor`, `--korridor`, `--tracker-luecke`,
 `--radius`, `--nah`). Für Vorher-nachher-Vergleiche lässt sich jede
 Methodenänderung einzeln abschalten (`--toleranz-fest`, `--auslassbar-alt`,
-`--alt-belastbar`, `--namen-roh`, `--bezug-jetzt`); die Geschichte steht
-in `docs/STUFE1_QUOTEN.md`, `docs/STUFE2_METHODIK.md`,
-`docs/STUFE3_METHODIK.md`.
+`--alt-belastbar`, `--namen-roh`, `--bezug-jetzt`, `--halte-alt`); die
+Geschichte steht in `docs/STUFE1_QUOTEN.md`, `docs/STUFE2_METHODIK.md`,
+`docs/STUFE3_METHODIK.md`, `docs/STUFE4_METHODIK.md`. Die Datenquelle wählt
+`--tabelle positions | positions_kombiniert`.
 
 ---
 
@@ -284,6 +302,11 @@ und zeigt auch Schiffe ohne Einsatz im Zeitraum.
 - Der Empfang über aisstream.io ist dünn und schwankt. Eine fehlende Fahrt
   ist kein Ausfall, solange eine Empfangslücke sie erklären könnte (Abschnitt
   6, Punkt 8).
+- Die Halteerkennung hängt von der Meldedichte ab. Stufe 4 macht sie für
+  dichte und dünne Daten vergleichbar: Auf Testdaten des lokalen Empfängers
+  (29.10., 01.11., 04.11., 10.11.2026) weichen dichte und auf eine Meldung
+  je Minute ausgedünnte Daten in 29 statt 91 von 2 086 Bewertungen
+  voneinander ab.
 - Die Quoten sind **Untergrenzen** im Sinne der Methode: Unklare Fahrten
   zählen nicht als Ausfall.
 - Ausfälle hängen innerhalb eines Tages zusammen; deshalb das Intervall über

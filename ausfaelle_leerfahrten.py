@@ -83,6 +83,14 @@ abschalten:
   7  Bezugszeitpunkt für „Fahrt liegt in der Zukunft“ und Liegeplatz-
      Prüfung ist das Ende des Verkehrstags (Folgetag 03:00), nicht die
      Uhrzeit des Laufs. Fester Wert: --bezugszeit; alte Logik: --bezug-jetzt
+  Stufe 4: Halte aus dichten Daten (lokaler Empfänger, Meldungen alle paar
+     Sekunden). Ankunft/Abfahrt = erste/letzte langsame Meldung (< 3 kn,
+     auch gemittelt zwischen zwei Meldungen) im Geofence statt erste/letzte
+     Meldung überhaupt; eine lückenlos
+     beobachtete Durchfahrt ohne langsame Meldung ist kein Halt, sondern
+     belegt einen ausgelassenen Halt. An Zwischenhalten wird die Abfahrt
+     mit dem Fahrplan verglichen (vorher die Ankunft). Bei dünnen Daten
+     ändert sich wenig. Abschalten: --halte-alt
 """
 
 from __future__ import annotations
@@ -196,6 +204,14 @@ ZUSAMMENHANG_RADIUS_M = 2000.0
 # Umweg über den Anleger bei Reisegeschwindigkeit):
 HALT_MOEGLICH_S = 45.0      # ab hier gilt der Halt als bedient
 HALT_UNMOEGLICH_S = -60.0   # bis hier gilt er als nachweislich ausgelassen
+
+# Stufe 4 — Halte aus dichten Daten. Ein Halt dauert mit Bremsen und
+# Anfahren über eine Minute unter LANGSAM_KN (Neumühlen 01.11.: 78 s). Liegen
+# alle Meldungen einer Durchfahrt höchstens DICHT_S auseinander und ist
+# keine davon langsam, hätte ein Halt nicht unbemerkt bleiben können.
+LANGSAM_KN = 3.0
+DICHT_S = 45.0
+HALTE_DICHT = True          # --halte-alt schaltet ab
 
 # Rückfall, falls fahrplan_68.csv nicht übergeben wird: dann ist die 68
 # wenigstens als Fahrgastverbindung bekannt (keine Schein-Leerfahrten),
@@ -710,19 +726,81 @@ class Call:
 
 
 def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
-    calls: list[Call] = []
-    cur_stop, start, last, depot = None, None, None, False
-    for ts, lat, lon, _sog in pings:
+    """Aufeinanderfolgende Meldungen am selben Ort = ein Halt.
+
+    Stufe 4 (HALTE_DICHT): Ankunft und Abfahrt sind die erste und letzte
+    langsame Meldung im Geofence; ohne langsame Meldung wie bisher die
+    erste und letzte Meldung. Eine dicht beobachtete Durchfahrt ohne
+    langsame Meldung ist kein Halt (siehe durchfahrt_belegt).
+    """
+    laeufe: list[tuple[str, bool, int, int]] = []   # Ort, Depot, erste, letzte Meldung
+    cur_stop, start_i, depot = None, 0, False
+    for k, (_ts, lat, lon, _sog) in enumerate(pings):
         loc, is_dep = locate(lat, lon, radius)
         loc = canon(loc)
         if loc != cur_stop:
             if cur_stop is not None:
-                calls.append(Call(ship, cur_stop, depot, start, last))
-            cur_stop, start, depot = loc, ts, is_dep
-        last = ts
+                laeufe.append((cur_stop, depot, start_i, k - 1))
+            cur_stop, start_i, depot = loc, k, is_dep
     if cur_stop is not None:
-        calls.append(Call(ship, cur_stop, depot, start, last))
-    return [c for c in calls if c.stop is not None]
+        laeufe.append((cur_stop, depot, start_i, len(pings) - 1))
+
+    calls: list[Call] = []
+    for stop, depot, i0, i1 in laeufe:
+        enter, exit_ = pings[i0][0], pings[i1][0]
+        if HALTE_DICHT:
+            langsam = langsame_zeiten(pings, i0, i1)
+            if langsam:
+                enter, exit_ = langsam[0], langsam[-1]
+            elif luecken_klein(pings, i0, i1):
+                continue                        # Durchfahrt, kein Halt
+        calls.append(Call(ship, stop, depot, enter, exit_))
+    return calls
+
+
+def langsame_zeiten(pings, i0: int, i1: int) -> list:
+    """Zeitpunkte in pings[i0..i1], an denen das Schiff langsam war: eine
+    Meldung unter LANGSAM_KN oder ein Meldungspaar, zwischen dem es im
+    Mittel langsamer als LANGSAM_KN vorankam (ein kurzer Halt kann zwischen
+    zwei Meldungen liegen — Rüschpark 01.11. 19:05: 12 m bei 4,0 kn, 30 s
+    später 37 m bei 4,9 kn)."""
+    zeiten = {p[0] for p in pings[i0:i1 + 1] if p[3] < LANGSAM_KN}
+    for a, b in zip(pings[i0:i1], pings[i0 + 1:i1 + 1]):
+        dt = (b[0] - a[0]).total_seconds()
+        if dt > 0 and hav(a[1], a[2], b[1], b[2]) / dt < LANGSAM_KN * 0.514444:
+            zeiten.update((a[0], b[0]))
+    return sorted(zeiten)
+
+
+def luecken_klein(pings, i0: int, i1: int) -> bool:
+    """Ist die Durchfahrt pings[i0..i1] lückenlos beobachtet — von der
+    letzten Meldung davor bis zur ersten danach höchstens DICHT_S zwischen
+    zwei Meldungen? Ohne Meldung davor oder danach: nein."""
+    if i0 == 0 or i1 >= len(pings) - 1:
+        return False
+    for a, b in zip(pings[i0 - 1:i1 + 1], pings[i0:i1 + 2]):
+        if (b[0] - a[0]).total_seconds() > DICHT_S:
+            return False
+    return True
+
+
+def durchfahrt_belegt(punkte, stop: str, weit_m: float = 250.0) -> bool:
+    """Stufe 4: Ist das Schiff nachweislich ohne Halt am Anleger vorbei?
+
+    punkte: (Zeit, lat, lon, sog) zwischen zwei Halten. Ja, wenn es
+    Meldungen im weiten Umkreis gibt, keine davon langsam ist und die
+    Durchfahrt lückenlos beobachtet wurde (luecken_klein). Bei dünnen
+    Daten nie — dann entscheidet wie bisher die Zeitbilanz.
+    """
+    if not HALTE_DICHT or stop not in STOPS or not punkte:
+        return False
+    sla, slo = STOPS[stop]
+    nah = [k for k, p in enumerate(punkte) if hav(p[1], p[2], sla, slo) <= weit_m]
+    if not nah:
+        return False
+    if langsame_zeiten(punkte, nah[0], nah[-1]):
+        return False
+    return luecken_klein(punkte, nah[0], nah[-1])
 
 
 def merge_doppelhalte(calls: list[Call], max_luecke_min: float = 12.0) -> list[Call]:
@@ -840,7 +918,7 @@ def min_abstand(track, stop: str) -> Optional[float]:
 
 
 def hat_angelegt(track, stop: str, nah_m: float, weit_m: float = 250.0,
-                 langsam_kn: float = 5.0) -> Optional[bool]:
+                 langsam_kn: float = 5.0, punkte=None) -> Optional[bool]:
     """Deutet die Fahrspur auf einen nicht gemeldeten Halt hin?
 
     Ein anlegendes Schiff kommt dem Anleger auf wenige Dutzend Meter nahe
@@ -848,6 +926,12 @@ def hat_angelegt(track, stop: str, nah_m: float, weit_m: float = 250.0,
     entfernt mit 9 kn vorbeizieht, hat dort nicht angelegt. Zusätzlich
     zählt eine langsame Meldung im weiteren Umkreis, denn bei lückenhaftem
     Empfang fehlen gerade die langsamen Meldungen am Anleger.
+
+    Stufe 4: Ist die Durchfahrt lückenlos beobachtet und nirgends langsam
+    (durchfahrt_belegt, braucht punkte mit Zeiten), hat das Schiff nicht
+    angelegt. Die Nähe-Regel (≤ nah_m) geht vor: Spät abends fahren
+    Schiffe Bedarfshalte wie Rüschpark mit 5 kn bis auf 20 m an und fahren
+    weiter, wenn niemand wartet — das gilt wie bisher als bedient.
 
     None, wenn der Track zu dünn für eine Aussage ist.
     """
@@ -857,6 +941,8 @@ def hat_angelegt(track, stop: str, nah_m: float, weit_m: float = 250.0,
     dists = [(hav(lat, lon, sla, slo), sog) for lat, lon, sog in track]
     if min(d for d, _ in dists) <= nah_m:
         return True
+    if punkte is not None and durchfahrt_belegt(punkte, stop, weit_m):
+        return False
     nahe_sog = [s for d, s in dists if d <= weit_m]
     if nahe_sog and min(nahe_sog) < langsam_kn:
         return True
@@ -945,22 +1031,28 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
             punkte = punkte_zwischen(pings, a.exit, b.enter)
             vorbei, grenzwertig, beleg, ausgelassen = False, False, "", []
             for key, zwischen in optionen:
-                direkt = {z: hat_angelegt(track, z, nah_m) for z in zwischen}
+                direkt = {z: hat_angelegt(track, z, nah_m, punkte=punkte)
+                          for z in zwischen}
+                durch = {z for z in zwischen
+                         if not direkt.get(z) and durchfahrt_belegt(punkte, z)}
                 moeglich, reserve = zeitbilanz(punkte, zwischen,
                                                min_halt_s=HALT_MOEGLICH_S)
+                moeglich = moeglich and not durch
                 teile = []
                 for z in zwischen:
                     ma = min_abstand(track, z)
                     lage = f"in {ma:.0f} m passiert" if ma is not None else "ohne Spur"
                     r = reserve.get(z)
                     zeit = f", Zeitreserve {r:+.0f} s" if r is not None else ""
-                    teile.append(f"{z} {lage}{zeit}")
+                    dfa = ", lückenlos ohne Halt durchfahren" if z in durch else ""
+                    teile.append(f"{z} {lage}{zeit}{dfa}")
                 belege = "; ".join(teile)
                 if any(direkt.values()) or moeglich:
                     vorbei, grenzwertig, beleg = False, False, belege
                     break
                 unmoeglich = [z for z in zwischen if not direkt.get(z)
-                              and reserve.get(z, 0) <= HALT_UNMOEGLICH_S]
+                              and (z in durch
+                                   or reserve.get(z, 0) <= HALT_UNMOEGLICH_S)]
                 if unmoeglich:
                     vorbei, grenzwertig, beleg = True, False, belege
                     ausgelassen = unmoeglich
@@ -992,6 +1084,12 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
 
         if aktuell and aktuell.nach == a.stop and (aktuell.kandidaten & kand) \
                 and (a.exit - aktuell.an).total_seconds() / 60 <= 10:
+            if HALTE_DICHT and aktuell.zeiten.get(a.stop) == aktuell.an:
+                # a ist jetzt Zwischenhalt: Der Fahrplan nennt je Halt eine
+                # Zeit, an Zwischenhalten praktisch die Abfahrt. Mit der
+                # Ankunft verglichen, wirkte jede Fahrt um die Liegezeit zu
+                # früh (Stufe 4). Endhalt: Ankunft, Anfangshalt: Abfahrt.
+                aktuell.zeiten[a.stop] = a.exit
             aktuell.kandidaten &= kand
             aktuell.nach = b.stop
             aktuell.an = b.enter
@@ -1170,6 +1268,9 @@ def main() -> None:
                          "Standard: Folgetag 03:00 Ortszeit")
     ap.add_argument("--bezug-jetzt", action="store_true",
                     help="(7) abschalten: Uhrzeit des Laufs")
+    ap.add_argument("--halte-alt", action="store_true",
+                    help="Stufe 4 abschalten: Halte wie bisher (erste/letzte Meldung "
+                         "im Geofence, keine Durchfahrt-Erkennung)")
     ap.add_argument("--tabelle", default="positions",
                     choices=["positions", "positions_kombiniert"],
                     help="Datenquelle der Fahrten: positions (nur aisstream) oder "
@@ -1177,9 +1278,11 @@ def main() -> None:
                          "Tracker-Lücken immer aus positions.")
     args = ap.parse_args()
 
-    global AUSLASSBAR
+    global AUSLASSBAR, HALTE_DICHT
     if args.auslassbar_alt:
         AUSLASSBAR = {"Bubendey-Ufer"}
+    if args.halte_alt:
+        HALTE_DICHT = False
 
     tag = date.fromisoformat(args.datum)
     linien = {x.strip() for x in args.linien.split(",") if x.strip()}
@@ -1261,6 +1364,9 @@ def main() -> None:
           f"Fenster {'±' + format(frueh, 'g') if args.toleranz_fest else f'−{frueh:g}/+{spaet:g}'} min, "
           f"(6) {'aus' if not flotte else f'an ({len(flotte)} MMSI)'}, "
           f"(7) {'aus' if args.bezug_jetzt else 'an'} — Bezug {jetzt.isoformat(timespec='minutes')}")
+    print("Halte Stufe 4                      : "
+          + ("aus (--halte-alt)" if not HALTE_DICHT else
+             f"an — langsam < {LANGSAM_KN:g} kn, dicht ≤ {DICHT_S:g} s"))
     if not args.namen_roh and not flotte:
         print(f"WARNUNG: HADAG_FLEET aus {args.flotte_skript} nicht lesbar — "
               "Schiffsnamen aus der Datenbank.")

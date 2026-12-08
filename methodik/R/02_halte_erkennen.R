@@ -4,7 +4,8 @@
 # R-Nachbau der ersten Schritte aus ausfaelle_leerfahrten.py, zum Prüfen und
 # für eigene Fragen (Liegezeiten, Fahrzeiten, Umläufe):
 #   locate()            -> anleger_zuordnen()
-#   calls_for_ship()    -> halte_bilden()
+#   calls_for_ship()    -> halte_bilden()   (mit Stufe 4: langsame Meldungen,
+#                                            Durchfahrten)
 #   merge_doppelhalte() -> doppelhalte_zusammenfassen()
 #   quert_elbe()        -> Spalte quert_elbe in halte_folgen()
 #
@@ -43,20 +44,51 @@ anleger_zuordnen <- function(pos, radius_m = 200) {
   pos
 }
 
+# Stufe 4 (wie LANGSAM_KN, DICHT_S in Python)
+LANGSAM_KN <- 3
+DICHT_S <- 45
+
 #' Aufeinanderfolgende Meldungen eines Schiffs am selben Ort zu einem Halt
 #' zusammenfassen. Eine Meldung auf freier Strecke trennt zwei Halte.
-halte_bilden <- function(pos_z) {
-  pos_z |>
+#'
+#' Stufe 4 (stufe4 = TRUE): Ankunft/Abfahrt = erste/letzte langsame Meldung
+#' (< 3 kn, auch gemittelt zur Nachbarmeldung im selben Halt); ohne langsame
+#' Meldung die erste/letzte Meldung. Ohne langsame Meldung und lückenlos
+#' beobachtet (alle Abstände von der Meldung davor bis zur Meldung danach
+#' <= 45 s) ist es eine Durchfahrt und kein Halt. stufe4 = FALSE: wie bis
+#' Stufe 3 (python ... --halte-alt).
+halte_bilden <- function(pos_z, stufe4 = TRUE) {
+  halte <- pos_z |>
     group_by(ship_name) |>
     arrange(ts_lokal, .by_group = TRUE) |>
     mutate(schluessel = coalesce(ort, ""),
-           lauf = cumsum(schluessel != lag(schluessel, default = "\u0001"))) |>
+           lauf = cumsum(schluessel != lag(schluessel, default = "\u0001")),
+           dt_vor = as.numeric(difftime(ts_lokal, lag(ts_lokal), units = "secs")),
+           dt_nach = as.numeric(difftime(lead(ts_lokal), ts_lokal, units = "secs")),
+           v_paar_kn = haversine_m(lat, lon, lead(lat), lead(lon)) / dt_nach / 0.514444,
+           paar_langsam = coalesce(lead(lauf) == lauf & dt_nach > 0 &
+                                     v_paar_kn < LANGSAM_KN, FALSE),
+           langsam = coalesce(sog, 0) < LANGSAM_KN | paar_langsam |
+             coalesce(lag(paar_langsam), FALSE)) |>
     filter(!is.na(ort)) |>
     group_by(ship_name, lauf) |>
     summarise(ort = first(ort), ist_liegeplatz = first(ist_liegeplatz),
-              ankunft = min(ts_lokal), abfahrt = max(ts_lokal),
+              ankunft_kreis = min(ts_lokal), abfahrt_kreis = max(ts_lokal),
+              ankunft_langsam = ts_lokal[langsam][1],
+              abfahrt_langsam = rev(ts_lokal[langsam])[1],
+              dicht = all(coalesce(dt_vor <= DICHT_S, FALSE)) &
+                coalesce(last(dt_nach) <= DICHT_S, FALSE),
               meldungen = n(), min_sog = min(sog), .groups = "drop") |>
     select(-lauf)
+  if (!stufe4) {
+    return(halte |> mutate(ankunft = ankunft_kreis, abfahrt = abfahrt_kreis) |>
+             select(ship_name, ort, ist_liegeplatz, ankunft, abfahrt, meldungen, min_sog))
+  }
+  halte |>
+    filter(!(is.na(ankunft_langsam) & dicht)) |>           # Durchfahrt
+    mutate(ankunft = coalesce(ankunft_langsam, ankunft_kreis),
+           abfahrt = coalesce(abfahrt_langsam, abfahrt_kreis)) |>
+    select(ship_name, ort, ist_liegeplatz, ankunft, abfahrt, meldungen, min_sog)
 }
 
 #' In Finkenwerder pendeln Schiffe zwischen Park- und Anlegeposition; ein

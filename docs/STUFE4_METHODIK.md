@@ -1,0 +1,87 @@
+# Stufe 4: Halteerkennung für dichte Daten
+
+Stand 08.12.2026.
+
+## Anlass
+
+Der lokale Empfänger in Finkenwerder liefert Meldungen alle paar Sekunden,
+aisstream im Mittel etwa eine je Minute. Im Vergleich `aisstream` gegen
+`positions_kombiniert` (29.10.–06.12.2026) wechselten 162 Fahrten von
+„gefahren“ oder „zu früh abgelegt“ zu „Ausfall“, die meisten auf den
+Linien 68, 72 und 62. Die
+Einzelfälle zeigten drei Ursachen. Alle drei liegen an der Methode und
+nicht am Betrieb.
+
+1. **Vorbeifahrt als Halt.** Jede Meldung bis 200 m vor einem Anleger oder
+   Liegeplatz begann einen Halt. Mit dichten Daten fällt fast jede
+   Vorbeifahrt mit einer Meldung in einen solchen Kreis. Beispiel Oortkaten,
+   01.11.2026: Der Betriebshof Fischmarkt liegt 310 m vom Anleger Altona und
+   direkt an der Strecke. Die Durchfahrt um 10:13 beendete die Fahrt ab
+   Landungsbrücken; die Soll-Fahrt 10:10 wurde zum Ausfall. Ebenso Kirchdorf
+   (65): Eine einzelne Meldung bei Airbus und eine bei Rüschpark in voller
+   Fahrt machten aus der Rückfahrt von Blankenese eine Leerfahrt.
+2. **Ankunft zu früh gemessen.** Als Ankunft galt die erste Meldung im
+   200-m-Kreis. Bei aisstream ist das meist schon eine Meldung am Anleger,
+   bei dichten Daten die Einfahrt in den Kreis, ein bis zwei Minuten vor dem
+   Anlegen. Beispiel 68 ab Airbus 15:52, 29.10.: Median −2,55 statt −1,5 min,
+   also aus dem Fenster −2/+10 min gefallen.
+3. **Ankunft statt Abfahrt an Zwischenhalten.** Der Fahrplan nennt je Halt
+   eine Zeit, an Zwischenhalten praktisch die Abfahrt. Verglichen wurde mit
+   der Ankunft des Schiffs. Mit genau gemessener Ankunft wirkt jede Fahrt um
+   die Liegezeit zu früh (Neuland, 62 ab Landungsbrücken 10:25 am 01.11.:
+   Median −2,04 min).
+
+Der lokale Empfänger macht dagegen echte Halte sichtbar: Die Oortkaten liegt
+am 01.11. von 10:27 bis 10:29 in Neumühlen still. aisstream hatte dort nur
+eine Meldung bei 551 m.
+
+## Was sich ändert (`ausfaelle_leerfahrten.py`)
+
+| # | Änderung |
+| --- | --- |
+| 1 | Ankunft und Abfahrt eines Halts sind die erste und letzte **langsame** Meldung im Geofence: unter 3 kn, oder zwei aufeinanderfolgende Meldungen, zwischen denen das Schiff im Mittel langsamer als 3 kn war (ein kurzer Halt kann zwischen zwei Meldungen liegen). Gibt es keine langsame Meldung, gelten wie bisher die erste und letzte Meldung. |
+| 2 | Ohne langsame Meldung und bei **lückenloser Beobachtung** (von der Meldung davor bis zur Meldung danach höchstens 45 s zwischen zwei Meldungen) ist es eine **Durchfahrt** und kein Halt. Ein Halt dauert mit Bremsen und Anfahren über eine Minute unter 3 kn; er wäre nicht unbemerkt geblieben. |
+| 3 | Eine lückenlos beobachtete Durchfahrt ohne langsame Meldung, weiter als 150 m vom Anleger entfernt, belegt einen **ausgelassenen Halt**, auch ohne Zeitbilanz. Die Nähe-Regel bleibt vorrangig: Spät abends fahren Schiffe Bedarfshalte wie Rüschpark mit 5 kn bis auf 20 m an und fahren weiter, wenn niemand wartet; das gilt weiter als bedient. |
+| 4 | Abgleich: Am Anfangs- und an Zwischenhalten wird die **Abfahrt** mit dem Fahrplan verglichen, am Endhalt die Ankunft (vorher an Zwischenhalten die Ankunft). |
+
+Abschalten für Vergleiche: `--halte-alt`. Die Kopfzeile der Tagesausgabe
+zeigt „Halte Stufe 4: an/aus“. Der R-Nachbau (`methodik/R/02_halte_erkennen.R`,
+`halte_bilden(stufe4 = TRUE)`) rechnet dieselben Halte, auf Testdaten Halt
+für Halt identisch.
+
+## Test mit Daten des lokalen Empfängers
+
+Vier Tage (29.10., 01.11., 04.11., 10.11.2026), alle Linien, 2 086
+Soll-Fahrten. „dicht“ sind die Meldungen des lokalen Empfängers, „dünn“
+dieselben auf eine Meldung je Schiff und Minute ausgedünnt, also etwa so
+dicht wie aisstream. Da die Testdaten nur vom lokalen Empfänger stammen,
+sind die Quoten der östlichen Linien (72, 73, 75) nicht aussagekräftig.
+Entscheidend ist die Übereinstimmung von dicht und dünn.
+
+| | Bewertungen dicht ≠ dünn |
+| --- | ---: |
+| bis Stufe 3 | 91 |
+| **Stufe 4** | **29** |
+
+| Linie 62 | Ausfall | zu früh |
+| --- | ---: | ---: |
+| bis Stufe 3, dünn | 8,9 % | 3,0 % |
+| bis Stufe 3, dicht | 8,9 % | 10,4 % |
+| Stufe 4, dünn | 8,7 % | 0,8 % |
+| Stufe 4, dicht | 8,5 % | 0,8 % |
+
+Bei dünnen Daten ändert Stufe 4 wenig (24 von 2 086 Bewertungen, vor allem
+„zu früh“ → „gefahren“ durch Punkt 4). Bei dichten Daten verschwindet der
+Scheinbefund „zu früh abgelegt“.
+
+## Offen
+
+- Prüffälle und der Vergleich `vergleich_lokal.py` müssen auf dem Server mit
+  den echten Daten (aisstream und lokal) neu laufen, bevor die Website auf
+  Stufe 4 oder auf `positions_kombiniert` umgestellt wird.
+- `linienzuordnung.py` (Linieneinsatz, Rangliste) und `web/faehrinfo.py`
+  (Live-Auskunft) haben eigene Halteerkennungen und sind nicht angepasst.
+- Ist eine Soll-Fahrt keinem Schiff zugeordnet, darf `ausgelassener_halt`
+  als Begründung eine Leerfahrt eines anderen Schiffs heranziehen. Das hat
+  im Vergleich irreführende Begründungen erzeugt („Halt Neumühlen
+  ausgelassen“ für eine nicht gefundene Fahrt).
