@@ -1,3 +1,5 @@
 # Gesperrte Anleger: In der Sperrzeit ausgelassene Halte zählen nicht als Ausfall.
 # Zeiten in Ortszeit (Europe/Berlin). Quelle: Bekanntmachung oder Ableitung aus AIS.
 anleger;von;bis;quelle
+Dockland;2026-11-23T07:00;2026-11-23T11:00;Auskunft GQ 12/2026, Zeitraum aus AIS
+Dockland;2026-11-24T07:00;2026-11-24T18:00;Auskunft GQ 12/2026, Zeitraum aus AIS
