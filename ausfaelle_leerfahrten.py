@@ -1686,6 +1686,26 @@ def main() -> None:
         ausfaelle = [s for s in ausfaelle if s.trip_id not in zu_frueh]
     zu_frueh_soll = [s for s in soll if s.trip_id in zu_frueh]
 
+    # Stufe 4: Zu früh an einem Zwischenhalt. Die Zuordnung misst an der
+    # Abfahrt am Anfangshalt; legt das Schiff an einem späteren Halt (nicht
+    # dem Endhalt) mehr als frueh, höchstens zu_frueh_max Minuten vor dem
+    # Fahrplan ab, ist die Fahrt ebenfalls „zu früh abgelegt“ — für die
+    # Fahrgäste dort fährt sie zu früh (Entscheidung GQ 12/2026). Gemessen
+    # wird die letzte langsame Meldung am Anleger; bei dünnen Daten liegt
+    # sie eher zu spät, die Markierung greift dann seltener, nie zu Unrecht.
+    frueh_unterwegs: dict[str, tuple[str, float]] = {}
+    if HALTE_DICHT and args.zu_frueh_max > frueh and not args.toleranz_fest:
+        for s_, i_ in treffer:
+            if i_ is None:
+                continue
+            for h in list(s_.zeiten)[:-1]:
+                if h not in i_.zeiten:
+                    continue
+                d_ = (i_.zeiten[h] - s_.zeiten[h]).total_seconds() / 60
+                if -args.zu_frueh_max <= d_ < -frueh and \
+                        (s_.trip_id not in frueh_unterwegs or d_ < frueh_unterwegs[s_.trip_id][1]):
+                    frueh_unterwegs[s_.trip_id] = (h, d_)
+
     ausfall_rows = []
     for s in ausfaelle:
         n = empfangsdichte(alle_zeiten, s.ab - timedelta(minutes=15),
@@ -1735,6 +1755,9 @@ def main() -> None:
           f"unklar: {len(ausfall_rows) - len(belastbar)})")
     print(f"Soll-Fahrten zu früh abgelegt       : {len(zu_frueh)}"
           f"  (mehr als {frueh:g}, höchstens {args.zu_frueh_max:g} min vor Soll)")
+    if HALTE_DICHT:
+        print(f"  davon gefahren, an einem Halt zu früh: {len(frueh_unterwegs)}"
+              f"  (nicht in der Zeile oben, gezählt unter „mit AIS-Entsprechung“)")
     print(f"AIS-Fahrten ohne Soll-Entsprechung  : {len(ist_ohne_soll) - len(zu_frueh)}")
     if kein_68_betrieb:
         print("Hinweis: keine einzige 68-Fahrt beobachtet — vermutlich "
@@ -1774,12 +1797,15 @@ def main() -> None:
     bew_je_trip = {r["trip_id"]: r["bewertung"] for r in ausfall_rows}
     abgl_rows = []
     for s_, i_ in treffer:
+        fu = frueh_unterwegs.get(s_.trip_id)
         abgl_rows.append({"linie": s_.linie, "trip_id": s_.trip_id,
                           "soll_ab": s_.ab.isoformat(timespec="seconds"),
                           "von": s_.von, "nach": s_.nach, "fahrtziel": s_.richtung,
-                          "status": "gefahren",
+                          "status": "zu_frueh" if fu else "gefahren",
                           "ist_ab": i_.ab.isoformat(timespec="seconds") if i_ else "",
-                          "schiff": i_.ship if i_ else "", "bewertung": "gefahren"})
+                          "schiff": i_.ship if i_ else "",
+                          "bewertung": (f"zu früh abgelegt in {fu[0]} ({fu[1]:+.1f} min)"
+                                        if fu else "gefahren")})
     for s_ in zu_frueh_soll:
         i_, d_ = zu_frueh[s_.trip_id]
         abgl_rows.append({"linie": s_.linie, "trip_id": s_.trip_id,
