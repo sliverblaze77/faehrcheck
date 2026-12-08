@@ -56,7 +56,8 @@ DICHT_S <- 45
 #' Meldung die erste/letzte Meldung. Ohne langsame Meldung und lückenlos
 #' beobachtet (alle Abstände von der Meldung davor bis zur Meldung danach
 #' <= 45 s) ist es eine Durchfahrt und kein Halt. stufe4 = FALSE: wie bis
-#' Stufe 3 (python ... --halte-alt).
+#' Stufe 3 (python ... --halte-alt); referenz/anleger.csv enthält aber schon
+#' die Stufe-4-Koordinate von Neumühlen/Övelgönne.
 halte_bilden <- function(pos_z, stufe4 = TRUE) {
   halte <- pos_z |>
     group_by(ship_name) |>

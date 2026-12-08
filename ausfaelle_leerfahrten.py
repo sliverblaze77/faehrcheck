@@ -90,7 +90,10 @@ abschalten:
      beobachtete Durchfahrt ohne langsame Meldung ist kein Halt, sondern
      belegt einen ausgelassenen Halt. An Zwischenhalten wird die Abfahrt
      mit dem Fahrplan verglichen (vorher die Ankunft). Bei dünnen Daten
-     ändert sich wenig. Abschalten: --halte-alt
+     ändert sich wenig. Dazu die Koordinate Neumühlen/Övelgönne wie in
+     web/faehrinfo.py, und eine Fahrt, deren zugeordnetes Schiff einen Halt
+     auslässt, wird einem anderen Schiff im Fenster zugeordnet, wenn eines
+     sie erbracht hat. Abschalten: --halte-alt
 """
 
 from __future__ import annotations
@@ -212,6 +215,23 @@ HALT_UNMOEGLICH_S = -60.0   # bis hier gilt er als nachweislich ausgelassen
 LANGSAM_KN = 3.0
 DICHT_S = 45.0
 HALTE_DICHT = True          # --halte-alt schaltet ab
+
+# Stufe 4 — Koordinate Neumühlen/Övelgönne wie in web/faehrinfo.py (dort
+# schon korrigiert, hier bisher nicht). Die Schiffe liegen 131 m neben dem
+# alten Wert (Median der Stillstand-Meldungen < 0,5 kn des lokalen
+# Empfängers 28.10.–07.12.2026, n = 40 477; zum neuen Wert 45 m). Mit der
+# alten Koordinate lag eine Anfahrt zum Nachsehen über 150 m (Altenwerder
+# 22.11.: 64 m am Liegeplatz, 175 m am alten Wert) und galt als
+# ausgelassener Halt. Teufelsbrück, Neuhof und Bubendey-Ufer sind in
+# faehrinfo.py ebenfalls korrigiert, hier aber noch nicht übernommen: Die
+# neue Teufelsbrück-Koordinate liegt näher am Fahrweg der 65 und erzeugt
+# bei dünnen Daten Schein-Halte (Test 01.11.2026). --halte-alt stellt den
+# alten Wert her.
+ANLEGER_STUFE4: dict[str, tuple[float, float]] = {
+    "Neumühlen/Övelgönne": (53.543468, 9.914235),
+}
+ANLEGER_ALT: dict[str, tuple[float, float]] = {k: STOPS[k] for k in ANLEGER_STUFE4}
+STOPS.update(ANLEGER_STUFE4)
 
 # Rückfall, falls fahrplan_68.csv nicht übergeben wird: dann ist die 68
 # wenigstens als Fahrgastverbindung bekannt (keine Schein-Leerfahrten),
@@ -1284,6 +1304,7 @@ def main() -> None:
         AUSLASSBAR = {"Bubendey-Ufer"}
     if args.halte_alt:
         HALTE_DICHT = False
+        STOPS.update(ANLEGER_ALT)
 
     tag = date.fromisoformat(args.datum)
     linien = {x.strip() for x in args.linien.split(",") if x.strip()}
@@ -1437,6 +1458,27 @@ def main() -> None:
         else:
             behalten.append((s, i))
     treffer = behalten
+    if HALTE_DICHT:
+        # Stufe 4: Fällt die zugeordnete Ist-Fahrt wegen eines ausgelassenen
+        # Halts heraus, kann ein anderes Schiff die Fahrt erbracht haben.
+        # Beispiel 20.11.2026, 62 ab Finkenwerder 11:45: Elbmeile legte
+        # 11:44:42 ab und fuhr an Neumühlen vorbei (Überführung), Oortkaten
+        # 11:46:17 fuhr die Linienfahrt mit Halt. Zugeordnet war zuerst die
+        # zeitlich nähere Elbmeile. Gesucht wird unter den freien
+        # Ist-Fahrten im selben Fenster, kleinste Abweichung zuerst.
+        for s in [x for x in ausfaelle if x.trip_id in halt_fehlt]:
+            beste = None
+            for i in ist_ohne_soll:
+                d = abweichung(s, i)
+                if d is None or not -frueh <= d <= spaet or ausgelassener_halt(s, i.ship):
+                    continue
+                if beste is None or abs(d) < beste[0]:
+                    beste = (abs(d), i)
+            if beste:
+                treffer.append((s, beste[1]))
+                ist_ohne_soll.remove(beste[1])
+                ausfaelle.remove(s)
+                del halt_fehlt[s.trip_id]
     for s in ausfaelle:
         if s.trip_id not in halt_fehlt:
             z = ausgelassener_halt(s, None)

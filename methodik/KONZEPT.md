@@ -228,7 +228,12 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
    Verglichen wird der **Median der Zeitabweichung an allen gemeinsamen
    Halten** (positiv = verspätet). Der Fahrplan nennt je Halt eine Zeit;
    verglichen wird am Anfangs- und an Zwischenhalten die Abfahrt, am
-   Endhalt die Ankunft (bis Stufe 3: an Zwischenhalten die Ankunft). Zugeordnet wird nur im Fenster
+   Endhalt die Ankunft (bis Stufe 3: an Zwischenhalten die Ankunft).
+   Lässt die zugeordnete Ist-Fahrt einen Halt nachweislich aus, wird die
+   Soll-Fahrt einer anderen freien Ist-Fahrt im Fenster zugeordnet, wenn
+   ein anderes Schiff sie ohne ausgelassenen Halt erbracht hat (Stufe 4;
+   zwei Schiffe legen gelegentlich kurz nacheinander ab, eines davon zur
+   Überführung). Zugeordnet wird nur im Fenster
    **höchstens 2 min zu früh, höchstens 10 min zu spät**. Fremde Halte
    schließen eine Zuordnung aus (61/62-Verwechslung).
 7. **Zu früh abgelegt:** Unter den danach noch nicht zugeordneten
