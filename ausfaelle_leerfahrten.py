@@ -214,6 +214,14 @@ HALT_UNMOEGLICH_S = -60.0   # bis hier gilt er als nachweislich ausgelassen
 # keine davon langsam, hätte ein Halt nicht unbemerkt bleiben können.
 LANGSAM_KN = 3.0
 DICHT_S = 45.0
+# Zügige Durchfahrt: Sind alle Meldungen im Umkreis und die Strecken zur
+# Meldung davor und danach mindestens ZUEGIG_KN schnell, blieb auch über
+# eine Meldungslücke keine Zeit für einen Halt — und das Schiff ist nicht
+# zum Nachsehen herangefahren. Fahrwasser-Vorbeifahrten an Neumühlen kommen
+# mit 8–13 kn bis auf 70–150 m heran; Anfahrten zum Nachsehen liegen bei
+# 5–7 kn (Rüschpark spät abends 5 kn, Altenwerder 22.11. 6,9 kn in 73 m).
+# Beispiel Reeperbahn 04.12. 19:29: 150 m, 12,2 kn, danach 161 s Lücke.
+ZUEGIG_KN = 8.0
 HALTE_DICHT = True          # --halte-alt schaltet ab
 
 # Stufe 4 — Koordinate Neumühlen/Övelgönne wie in web/faehrinfo.py (dort
@@ -772,7 +780,7 @@ def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
             langsam = langsame_zeiten(pings, i0, i1)
             if langsam:
                 enter, exit_ = langsam[0], langsam[-1]
-            elif luecken_klein(pings, i0, i1):
+            elif luecken_klein(pings, i0, i1) or zuegig(pings, i0, i1):
                 continue                        # Durchfahrt, kein Halt
         calls.append(Call(ship, stop, depot, enter, exit_))
     return calls
@@ -804,23 +812,53 @@ def luecken_klein(pings, i0: int, i1: int) -> bool:
     return True
 
 
+def zuegig(pings, i0: int, i1: int) -> bool:
+    """Ist das Schiff durch pings[i0..i1] zügig hindurchgefahren — jede
+    Meldung und jede Strecke von der Meldung davor bis zur ersten danach
+    mindestens ZUEGIG_KN? Dann reichte auch eine Meldungslücke nicht für
+    einen Halt. Ohne Meldung davor oder danach: nein."""
+    if i0 == 0 or i1 >= len(pings) - 1:
+        return False
+    if any(p[3] is None or p[3] < ZUEGIG_KN for p in pings[i0:i1 + 1]):
+        return False
+    for a, b in zip(pings[i0 - 1:i1 + 1], pings[i0:i1 + 2]):
+        dt = (b[0] - a[0]).total_seconds()
+        if dt <= 0 or hav(a[1], a[2], b[1], b[2]) / dt < ZUEGIG_KN * 0.514444:
+            return False
+    return True
+
+
+def umkreis(punkte, stop: str, weit_m: float) -> list[int]:
+    sla, slo = STOPS[stop]
+    return [k for k, p in enumerate(punkte) if hav(p[1], p[2], sla, slo) <= weit_m]
+
+
+def zuegig_vorbei(punkte, stop: str, weit_m: float = 250.0) -> bool:
+    """Stufe 4: Ist das Schiff zügig am Anleger vorbei (zuegig) — ohne
+    Anfahrt zum Nachsehen, auch wenn es dabei auf 150 m herankam?"""
+    if not HALTE_DICHT or stop not in STOPS or not punkte:
+        return False
+    nah = umkreis(punkte, stop, weit_m)
+    return bool(nah) and zuegig(punkte, nah[0], nah[-1])
+
+
 def durchfahrt_belegt(punkte, stop: str, weit_m: float = 250.0) -> bool:
     """Stufe 4: Ist das Schiff nachweislich ohne Halt am Anleger vorbei?
 
     punkte: (Zeit, lat, lon, sog) zwischen zwei Halten. Ja, wenn es
     Meldungen im weiten Umkreis gibt, keine davon langsam ist und die
-    Durchfahrt lückenlos beobachtet wurde (luecken_klein). Bei dünnen
-    Daten nie — dann entscheidet wie bisher die Zeitbilanz.
+    Durchfahrt lückenlos beobachtet wurde (luecken_klein) oder zügig war
+    (zuegig). Bei dünnen Daten sonst nie — dann entscheidet wie bisher die
+    Zeitbilanz.
     """
     if not HALTE_DICHT or stop not in STOPS or not punkte:
         return False
-    sla, slo = STOPS[stop]
-    nah = [k for k, p in enumerate(punkte) if hav(p[1], p[2], sla, slo) <= weit_m]
+    nah = umkreis(punkte, stop, weit_m)
     if not nah:
         return False
     if langsame_zeiten(punkte, nah[0], nah[-1]):
         return False
-    return luecken_klein(punkte, nah[0], nah[-1])
+    return luecken_klein(punkte, nah[0], nah[-1]) or zuegig(punkte, nah[0], nah[-1])
 
 
 def merge_doppelhalte(calls: list[Call], max_luecke_min: float = 12.0) -> list[Call]:
@@ -953,6 +991,9 @@ def hat_angelegt(track, stop: str, nah_m: float, weit_m: float = 250.0,
     werden, wenn niemand wartet; die Schiffsführer fahren dann an den
     Anleger heran, um nachzusehen, und legen nicht an (Auskunft GQ;
     Rüschpark spät abends mit 5 kn bis auf 16–45 m). Das gilt als bedient.
+    Eine Anfahrt braucht aber Abbremsen: Wer zügig vorbeifährt
+    (zuegig_vorbei, alles ≥ ZUEGIG_KN), hat nicht nachgesehen, auch wenn
+    das Fahrwasser auf 150 m an den Anleger heranführt.
 
     None, wenn der Track zu dünn für eine Aussage ist.
     """
@@ -960,6 +1001,8 @@ def hat_angelegt(track, stop: str, nah_m: float, weit_m: float = 250.0,
         return None
     sla, slo = STOPS[stop]
     dists = [(hav(lat, lon, sla, slo), sog) for lat, lon, sog in track]
+    if punkte is not None and zuegig_vorbei(punkte, stop, weit_m):
+        return False
     if min(d for d, _ in dists) <= nah_m:
         return True
     if punkte is not None and durchfahrt_belegt(punkte, stop, weit_m):
@@ -1065,7 +1108,8 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
                     lage = f"in {ma:.0f} m passiert" if ma is not None else "ohne Spur"
                     r = reserve.get(z)
                     zeit = f", Zeitreserve {r:+.0f} s" if r is not None else ""
-                    dfa = ", lückenlos ohne Halt durchfahren" if z in durch else ""
+                    dfa = (", zügig ohne Halt durchfahren" if zuegig_vorbei(punkte, z)
+                           else ", lückenlos ohne Halt durchfahren") if z in durch else ""
                     teile.append(f"{z} {lage}{zeit}{dfa}")
                 belege = "; ".join(teile)
                 if any(direkt.values()) or moeglich:

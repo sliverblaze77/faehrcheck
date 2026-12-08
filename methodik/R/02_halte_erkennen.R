@@ -44,9 +44,10 @@ anleger_zuordnen <- function(pos, radius_m = 200) {
   pos
 }
 
-# Stufe 4 (wie LANGSAM_KN, DICHT_S in Python)
+# Stufe 4 (wie LANGSAM_KN, DICHT_S, ZUEGIG_KN in Python)
 LANGSAM_KN <- 3
 DICHT_S <- 45
+ZUEGIG_KN <- 8
 
 #' Aufeinanderfolgende Meldungen eines Schiffs am selben Ort zu einem Halt
 #' zusammenfassen. Eine Meldung auf freier Strecke trennt zwei Halte.
@@ -55,7 +56,9 @@ DICHT_S <- 45
 #' (< 3 kn, auch gemittelt zur Nachbarmeldung im selben Halt); ohne langsame
 #' Meldung die erste/letzte Meldung. Ohne langsame Meldung und lückenlos
 #' beobachtet (alle Abstände von der Meldung davor bis zur Meldung danach
-#' <= 45 s) ist es eine Durchfahrt und kein Halt. stufe4 = FALSE: wie bis
+#' <= 45 s) ist es eine Durchfahrt und kein Halt; ebenso, wenn jede Meldung
+#' und jede Strecke von der Meldung davor bis zur Meldung danach mindestens
+#' 8 kn schnell war (zügig, auch über eine Meldungslücke). stufe4 = FALSE: wie bis
 #' Stufe 3 (python ... --halte-alt); referenz/anleger.csv enthält aber schon
 #' die Stufe-4-Koordinate von Neumühlen/Övelgönne.
 halte_bilden <- function(pos_z, stufe4 = TRUE) {
@@ -66,7 +69,9 @@ halte_bilden <- function(pos_z, stufe4 = TRUE) {
            lauf = cumsum(schluessel != lag(schluessel, default = "\u0001")),
            dt_vor = as.numeric(difftime(ts_lokal, lag(ts_lokal), units = "secs")),
            dt_nach = as.numeric(difftime(lead(ts_lokal), ts_lokal, units = "secs")),
-           v_paar_kn = haversine_m(lat, lon, lead(lat), lead(lon)) / dt_nach / 0.514444,
+           v_paar_kn = if_else(dt_nach > 0, haversine_m(lat, lon, lead(lat), lead(lon)) /
+                                 dt_nach / 0.514444, NA_real_),
+           v_vor_kn = lag(v_paar_kn),
            paar_langsam = coalesce(lead(lauf) == lauf & dt_nach > 0 &
                                      v_paar_kn < LANGSAM_KN, FALSE),
            langsam = coalesce(sog, 0) < LANGSAM_KN | paar_langsam |
@@ -79,6 +84,9 @@ halte_bilden <- function(pos_z, stufe4 = TRUE) {
               abfahrt_langsam = rev(ts_lokal[langsam])[1],
               dicht = all(coalesce(dt_vor <= DICHT_S, FALSE)) &
                 coalesce(last(dt_nach) <= DICHT_S, FALSE),
+              zuegig = all(coalesce(sog >= ZUEGIG_KN, FALSE)) &
+                all(coalesce(v_vor_kn >= ZUEGIG_KN, FALSE)) &
+                coalesce(last(v_paar_kn) >= ZUEGIG_KN, FALSE),
               meldungen = n(), min_sog = min(sog), .groups = "drop") |>
     select(-lauf)
   if (!stufe4) {
@@ -86,7 +94,7 @@ halte_bilden <- function(pos_z, stufe4 = TRUE) {
              select(ship_name, ort, ist_liegeplatz, ankunft, abfahrt, meldungen, min_sog))
   }
   halte |>
-    filter(!(is.na(ankunft_langsam) & dicht)) |>           # Durchfahrt
+    filter(!(is.na(ankunft_langsam) & (dicht | zuegig))) |>  # Durchfahrt
     mutate(ankunft = coalesce(ankunft_langsam, ankunft_kreis),
            abfahrt = coalesce(abfahrt_langsam, abfahrt_kreis)) |>
     select(ship_name, ort, ist_liegeplatz, ankunft, abfahrt, meldungen, min_sog)

@@ -191,7 +191,10 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
    folgenden Meldungen); gibt es keine, die erste und letzte Meldung
    überhaupt. Ohne langsame Meldung und bei lückenloser Beobachtung (von
    der Meldung davor bis zur Meldung danach höchstens **45 s** zwischen
-   zwei Meldungen) ist es **kein Halt, sondern eine Durchfahrt**. Gleicher
+   zwei Meldungen) ist es **kein Halt, sondern eine Durchfahrt**; ebenso,
+   wenn jede Meldung im Kreis und jede Strecke von der Meldung davor bis
+   zur Meldung danach mindestens **8 kn** schnell war (**zügig**: dann
+   reicht auch eine Meldungslücke nicht für einen Halt). Gleicher
    Ort mit Lücke ≤ 12 min wird zusammengefasst (Finkenwerder-Pendeln).
    Begründung (Stufe 4, `docs/STUFE4_METHODIK.md`): Bei dichten Daten fällt
    fast jede Vorbeifahrt mit einer Meldung in einen 200-m-Kreis, und die
@@ -215,7 +218,8 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
    - Ist die Vorbeifahrt im 250-m-Umkreis lückenlos beobachtet (≤ 45 s
      zwischen zwei Meldungen) und nirgends langsam, und kam das Schiff dem
      Anleger nicht näher als 150 m, ist der Halt **nachweislich
-     ausgelassen**, auch ohne Zeitbilanz.
+     ausgelassen**, auch ohne Zeitbilanz. Ebenso bei einer **zügigen**
+     Vorbeifahrt (Schritt 2: alles ≥ 8 kn), auch näher als 150 m.
    - Halte dürfen grundsätzlich ausgelassen werden, wenn niemand wartet.
      Die Schiffsführer fahren dann an den Anleger heran, um zu sehen, ob
      jemand dort steht, und legen nicht an (Auskunft GQ, 12/2026; in den
@@ -224,6 +228,11 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
      Anlegen. Fährt das Schiff dagegen nicht heran (weiter als 150 m, ohne
      abzubremsen), hätte niemand zusteigen können: Der Halt ist ausgelassen,
      die Soll-Fahrt zählt als Ausfall (Entscheidung GQ, 12/2026).
+   - Eine Anfahrt braucht Abbremsen unter 8 kn. Das Fahrwasser führt an
+     Neumühlen auf 70–150 m am Anleger vorbei; Vorbeifahrten liegen dort
+     bei 8–13 kn, Anfahrten zum Nachsehen bei 5–7 kn (Altenwerder 22.11.:
+     6,9 kn in 73 m). Wer zügig vorbeifährt, hat nicht nachgesehen (Prüffall
+     14: Reeperbahn 04.12. 19:29, 150 m mit 12,2 kn).
 6. **Soll/Ist-Abgleich:** Jede Soll-Fahrt bekommt höchstens eine Ist-Fahrt.
    Verglichen wird der **Median der Zeitabweichung an allen gemeinsamen
    Halten** (positiv = verspätet). Der Fahrplan nennt je Halt eine Zeit;
@@ -317,7 +326,7 @@ und zeigt auch Schiffe ohne Einsatz im Zeitraum.
 - Die Halteerkennung hängt von der Meldedichte ab. Stufe 4 macht sie für
   dichte und dünne Daten vergleichbar: Auf Testdaten des lokalen Empfängers
   (29.10., 01.11., 04.11., 10.11.2026) weichen dichte und auf eine Meldung
-  je Minute ausgedünnte Daten in 29 statt 91 von 2 086 Bewertungen
+  je Minute ausgedünnte Daten in 25 statt 91 von 2 086 Bewertungen
   voneinander ab.
 - Die Quoten sind **Untergrenzen** im Sinne der Methode: Unklare Fahrten
   zählen nicht als Ausfall.

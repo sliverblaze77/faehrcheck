@@ -45,6 +45,7 @@ eine Meldung bei 551 m.
 | 4 | Abgleich: Am Anfangs- und an Zwischenhalten wird die **Abfahrt** mit dem Fahrplan verglichen, am Endhalt die Ankunft (vorher an Zwischenhalten die Ankunft). |
 | 5 | Koordinate **Neumühlen/Övelgönne** wie in `web/faehrinfo.py` (53.543468, 9.914235; vorher 53.54430, 9.91496). Die Schiffe liegen 131 m neben dem alten Wert (Median von 40 477 Stillstand-Meldungen des lokalen Empfängers). Mit dem alten Wert lag eine Anfahrt zum Nachsehen über 150 m (Altenwerder 22.11.: 64 m am Liegeplatz, 175 m am alten Wert) und galt als ausgelassener Halt. Teufelsbrück, Neuhof und Bubendey-Ufer sind in `faehrinfo.py` ebenfalls korrigiert, hier aber nicht übernommen: Die neue Teufelsbrück-Koordinate liegt näher am Fahrweg der 65 und erzeugte bei dünnen Daten Schein-Halte. |
 | 6 | Fällt die zugeordnete Ist-Fahrt wegen eines ausgelassenen Halts heraus, wird die Soll-Fahrt einer anderen freien Ist-Fahrt im Fenster −2/+10 min zugeordnet, wenn ein anderes Schiff sie ohne ausgelassenen Halt erbracht hat. Beispiel 62 ab Finkenwerder 11:45 am 20.11.: Elbmeile legte 11:44:42 ab und fuhr an Neumühlen vorbei (Überführung), Oortkaten fuhr 11:46:17 die Linienfahrt mit Halt; zugeordnet war zuerst die zeitlich nähere Elbmeile. |
+| 7 | **Zügige Durchfahrt:** Sind alle Meldungen im Umkreis und die Strecken von der Meldung davor bis zur Meldung danach mindestens 8 kn schnell, ist es eine Durchfahrt, auch über eine Meldungslücke (für einen Halt bliebe keine Zeit), und auch näher als 150 m: Eine Anfahrt zum Nachsehen braucht Abbremsen. An Neumühlen führt das Fahrwasser auf 70–150 m am Anleger vorbei; dort liegen Vorbeifahrten bei 8–13 kn, Anfahrten zum Nachsehen bei 5–7 kn (Altenwerder 22.11.: 6,9 kn in 73 m; Rüschpark spät abends 5 kn). Anlass Prüffall 14: Reeperbahn 04.12. um 19:29 in 150 m mit 12,2 kn an Neumühlen vorbei, danach 161 s ohne Meldung, um 19:32 918 m weiter mit 12,1 kn. Die einzelne Meldung im Kreis galt als Halt, die 62 ab Landungsbrücken 19:15 als gefahren. |
 
 Abschalten für Vergleiche: `--halte-alt`. Die Kopfzeile der Tagesausgabe
 zeigt „Halte Stufe 4: an/aus“. Der R-Nachbau (`methodik/R/02_halte_erkennen.R`,
@@ -63,18 +64,29 @@ Entscheidend ist die Übereinstimmung von dicht und dünn.
 | | Bewertungen dicht ≠ dünn |
 | --- | ---: |
 | bis Stufe 3 | 91 |
-| **Stufe 4** | **29** |
+| Stufe 4 bis Punkt 6 | 28 |
+| **Stufe 4** | **25** |
 
 | Linie 62 | Ausfall | zu früh |
 | --- | ---: | ---: |
 | bis Stufe 3, dünn | 8,9 % | 3,0 % |
 | bis Stufe 3, dicht | 8,9 % | 10,4 % |
-| Stufe 4, dünn | 8,7 % | 0,8 % |
-| Stufe 4, dicht | 8,5 % | 0,8 % |
+| Stufe 4, dünn | 8,5 % | 0,8 % |
+| Stufe 4, dicht | 8,3 % | 0,9 % |
 
-Bei dünnen Daten ändert Stufe 4 wenig (24 von 2 086 Bewertungen, vor allem
+Bei dünnen Daten ändert Stufe 4 wenig (46 von 2 086 Bewertungen, vor allem
 „zu früh“ → „gefahren“ durch Punkt 4). Bei dichten Daten verschwindet der
 Scheinbefund „zu früh abgelegt“.
+
+## Prüffälle 11–20 (03./04.12.2026)
+
+Gerechnet mit den Daten des lokalen Empfängers allein: Mit Punkt 7 stimmen
+alle zehn, vorher neun (Fall 14 „gefahren“, siehe Punkt 7); bis Stufe 3
+acht (Fall 11 „zu früh“). Punkt 7 ändert an den Testtagen sonst vor allem
+Zuordnungen zwischen 72 und 73 (dasselbe Schiff) und einzelne Fahrten der
+65; auf der 62 wird z. B. 04.12. ab Landungsbrücken 21:15 zum Ausfall
+(Altenwerder fuhr 21:16–21:25 mit 9–11 kn ohne Halt an Altona, Dockland
+und Neumühlen vorbei; vorher „zu früh“).
 
 ## Website
 
