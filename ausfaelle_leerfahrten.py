@@ -226,6 +226,13 @@ ZUEGIG_KN = 8.0
 # mindestens ANFAHRT_BREMS_KN langsamer geworden (Entscheidung GQ 12/2026;
 # Altona 01.11. 21:37 an Dockland: von 12,3 auf 8,3 kn, bis 11 m).
 ANFAHRT_M = 50.0
+# Stufe 4: Halte, an denen eine zu frühe Abfahrt auch als Zwischenhalt
+# zählt (Entscheidung GQ 12/2026). None = alle Halte der Linie. Linien
+# ohne Eintrag: nur der Anfangshalt (über die Zuordnung).
+ZU_FRUEH_HALTE: dict[str, Optional[set[str]]] = {
+    "62": {"Neumühlen/Övelgönne", "Finkenwerder", "Landungsbrücken"},
+    "64": None,
+}
 ANFAHRT_BREMS_KN = 3.0
 HALTE_DICHT = True          # --halte-alt schaltet ab
 
@@ -1690,16 +1697,19 @@ def main() -> None:
     # Abfahrt am Anfangshalt; legt das Schiff an einem späteren Halt (nicht
     # dem Endhalt) mehr als frueh, höchstens zu_frueh_max Minuten vor dem
     # Fahrplan ab, ist die Fahrt ebenfalls „zu früh abgelegt“ — für die
-    # Fahrgäste dort fährt sie zu früh (Entscheidung GQ 12/2026). Gemessen
+    # Fahrgäste dort fährt sie zu früh (Entscheidung GQ 12/2026). Nur an
+    # den Halten in ZU_FRUEH_HALTE (62: Neumühlen, Finkenwerder,
+    # Landungsbrücken; 64: alle), nicht an Bedarfshalten der 62. Gemessen
     # wird die letzte langsame Meldung am Anleger; bei dünnen Daten liegt
     # sie eher zu spät, die Markierung greift dann seltener, nie zu Unrecht.
     frueh_unterwegs: dict[str, tuple[str, float]] = {}
     if HALTE_DICHT and args.zu_frueh_max > frueh and not args.toleranz_fest:
         for s_, i_ in treffer:
-            if i_ is None:
+            if i_ is None or s_.linie not in ZU_FRUEH_HALTE:
                 continue
+            erlaubt = ZU_FRUEH_HALTE[s_.linie]
             for h in list(s_.zeiten)[:-1]:
-                if h not in i_.zeiten:
+                if h not in i_.zeiten or (erlaubt is not None and h not in erlaubt):
                     continue
                 d_ = (i_.zeiten[h] - s_.zeiten[h]).total_seconds() / 60
                 if -args.zu_frueh_max <= d_ < -frueh and \

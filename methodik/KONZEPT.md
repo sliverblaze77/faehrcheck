@@ -270,12 +270,15 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
    langsame Meldung am Anleger (ohne langsame Meldung das Verlassen des
    200-m-Kreises); beides liegt nach dem Ablegen — eine frühe Abfahrt ist
    also eher noch früher gewesen.
-   Ab Stufe 4 gilt das an **jedem Halt außer dem Endhalt**: Legt ein
-   zugeordnetes Schiff an einem Zwischenhalt mehr als 2, höchstens 10 min
-   zu früh ab, ist die Fahrt ebenfalls `zu_frueh` („zu früh abgelegt in
-   Neumühlen/Övelgönne (−3,1 min)“; Entscheidung GQ 12/2026). Mit dünnen
-   Daten greift das seltener (Abfahrt an Zwischenhalten ungenau, eher zu
-   spät gemessen).
+   Ab Stufe 4 gilt das auch an **Zwischenhalten**, auf der **62** in
+   Neumühlen/Övelgönne, Finkenwerder und Landungsbrücken, auf der **64**
+   an allen Halten (nicht am Endhalt; Entscheidung GQ 12/2026): Legt ein
+   zugeordnetes Schiff dort mehr als 2, höchstens 10 min zu früh ab, ist
+   die Fahrt ebenfalls `zu_frueh` („zu früh abgelegt in
+   Neumühlen/Övelgönne (−3,0 min)“). Die Bedarfshalte der 62 zählen
+   nicht: Dort sind die Schiffe oft 2–3 min vor dem Fahrplan. Mit dünnen
+   Daten greift die Regel seltener (Abfahrt an Zwischenhalten ungenau,
+   eher zu spät gemessen).
 8. **Bewertung nicht gefundener Fahrten** (`status` `ausgefallen` oder
    `unbekannt`):
    - **Ausfall (belastbar):** mindestens **5 Flottenmeldungen** im Fenster
@@ -350,9 +353,8 @@ und zeigt auch Schiffe ohne Einsatz im Zeitraum.
 - Die Halteerkennung hängt von der Meldedichte ab. Stufe 4 macht sie für
   dichte und dünne Daten vergleichbar: Auf Testdaten des lokalen Empfängers
   (29.10., 01.11., 04.11., 10.11.2026) weichen dichte und auf eine Meldung
-  je Minute ausgedünnte Daten in 44 statt 91 von 2 086 Bewertungen
-  voneinander ab, ohne „zu früh“ an Zwischenhalten (Schritt 7) in 27; die
-  Abfahrt an Zwischenhalten ist nur mit dichten Daten genau messbar.
+  je Minute ausgedünnte Daten in 28 statt 91 von 2 086 Bewertungen
+  voneinander ab.
 - Die Quoten sind **Untergrenzen** im Sinne der Methode: Unklare Fahrten
   zählen nicht als Ausfall.
 - Ausfälle hängen innerhalb eines Tages zusammen; deshalb das Intervall über

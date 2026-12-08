@@ -48,7 +48,7 @@ eine Meldung bei 551 m.
 | 7 | **Zügige Durchfahrt:** Sind alle Meldungen im Umkreis und die Strecken von der Meldung davor bis zur Meldung danach mindestens 8 kn schnell, ist es eine Durchfahrt, auch über eine Meldungslücke (für einen Halt bliebe keine Zeit), und auch näher als 150 m: Eine Anfahrt zum Nachsehen braucht Abbremsen. An Neumühlen führt das Fahrwasser auf 70–150 m am Anleger vorbei; dort liegen Vorbeifahrten bei 8–13 kn, Anfahrten zum Nachsehen bei 5–7 kn (Altenwerder 22.11.: 6,9 kn in 73 m; Rüschpark spät abends 5 kn). Anlass Prüffall 14: Reeperbahn 04.12. um 19:29 in 150 m mit 12,2 kn an Neumühlen vorbei, danach 161 s ohne Meldung, um 19:32 918 m weiter mit 12,1 kn. Die einzelne Meldung im Kreis galt als Halt, die 62 ab Landungsbrücken 19:15 als gefahren. Ausnahme (Entscheidung GQ): Bis 50 m heran und dabei um mindestens 3 kn langsamer geworden gilt als Anfahrt (Altona 01.11. an Dockland: 12,3 → 8,3 kn, bis 11 m). |
 | 8 | **Auslassbare Halte nur nach Anfahrt:** Altona, Dockland und Bubendey-Ufer dürfen ausgelassen werden, wenn das Schiff heranfährt und nachsieht, ob jemand wartet; eine zügige Vorbeifahrt (Punkt 7) lässt den Halt aus, die Fahrt ist ein Ausfall (Auskunft GQ). Nur bei lückenloser Beobachtung (≤ 45 s): Bei einer Meldung je Minute fällt das Abbremsen durch (Test: 40 Schein-Auslassungen an Bubendey-Ufer auf den ausgedünnten Daten). Testtage dicht: 5 Fahrten mehr Ausfall (vier 62 am 01.11. an Bubendey-Ufer, 72–111 m mit 8–13,5 kn; eine 61 am 20.11. an Dockland); bei dünnen Daten keine Änderung. |
 | 9 | **Abweichung an der Abfahrt:** Die Zuordnung Soll/Ist (Fenster −2/+10 min, „zu früh“ bis −10 min) misst die Abweichung am ersten gemeinsamen Halt, in der Regel der Abfahrt am Anfangshalt, statt des Medians über alle Halte (Entscheidung GQ). Anlass: 16 Fahrten der 62, die mit aisstream „gefahren“, mit den kombinierten Daten „Ausfall“ waren; das Schiff fuhr mit allen Halten, sammelte aber unterwegs Verspätung (Reeperbahn 03.11. 13:45: ab Finkenwerder +9,0, Neumühlen +10,9, Landungsbrücken +12,0 min). Nebenwirkung: Wer am Anfangshalt mehr als 2 min zu früh ablegt, ist jetzt „zu früh abgelegt“, auch wenn er später im Plan liegt (62 dicht 0,9 % → 3,0 %, dünn 2,8 %). |
-| 10 | **Zu früh an Zwischenhalten:** Legt das zugeordnete Schiff an einem Halt außer dem Endhalt mehr als 2, höchstens 10 min vor dem Fahrplan ab, ist die Fahrt „zu früh abgelegt in <Halt>“ (Status `zu_frueh`, kein Ausfall; Entscheidung GQ). Testtage: 32 Fahrten dicht, 27 dünn, vor allem 62 in Altona (12) und Bubendey-Ufer (6), 61 in Altona (5), 72 in Arningstraße (6); Neumühlen 2. Linie 62 „zu früh“ dicht 3,0 % → 7,0 %, dünn 2,8 % → 5,9 %. Die Abfahrt an Zwischenhalten ist bei dünnen Daten ungenau (eher zu spät gemessen); dichte und dünne Daten weichen dadurch häufiger voneinander ab (44 statt 27 Bewertungen). |
+| 10 | **Zu früh an Zwischenhalten:** Legt das zugeordnete Schiff an einem Zwischenhalt mehr als 2, höchstens 10 min vor dem Fahrplan ab, ist die Fahrt „zu früh abgelegt in <Halt>“ (Status `zu_frueh`, kein Ausfall). Nur auf der 62 in Neumühlen/Övelgönne, Finkenwerder und Landungsbrücken und auf der 64 an allen Halten (`ZU_FRUEH_HALTE`; Entscheidung GQ). An allen Halten aller Linien wären es auf den Testtagen 32 Fahrten gewesen, vor allem an den Bedarfshalten Altona und Bubendey-Ufer (2–3,5 min vor dem Fahrplan). So: 3 Fahrten dicht, 4 dünn, alle 62 in Neumühlen (−2,3 bis −4,0 min); 64 keine. |
 
 Abschalten für Vergleiche: `--halte-alt`. Die Kopfzeile der Tagesausgabe
 zeigt „Halte Stufe 4: an/aus“. Der R-Nachbau (`methodik/R/02_halte_erkennen.R`,
@@ -71,14 +71,14 @@ Entscheidend ist die Übereinstimmung von dicht und dünn.
 | Stufe 4 bis Punkt 7 | 25 |
 | Stufe 4 bis Punkt 8 | 29 |
 | Stufe 4 bis Punkt 9 | 27 |
-| **Stufe 4** | **44** |
+| **Stufe 4** | **28** |
 
 | Linie 62 | Ausfall | zu früh |
 | --- | ---: | ---: |
 | bis Stufe 3, dünn | 8,9 % | 3,0 % |
 | bis Stufe 3, dicht | 8,9 % | 10,4 % |
-| Stufe 4, dünn | 9,3 % | 5,9 % |
-| Stufe 4, dicht | 9,7 % | 7,0 % |
+| Stufe 4, dünn | 9,3 % | 3,6 % |
+| Stufe 4, dicht | 9,7 % | 3,6 % |
 
 Bei dünnen Daten ändert Stufe 4 wenig (46 von 2 086 Bewertungen, vor allem
 „zu früh“ → „gefahren“ durch Punkt 4). Bei dichten Daten verschwindet der
