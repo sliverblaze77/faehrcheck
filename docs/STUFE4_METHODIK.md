@@ -74,6 +74,23 @@ Bei dünnen Daten ändert Stufe 4 wenig (24 von 2 086 Bewertungen, vor allem
 „zu früh“ → „gefahren“ durch Punkt 4). Bei dichten Daten verschwindet der
 Scheinbefund „zu früh abgelegt“.
 
+## Website
+
+`web/nacht_auswertung.sh` steht auf `HALTE=alt` (mit `--halte-alt`), die
+Website rechnet also weiter wie bis Stufe 3. Umschalten auf `HALTE=stufe4`
+erst nach Freigabe.
+
+Prüfen auf dem Server:
+
+```bash
+nohup nice ./venv/bin/python vergleich_lokal.py --von 2026-10-29 --bis 2026-12-06 \
+    --ziel auswertung_vergleich_stufe4 > vergleich_stufe4.log 2>&1 &
+```
+
+Verglichen mit `auswertung_vergleich_lokal/` (bis Stufe 3) zeigt das, was
+Stufe 4 auf der Website ändert (`aisstream`) und was danach der lokale
+Empfänger bringt (`kombiniert`).
+
 ## Offen
 
 - Prüffälle und der Vergleich `vergleich_lokal.py` müssen auf dem Server mit

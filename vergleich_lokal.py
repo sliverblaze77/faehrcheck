@@ -18,6 +18,9 @@ hat (sonst alle Tage). Die Ergebnisse landen unter
 auswertung_vergleich_lokal/<variante>/ und ändern weder auswertung/ noch
 die Website.
 
+Mit --halte-alt rechnen beide Varianten mit der Halteerkennung bis
+Stufe 3 (docs/STUFE4_METHODIK.md); --ziel trennt die Ergebnisse.
+
 Aufruf (in /opt/hadag, am besten in tmux oder mit nohup):
     nice ./venv/bin/python vergleich_lokal.py --von 2026-11-02 --bis 2026-11-15
 Nur auswerten, ohne neu zu rechnen:
@@ -49,6 +52,8 @@ def rechne(args, variante, tag, out):
            "--fahrplan", *args.fahrplan, "--gtfs-dir", args.gtfs_dir,
            "--linien", args.linien, "--datum", tag, "--out-dir", out,
            "--tabelle", VARIANTEN[variante]]
+    if args.halte_alt:
+        cmd.append("--halte-alt")
     with open(os.path.join(out, f"ausgabe_{tag}.txt"), "w", encoding="utf-8") as f:
         return subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT).returncode == 0
 
@@ -103,6 +108,8 @@ def main():
     ap.add_argument("--app-db", default="web/faehrinfo.sqlite")
     ap.add_argument("--ziel", default="auswertung_vergleich_lokal")
     ap.add_argument("--nur-auswerten", action="store_true")
+    ap.add_argument("--halte-alt", action="store_true",
+                    help="Halteerkennung bis Stufe 3 (an ausfaelle_leerfahrten.py durchgereicht)")
     args = ap.parse_args()
 
     alle_tage = list(tage(args.von, args.bis))

@@ -32,9 +32,14 @@ APP_DB=/opt/hadag/web/faehrinfo.sqlite
 # Datenquelle: positions (nur aisstream) oder positions_kombiniert
 # (aisstream + lokaler Empfänger). Umschalten nur nach Freigabe.
 TABELLE=positions
+# Halteerkennung: HALTE=stufe4 (docs/STUFE4_METHODIK.md) oder HALTE=alt
+# (bis Stufe 3, --halte-alt). Umschalten nur nach Freigabe.
+HALTE=alt
+HALTE_OPT=()
+[[ "$HALTE" == "alt" ]] && HALTE_OPT=(--halte-alt)
 mkdir -p "$OUT"
 
-echo "=== $(date '+%F %T') Website-Auswertung $VON bis $BIS (Quelle: $TABELLE)"
+echo "=== $(date '+%F %T') Website-Auswertung $VON bis $BIS (Quelle: $TABELLE, Halte: $HALTE)"
 
 TAG="$VON"
 while [[ "$TAG" < "$BIS" || "$TAG" == "$BIS" ]]; do
@@ -43,7 +48,7 @@ while [[ "$TAG" < "$BIS" || "$TAG" == "$BIS" ]]; do
         --gtfs-dir gtfs \
         --linien 61,62,64,65,68,72,73,75 \
         --datum "$TAG" \
-        --tabelle "$TABELLE" \
+        --tabelle "$TABELLE" "${HALTE_OPT[@]}" \
         --out-dir "$OUT" > "$OUT/ausgabe_$TAG.txt" 2>&1 \
       && echo "  $TAG ok" \
       || echo "  $TAG FEHLER, siehe $OUT/ausgabe_$TAG.txt"
