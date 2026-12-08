@@ -101,9 +101,10 @@ und Neumühlen vorbei; vorher „zu früh“).
 
 ## Website
 
-`web/nacht_auswertung.sh` steht auf `HALTE=alt` (mit `--halte-alt`), die
-Website rechnet also weiter wie bis Stufe 3. Umschalten auf `HALTE=stufe4`
-erst nach Freigabe.
+Seit 08.12.2026 rechnet die Website mit Stufe 4 und den kombinierten Daten
+(`web/nacht_auswertung.sh`: `HALTE=stufe4`, `TABELLE=positions_kombiniert`;
+Freigabe GQ nach Vergleichslauf stufe4g, 17 von 20 Prüffällen). Zurück
+zum alten Stand mit `HALTE=alt` bzw. `TABELLE=positions`.
 
 Prüfen auf dem Server:
 

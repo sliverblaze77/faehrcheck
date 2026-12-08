@@ -17,8 +17,9 @@ nachgetragen, damit `positions_kombiniert` den ganzen Zeitraum abdeckt.
 | `lokal_einbinden.py` | hat `--tabelle positions \| positions_kombiniert` in `ausfaelle_leerfahrten.py`, `pendel_68.py` und `web/nacht_auswertung.sh` eingebaut (über das Repository, nicht auf dem Server) |
 
 Ohne `--tabelle` rechnen die Skripte wie bisher. `web/nacht_auswertung.sh`
-steht auf `TABELLE=positions`, die Website ändert sich also nicht. Umschalten
-auf `positions_kombiniert` erst nach Freigabe des Vergleichs.
+steht seit 08.12.2026 auf `TABELLE=positions_kombiniert` (Freigabe GQ nach
+dem Vergleichslauf). Fällt der lokale Empfänger aus, enthält die Tabelle nur
+noch aisstream; die Quote der 68 steigt dann wieder (Airbus ohne Empfang).
 
 ## Was am 08.12.2026 eingespielt wurde
 

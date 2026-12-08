@@ -3,7 +3,7 @@
 # nacht_auswertung.sh — nächtliche Aktualisierung der Website-Statistik
 # ---------------------------------------------------------------------
 # 1. ausfaelle_leerfahrten.py für die letzten TAGE abgeschlossenen Tage,
-#    alle HADAG-Linien (Fenster −2/+10 min, Stufe 3). Die Quoten der Seite
+#    alle HADAG-Linien (Fenster −2/+10 min, Stufe 4, kombinierte Daten). Die Quoten der Seite
 #    zeigen davon nur 62/64; die übrigen Linien braucht das Netzdiagramm.
 # 2. pendel_68.py: Überfahrtszählung der 68 (Untergrenze der Ausfallquote),
 #    Tageswerte in die Website-Datenbank.
@@ -30,11 +30,11 @@ BIS="${2:-$(date -d yesterday +%F)}"
 OUT=/opt/hadag/auswertung
 APP_DB=/opt/hadag/web/faehrinfo.sqlite
 # Datenquelle: positions (nur aisstream) oder positions_kombiniert
-# (aisstream + lokaler Empfänger). Umschalten nur nach Freigabe.
-TABELLE=positions
+# (aisstream + lokaler Empfänger). Seit 08.12.2026 kombiniert (Freigabe GQ).
+TABELLE=positions_kombiniert
 # Halteerkennung: HALTE=stufe4 (docs/STUFE4_METHODIK.md) oder HALTE=alt
-# (bis Stufe 3, --halte-alt). Umschalten nur nach Freigabe.
-HALTE=alt
+# (bis Stufe 3, --halte-alt). Seit 08.12.2026 stufe4 (Freigabe GQ).
+HALTE=stufe4
 HALTE_OPT=()
 [[ "$HALTE" == "alt" ]] && HALTE_OPT=(--halte-alt)
 mkdir -p "$OUT"
