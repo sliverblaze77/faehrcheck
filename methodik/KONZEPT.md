@@ -206,10 +206,14 @@ ausgelassene Halte und Fahrten über den Liegeplatz belegen.
    wenn jede Meldung im Kreis und jede Strecke von der Meldung davor bis
    zur Meldung danach mindestens **8 kn** schnell war (**zügig**: dann
    reicht auch eine Meldungslücke nicht für einen Halt). Folgt auf die
-   letzte Meldung am Anleger eine Lücke von 45 s bis 20 min, gilt als
+   letzte Meldung am Anleger eine Lücke von 45 s bis 20 min und ist das
+   Schiff bei der nächsten Meldung höchstens **1 500 m** entfernt und mit
+   mindestens **5 kn** unterwegs, gilt für den Fahrplanvergleich als
    Abfahrt der spätestmögliche Zeitpunkt: nächste Meldung minus Strecke
    bei **14 kn** (Oortkaten 04.11.: letzte Meldung an den Landungsbrücken
-   13:34, nächste 13:47:12 in 319 m — abgelegt etwa 13:46). Gleicher
+   13:34, nächste 13:47:12 in 319 m — abgelegt etwa 13:46). Die
+   Zeitbilanz zwischen zwei Halten nutzt weiter die letzte beobachtete
+   Meldung (R: `abfahrt` beobachtet, `abfahrt_fahrplan` zurückgerechnet). Gleicher
    Ort mit Lücke ≤ 12 min wird zusammengefasst (Finkenwerder-Pendeln).
    Begründung (Stufe 4, `docs/STUFE4_METHODIK.md`): Bei dichten Daten fällt
    fast jede Vorbeifahrt mit einer Meldung in einen 200-m-Kreis, und die

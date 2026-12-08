@@ -50,6 +50,8 @@ DICHT_S <- 45
 ZUEGIG_KN <- 8
 VMAX_KN <- 14                  # Abfahrt nach Meldungslücke zurückrechnen
 ABFAHRT_LUECKE_MAX_MIN <- 20
+ABFAHRT_NAH_M <- 1500
+ABFAHRT_FAHRT_KN <- 5
 
 #' Aufeinanderfolgende Meldungen eines Schiffs am selben Ort zu einem Halt
 #' zusammenfassen. Eine Meldung auf freier Strecke trennt zwei Halte.
@@ -61,8 +63,11 @@ ABFAHRT_LUECKE_MAX_MIN <- 20
 #' <= 45 s) ist es eine Durchfahrt und kein Halt; ebenso, wenn jede Meldung
 #' und jede Strecke von der Meldung davor bis zur Meldung danach mindestens
 #' 8 kn schnell war (zügig, auch über eine Meldungslücke). Folgt auf die
-#' letzte Meldung eine Lücke von 45 s bis 20 min, ist die Abfahrt spätestens
-#' (nächste Meldung − Strecke / 14 kn). stufe4 = FALSE: wie bis
+#' letzte Meldung eine Lücke von 45 s bis 20 min und ist das Schiff bei der
+#' nächsten Meldung höchstens 1500 m entfernt und mit mindestens 5 kn
+#' unterwegs, ist abfahrt_fahrplan der spätestmögliche Ablegezeitpunkt
+#' (nächste Meldung − Strecke / 14 kn); abfahrt bleibt die letzte beobachtete
+#' Meldung und geht in die Fahrtabschnitte ein. stufe4 = FALSE: wie bis
 #' Stufe 3 (python ... --halte-alt); referenz/anleger.csv enthält aber schon
 #' die Stufe-4-Koordinate von Neumühlen/Övelgönne.
 halte_bilden <- function(pos_z, stufe4 = TRUE) {
@@ -77,6 +82,7 @@ halte_bilden <- function(pos_z, stufe4 = TRUE) {
                                  dt_nach / 0.514444, NA_real_),
            v_vor_kn = lag(v_paar_kn),
            d_nach_m = haversine_m(lat, lon, lead(lat), lead(lon)),
+           sog_nach = lead(sog),
            paar_langsam = coalesce(lead(lauf) == lauf & dt_nach > 0 &
                                      v_paar_kn < LANGSAM_KN, FALSE),
            langsam = coalesce(sog, 0) < LANGSAM_KN | paar_langsam |
@@ -92,26 +98,32 @@ halte_bilden <- function(pos_z, stufe4 = TRUE) {
               zuegig = all(coalesce(sog >= ZUEGIG_KN, FALSE)) &
                 all(coalesce(v_vor_kn >= ZUEGIG_KN, FALSE)) &
                 coalesce(last(v_paar_kn) >= ZUEGIG_KN, FALSE),
-              # Lücke nach der letzten Meldung (> 45 s, <= 20 min): spätestens
-              # abgelegt = nächste Meldung − Strecke / 14 kn
+              # Lücke nach der letzten Meldung (> 45 s, <= 20 min), nächste
+              # Meldung <= 1500 m entfernt und >= 5 kn: spätestens abgelegt =
+              # nächste Meldung − Strecke / 14 kn (nur für den Fahrplanvergleich)
               abfahrt_spaet = if_else(
                 coalesce(last(dt_nach) > DICHT_S &
-                           last(dt_nach) <= ABFAHRT_LUECKE_MAX_MIN * 60, FALSE),
+                           last(dt_nach) <= ABFAHRT_LUECKE_MAX_MIN * 60 &
+                           last(d_nach_m) <= ABFAHRT_NAH_M &
+                           last(sog_nach) >= ABFAHRT_FAHRT_KN, FALSE),
                 last(ts_lokal) + last(dt_nach) - last(d_nach_m) / (VMAX_KN * 0.514444),
                 as.POSIXct(NA)),
               meldungen = n(), min_sog = min(sog), .groups = "drop") |>
     select(-lauf)
   if (!stufe4) {
-    return(halte |> mutate(ankunft = ankunft_kreis, abfahrt = abfahrt_kreis) |>
-             select(ship_name, ort, ist_liegeplatz, ankunft, abfahrt, meldungen, min_sog))
+    return(halte |> mutate(ankunft = ankunft_kreis, abfahrt = abfahrt_kreis,
+                           abfahrt_fahrplan = abfahrt) |>
+             select(ship_name, ort, ist_liegeplatz, ankunft, abfahrt,
+                    abfahrt_fahrplan, meldungen, min_sog))
   }
   halte |>
     filter(!(is.na(ankunft_langsam) & (dicht | zuegig))) |>  # Durchfahrt
     mutate(ankunft = coalesce(ankunft_langsam, ankunft_kreis),
            abfahrt = coalesce(abfahrt_langsam, abfahrt_kreis),
-           abfahrt = if_else(!is.na(abfahrt_spaet) & abfahrt_spaet > abfahrt,
-                             abfahrt_spaet, abfahrt)) |>
-    select(ship_name, ort, ist_liegeplatz, ankunft, abfahrt, meldungen, min_sog)
+           abfahrt_fahrplan = if_else(!is.na(abfahrt_spaet) & abfahrt_spaet > abfahrt,
+                                      abfahrt_spaet, abfahrt)) |>
+    select(ship_name, ort, ist_liegeplatz, ankunft, abfahrt, abfahrt_fahrplan,
+           meldungen, min_sog)
 }
 
 #' In Finkenwerder pendeln Schiffe zwischen Park- und Anlegeposition; ein
@@ -127,6 +139,7 @@ doppelhalte_zusammenfassen <- function(halte, max_luecke_min = 12) {
     group_by(ship_name, gruppe) |>
     summarise(ort = first(ort), ist_liegeplatz = first(ist_liegeplatz),
               ankunft = min(ankunft), abfahrt = max(abfahrt),
+              abfahrt_fahrplan = max(abfahrt_fahrplan),
               meldungen = sum(meldungen), min_sog = min(min_sog), .groups = "drop") |>
     select(-gruppe)
 }

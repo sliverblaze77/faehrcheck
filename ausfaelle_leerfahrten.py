@@ -232,6 +232,13 @@ VMAX_KN = 14.0
 # das Schiff am Anleger lag (Tollerort 04.12.: 17:28 Landungsbrücken,
 # nächste Meldung 19:53 — dazwischen unbekannt, danach zum Betriebshof).
 ABFAHRT_LUECKE_MAX_MIN = 20.0
+# Und nur, wenn das Schiff bei der nächsten Meldung noch unterwegs ist
+# (mindestens ABFAHRT_FAHRT_KN) und höchstens ABFAHRT_NAH_M entfernt — dann
+# hat es gerade abgelegt. Liegt es dort schon am nächsten Anleger (72
+# Landungsbrücken–Elbphilharmonie, 900 m nach 14 min), wäre die Obergrenze
+# viel später als die echte Abfahrt.
+ABFAHRT_NAH_M = 1500.0
+ABFAHRT_FAHRT_KN = 5.0
 # Anfahrt trotz ≥ ZUEGIG_KN: bis ANFAHRT_M an den Anleger heran und dabei um
 # mindestens ANFAHRT_BREMS_KN langsamer geworden (Entscheidung GQ 12/2026;
 # Altona 01.11. 21:37 an Dockland: von 12,3 auf 8,3 kn, bis 11 m).
@@ -787,6 +794,15 @@ class Call:
     is_depot: bool
     enter: datetime
     exit: datetime
+    # Stufe 4: Abfahrt für den Fahrplanvergleich — nach einer Meldungslücke
+    # der spätestmögliche Zeitpunkt (VMAX_KN). exit bleibt die beobachtete
+    # letzte Meldung; Zeitbilanz und Leerfahrten rechnen damit, denn für
+    # sie wäre die Obergrenze zu spät (Zwischenhalt schiene unmöglich).
+    abfahrt: Optional[datetime] = None
+
+    @property
+    def ab(self) -> datetime:
+        return self.abfahrt or self.exit
 
 
 def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
@@ -812,6 +828,7 @@ def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
     calls: list[Call] = []
     for stop, depot, i0, i1 in laeufe:
         enter, exit_ = pings[i0][0], pings[i1][0]
+        abfahrt = None
         if HALTE_DICHT:
             langsam = langsame_zeiten(pings, i0, i1)
             if langsam:
@@ -820,11 +837,13 @@ def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
                 continue                        # Durchfahrt, kein Halt
             if i1 + 1 < len(pings):
                 a, b = pings[i1], pings[i1 + 1]
-                if DICHT_S < (b[0] - a[0]).total_seconds() <= ABFAHRT_LUECKE_MAX_MIN * 60:
-                    spaetestens = b[0] - timedelta(
-                        seconds=hav(a[1], a[2], b[1], b[2]) / (VMAX_KN * 0.514444))
-                    exit_ = max(exit_, min(spaetestens, b[0]))
-        calls.append(Call(ship, stop, depot, enter, exit_))
+                strecke = hav(a[1], a[2], b[1], b[2])
+                if DICHT_S < (b[0] - a[0]).total_seconds() <= ABFAHRT_LUECKE_MAX_MIN * 60 \
+                        and strecke <= ABFAHRT_NAH_M and b[3] >= ABFAHRT_FAHRT_KN:
+                    spaetestens = b[0] - timedelta(seconds=strecke / (VMAX_KN * 0.514444))
+                    if spaetestens > exit_:
+                        abfahrt = min(spaetestens, b[0])
+        calls.append(Call(ship, stop, depot, enter, exit_, abfahrt))
     return calls
 
 
@@ -929,6 +948,7 @@ def merge_doppelhalte(calls: list[Call], max_luecke_min: float = 12.0) -> list[C
         if out and out[-1].stop == c.stop and \
            (c.enter - out[-1].exit).total_seconds() / 60 <= max_luecke_min:
             out[-1].exit = c.exit
+            out[-1].abfahrt = c.abfahrt
         else:
             out.append(c)
     return out
@@ -1238,15 +1258,15 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
                 # Zeit, an Zwischenhalten praktisch die Abfahrt. Mit der
                 # Ankunft verglichen, wirkte jede Fahrt um die Liegezeit zu
                 # früh (Stufe 4). Endhalt: Ankunft, Anfangshalt: Abfahrt.
-                aktuell.zeiten[a.stop] = a.exit
+                aktuell.zeiten[a.stop] = a.ab
             aktuell.kandidaten &= kand
             aktuell.nach = b.stop
             aktuell.an = b.enter
             aktuell.zeiten.setdefault(b.stop, b.enter)
         else:
             schliessen()
-            aktuell = IstFahrt(a.ship, set(kand), a.stop, b.stop, a.exit, b.enter,
-                               {a.stop: a.exit, b.stop: b.enter})
+            aktuell = IstFahrt(a.ship, set(kand), a.stop, b.stop, a.ab, b.enter,
+                               {a.stop: a.ab, b.stop: b.enter})
     schliessen()
     return fahrten, leer
 
@@ -1291,7 +1311,7 @@ def teufelsbrueck_beleg(offen, treffer_68, calls_je, by_ship, frueh_min: float,
             j = bisect.bisect_right(zeiten, c.exit)
             if any(richtung_airbus(p[1], p[2]) for p in pings[j:]
                    if p[0] <= c.exit + timedelta(minutes=minuten)):
-                ab.append((c.exit, ship))
+                ab.append((c.ab, ship))
             j = bisect.bisect_left(zeiten, c.enter)
             if any(richtung_airbus(p[1], p[2]) for p in pings[:j]
                    if p[0] >= c.enter - timedelta(minutes=minuten)):
