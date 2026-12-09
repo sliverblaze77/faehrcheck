@@ -9,58 +9,52 @@
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
 <style>
+/* Schrift: Arimo, lokal ausgeliefert (SIL Open Font License, siehe fonts/OFL.txt) */
+@font-face {
+  font-family: "Arimo"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/static/fonts/arimo-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Arimo"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("/static/fonts/arimo-latin-700-normal.woff2") format("woff2");
+}
+/* Hafen bei Nacht: eine dunkle Fassung für alle */
 :root {
-  --bg: #f6f7f9;
-  --karte: #ffffff;
-  --rand: #dfe3e8;
-  --text: #16202b;
-  --gedaempft: #5c6b7a;
-  --akzent: #17527a;
-  --gut: #1c7a4a;
-  --schlecht: #a8352b;
-  --unbekannt: #8a7a3f;
-  --radius: 10px;
-  --beta-grund: #fff4d6;
-  --beta-text: #4a3500;
-  --beta-rand: #c98a00;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #12171d;
-    --karte: #1a212a;
-    --rand: #2c3742;
-    --text: #e8edf2;
-    --gedaempft: #9aa8b6;
-    --akzent: #6cb3e4;
-    --gut: #5ec489;
-    --schlecht: #e78b81;
-    --unbekannt: #d4bd72;
-    --beta-grund: #3a2d0a;
-    --beta-text: #f6e2a8;
-    --beta-rand: #e0a92a;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #12171d; --karte: #1a212a; --rand: #2c3742; --text: #e8edf2;
-  --gedaempft: #9aa8b6; --akzent: #6cb3e4; --gut: #5ec489;
-  --schlecht: #e78b81; --unbekannt: #d4bd72;
-  --beta-grund: #3a2d0a; --beta-text: #f6e2a8; --beta-rand: #e0a92a;
+  color-scheme: dark;
+  --bg: #102332;          /* Grund */
+  --karte: #13293a;       /* Fläche in Rahmen, etwas heller als der Grund */
+  --rand: #263c4b;        /* Linien und Rahmen */
+  --linie: #243847;
+  --text: #e6f2f2;
+  --gedaempft: #8fa4b1;
+  --akzent: #7fc4cc;      /* Links, Auswahl */
+  --welle: #7fa7ad;
+  --gut: #3fae72;
+  --schlecht: #d0605c;
+  --unbekannt: #d19a45;
+  --werft: #4fb0b8;
+  --radius: 8px;
+  --beta-grund: transparent;
+  --beta-text: #f0d9a8;
+  --beta-rand: #bf842d;
+  --breite: 1200px;
 }
 * { box-sizing: border-box; }
+html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 72px; }
 body {
   margin: 0; background: var(--bg); color: var(--text);
-  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  padding: 0 16px 56px;
+  font: 16px/1.55 "Arimo", Arial, "Helvetica Neue", Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
-.huelle { max-width: 760px; margin: 0 auto; }
-header { padding: 32px 0 8px; }
-h1 { font-size: 1.45rem; margin: 0 0 4px; letter-spacing: -0.01em; }
-.unterzeile { color: var(--gedaempft); font-size: 0.9rem; margin: 0; }
+.huelle { max-width: var(--breite); margin: 0 auto; padding: 0 40px; }
+@media (max-width: 700px) { .huelle { padding: 0 18px; } }
+.schmal { max-width: 860px; }
 h2 {
-  font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.07em;
-  color: var(--gedaempft); margin: 34px 0 12px; font-weight: 600;
+  font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.09em;
+  color: var(--gedaempft); margin: 40px 0 14px; font-weight: 700;
 }
-a { color: var(--akzent); }
+a { color: var(--akzent); text-underline-offset: 3px; }
 .karte {
   background: var(--karte); border: 1px solid var(--rand);
   border-radius: var(--radius); padding: 18px 20px; margin-bottom: 12px;
@@ -69,14 +63,14 @@ a { color: var(--akzent); }
   display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px;
 }
 .nummer {
-  background: var(--akzent); color: var(--karte); font-weight: 700;
-  border-radius: 6px; padding: 2px 9px; font-size: 0.95rem;
+  background: var(--text); color: var(--bg); font-weight: 700;
+  border-radius: 4px; padding: 2px 8px; font-size: 0.95rem;
   font-variant-numeric: tabular-nums;
 }
 .ziel { color: var(--gedaempft); font-size: 0.88rem; }
 .schiffsname {
-  font-size: 1.6rem; font-weight: 650; letter-spacing: -0.015em;
-  margin: 6px 0 2px; line-height: 1.2;
+  font-size: 2rem; font-weight: 400; letter-spacing: -0.02em; text-transform: uppercase;
+  margin: 8px 0 4px; line-height: 1.1;
 }
 /* Schiffsname als Link zu MarineTraffic: dezent unterstrichen, Akzent beim Zeigen */
 .schiffsname a {
@@ -148,23 +142,6 @@ tr:last-child td { border-bottom: none; }
 .zu-wenig { color: var(--gedaempft); font-style: italic; font-size: 0.86rem; }
 .linien-hinweis { display: block; font-size: 0.76rem; color: var(--gedaempft);
                   line-height: 1.35; margin-top: 3px; }
-/* Beta-Störer */
-.beta-band {
-  position: static; z-index: 10; margin: 0 -16px;
-  background: var(--beta-grund); color: var(--beta-text);
-  border-bottom: 2px solid var(--beta-rand);
-  padding: 10px 16px; font-size: 0.9rem; line-height: 1.45;
-}
-.beta-band .huelle { display: flex; gap: 12px; align-items: flex-start; }
-.beta-marke {
-  flex: none; background: var(--beta-rand); color: var(--beta-grund);
-  font-weight: 800; letter-spacing: 0.12em; font-size: 0.78rem;
-  border-radius: 5px; padding: 3px 8px; margin-top: 1px;
-}
-@media (min-width: 620px) { .beta-band { position: sticky; top: 0; } }
-h1 .beta-marke { font-size: 0.7rem; vertical-align: 0.3em; margin-left: 8px; }
-footer { margin-top: 38px; font-size: 0.8rem; color: var(--gedaempft); }
-footer .rechtliches { margin-top: 8px; }
 /* Methodenhinweis */
 #methode-text p { margin: 0 0 10px; font-size: 0.9rem; line-height: 1.6; }
 #methode-text h3 { font-size: 0.92rem; margin: 16px 0 4px; }
@@ -176,21 +153,9 @@ details.ausgeschlossen ul { font-size: 0.84rem; color: var(--gedaempft); }
    Farbsehschwäche-Sicherheit, nicht umsortieren). Zusätzlich trägt jede
    Reihe ein eigenes Strichmuster, damit nichts allein an der Farbe hängt. */
 .netz-wurzel {
-  --serie-1: #257de0; --serie-2: #f47230; --serie-3: #00b894; --serie-4: #f2a600;
-  --serie-5: #ee7fac; --serie-6: #008a17; --serie-7: #6a4ce2; --serie-8: #ec4647;
-  --gitter: #e4e7eb; --achse: #c5ccd4;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .netz-wurzel {
-    --serie-1: #338ced; --serie-2: #e76624; --serie-3: #00a888; --serie-4: #d28e05;
-    --serie-5: #e24d8b; --serie-6: #0aac23; --serie-7: #9887ef; --serie-8: #eb6263;
-    --gitter: #26303a; --achse: #3a4652;
-  }
-}
-:root[data-theme="dark"] .netz-wurzel {
   --serie-1: #338ced; --serie-2: #e76624; --serie-3: #00a888; --serie-4: #d28e05;
   --serie-5: #e24d8b; --serie-6: #0aac23; --serie-7: #9887ef; --serie-8: #eb6263;
-  --gitter: #26303a; --achse: #3a4652;
+  --gitter: #243a4a; --achse: #365062;
 }
 .steuerung { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: flex-end;
              margin-bottom: 14px; }
@@ -353,44 +318,301 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
   #quoten th, #quoten td { padding-left: 2px; padding-right: 2px; }
   .quote { font-size: 0.95rem; }
 }
+/* ------------------------------------------------------------------------
+   Gestaltung: Kopfleiste, großer Einstieg, Kennzahlen, Filter-Chips,
+   Abschnittstitel, Wellenband, Fußzeile
+   ------------------------------------------------------------------------ */
+.kopfleiste {
+  position: sticky; top: 0; z-index: 20; background: var(--bg);
+  border-bottom: 1px solid var(--linie);
+}
+.kopfleiste .huelle {
+  height: 60px; display: flex; align-items: center; justify-content: space-between;
+  gap: 16px;
+}
+.marke { display: flex; align-items: center; gap: 12px; color: var(--text);
+         text-decoration: none; font-size: 14px; line-height: 18px; flex: none; }
+.marke strong { display: block; font-weight: 700; }
+.marke svg { width: 36px; height: 36px; flex: none; }
+.beta-marke {
+  display: inline-block; border: 1px solid var(--beta-rand); color: var(--beta-text);
+  font-weight: 700; letter-spacing: 0.12em; font-size: 0.68rem; line-height: 1;
+  border-radius: 3px; padding: 3px 6px; margin-left: 6px; vertical-align: 1px;
+}
+.kopfnav { display: flex; align-items: center; gap: 20px; font-size: 14px;
+           overflow-x: auto; scrollbar-width: none; }
+.kopfnav::-webkit-scrollbar { display: none; }
+.kopfnav a { color: var(--text); text-decoration: none; position: relative;
+             white-space: nowrap; display: inline-flex; align-items: center; gap: 7px;
+             padding: 6px 0; }
+.kopfnav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px;
+                    height: 1px; background: var(--text); transform: scaleX(0);
+                    transform-origin: left; transition: transform 180ms ease-out; }
+.kopfnav a:hover::after, .kopfnav a:focus-visible::after { transform: scaleX(1); }
+.live-punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--gut);
+              animation: puls 2.4s ease-in-out infinite; }
+@keyframes puls { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* Einstieg */
+.einstieg { padding: 48px 0 8px; }
+.titel {
+  font-size: clamp(2.6rem, 8.4vw, 6rem); line-height: 0.93; font-weight: 400;
+  letter-spacing: -0.045em; text-transform: uppercase; margin: 0;
+}
+.titel .zeile { display: block; overflow: hidden; }
+.titel .zeile span { display: block;
+  animation: aufdecken 600ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.titel .zeile:nth-child(2) span { animation-delay: 90ms; }
+@keyframes aufdecken { from { transform: translateY(24px); opacity: 0; }
+                       to { transform: none; opacity: 1; } }
+.einblenden { animation: einblenden 400ms ease-out 300ms backwards; }
+@keyframes einblenden { from { opacity: 0; } to { opacity: 1; } }
+.unterzeile { margin: 26px 0 0; max-width: 600px; color: var(--gedaempft);
+              font-size: 1rem; line-height: 1.5; }
+.beta-hinweis {
+  margin: 18px 0 0; max-width: 760px; font-size: 0.88rem; line-height: 1.5;
+  color: var(--beta-text); border-left: 2px solid var(--beta-rand); padding: 2px 0 2px 14px;
+}
+.beta-hinweis a { color: inherit; }
+
+/* Kennzahlen: Ausfallquote je Linie, groß */
+.kennzahlen { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px;
+              margin-top: 40px; border-top: 1px solid var(--linie); }
+.kennzahl { padding: 22px 0 6px; text-decoration: none; color: inherit; display: block; }
+.kennzahl-kopf { display: flex; align-items: baseline; gap: 10px; font-size: 0.88rem;
+                 color: var(--gedaempft); }
+.kennzahl-wert { font-size: clamp(3rem, 8vw, 5.4rem); line-height: 1; letter-spacing: -0.04em;
+                 margin: 14px 0 8px; font-variant-numeric: tabular-nums; }
+.kennzahl-wert small { font-size: 0.42em; letter-spacing: -0.01em; color: var(--gedaempft);
+                       margin-left: 4px; }
+.kennzahl-text { font-size: 0.88rem; color: var(--gedaempft); line-height: 1.45; }
+.kennzahl-text strong { color: var(--text); font-weight: 400; }
+.kennzahlen-fuss { grid-column: 1 / -1; font-size: 0.82rem; color: var(--gedaempft);
+                   padding: 6px 0 0; }
+
+/* Filter-Chips: Wo ist die Flotte gerade? */
+.chips-zeile { margin-top: 36px; display: grid; grid-template-columns: repeat(4, 1fr);
+               gap: 12px; }
+.status-chip {
+  font: inherit; font-size: 0.86rem; color: var(--text); background: none; cursor: pointer;
+  border: 1px solid var(--rand); border-radius: 0; padding: 9px 12px; min-height: 40px;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  text-align: left; transition: border-color 160ms ease-out;
+  animation: einblenden 250ms ease-out backwards;
+}
+.status-chip:nth-child(1) { animation-delay: 450ms; }
+.status-chip:nth-child(2) { animation-delay: 510ms; }
+.status-chip:nth-child(3) { animation-delay: 570ms; }
+.status-chip:nth-child(4) { animation-delay: 630ms; }
+.status-chip:hover { border-color: var(--gedaempft); }
+.status-chip[aria-pressed="true"] { border-color: var(--text); }
+.status-chip:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.status-chip .links { display: inline-flex; align-items: center; gap: 8px; }
+.status-chip .zahl { font-variant-numeric: tabular-nums; }
+.sp { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.p-gut { background: var(--gut); } .z-gut { color: var(--gut); }
+.p-welle { background: var(--welle); } .z-welle { color: var(--welle); }
+.p-amber { background: var(--unbekannt); } .z-amber { color: var(--unbekannt); }
+.p-werft { background: var(--werft); } .z-werft { color: var(--werft); }
+.filter-zeile { display: flex; justify-content: space-between; align-items: center;
+                gap: 12px; margin: 14px 0 0; font-size: 0.82rem; color: var(--gedaempft);
+                min-height: 28px; }
+.filter-zeile .textknopf[hidden] { display: none; }
+
+/* Filter: nur den gewählten Teil der Flotte zeigen */
+#jetzt[data-filter="linie"]      [data-teil]:not([data-teil~="linie"]),
+#jetzt[data-filter="andere"]     [data-teil]:not([data-teil~="andere"]),
+#jetzt[data-filter="abgestellt"] [data-teil]:not([data-teil~="abgestellt"]),
+#jetzt[data-filter="werft"]      [data-teil]:not([data-teil~="werft"]) { display: none; }
+
+/* Große Abschnitte */
+.abschnitt { border-top: 1px solid var(--linie); margin-top: 56px; padding-top: 44px; }
+.abschnitt-titel {
+  font-size: clamp(2rem, 5vw, 3.6rem); line-height: 1; font-weight: 400;
+  letter-spacing: -0.035em; text-transform: uppercase; margin: 0 0 6px;
+}
+.abschnitt-unterzeile { color: var(--gedaempft); margin: 10px 0 0; max-width: 640px;
+                        font-size: 0.95rem; }
+.zwei-spalten { display: grid; grid-template-columns: 1fr; gap: 0 40px; }
+@media (min-width: 980px) {
+  .zwei-spalten { grid-template-columns: 1fr 1fr; align-items: start; }
+  #live.raster { grid-template-columns: 1fr 1fr; }
+  .raster.drei { grid-template-columns: repeat(4, 1fr); }
+}
+
+/* Live-Karten */
+#live .karte { min-height: 100%; }
+.weitere-titel { letter-spacing: 0.08em; }
+
+/* Gruppen „außer Dienst“ nebeneinander */
+#ausser-dienst { display: grid; grid-template-columns: 1fr; gap: 6px 40px; }
+@media (min-width: 760px) { #ausser-dienst { grid-template-columns: 1fr 1fr; } }
+#ausser-dienst .leer { grid-column: 1 / -1; }
+.gruppe h3 { font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+             font-size: 0.78rem; color: var(--gedaempft); margin-bottom: 6px; }
+.gruppe .weitere { border-top: 0; padding-top: 0; margin-top: 0; }
+.gruppe .weitere li { border-top: 1px solid var(--linie); padding: 6px 0; }
+
+/* Tabellen und Bedienelemente im dunklen Stil */
+th { color: var(--gedaempft); }
+.knopfgruppe { border-radius: 0; }
+.knopfgruppe button { background: transparent; }
+.knopfgruppe button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
+.chip { background: transparent; }
+.steuerung input[type="date"] { background: var(--bg); border-radius: 0; }
+.balken { background: var(--welle); }
+.hinweis { border-left-color: var(--linie); }
+.warnung { background: transparent; }
+#quoten .quote { font-size: 1.2rem; font-weight: 400; }
+
+/* Methodik */
+#methode-text { columns: 1; }
+#methode-text h3 { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.8rem;
+                   color: var(--gedaempft); margin-top: 22px; }
+#methode-text h3:first-child { margin-top: 0; }
+.methodik-links { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 18px 0 0;
+                  font-size: 0.95rem; }
+
+/* Wellenband */
+.wellenband { width: 100%; height: 150px; overflow: hidden; margin-top: 64px; }
+.wellenband svg { width: 115%; height: 150px; display: block;
+                  animation: treiben 60s linear infinite alternate; }
+@keyframes treiben { from { transform: translateX(0); } to { transform: translateX(-12%); } }
+
+/* Fußzeile */
+.fuss { border-top: 1px solid var(--linie); padding: 28px 0 24px; font-size: 0.85rem;
+        color: var(--gedaempft); line-height: 1.5; }
+.fuss-raster { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px 40px; }
+.fuss .marke { font-size: 0.85rem; }
+.fuss a { color: var(--text); }
+.fuss nav a { display: block; }
+.fuss-stand { margin-top: 22px; font-size: 0.8rem; }
+.laufband { border-top: 1px solid var(--linie); height: 38px; overflow: hidden;
+            display: flex; align-items: center; }
+.laufband-spur { display: flex; gap: 14px; white-space: nowrap; font-size: 0.72rem;
+                 letter-spacing: 0.1em; text-transform: uppercase; color: var(--gedaempft);
+                 animation: laufen 50s linear infinite; }
+.laufband:hover .laufband-spur { animation-play-state: paused; }
+@keyframes laufen { from { transform: translateX(0); } to { transform: translateX(-33.333%); } }
+
+@media (max-width: 700px) {
+  .kopfleiste .huelle { height: 54px; }
+  .marke svg { width: 30px; height: 30px; }
+  .marke { font-size: 13px; }
+  .kopfnav { gap: 14px; font-size: 13px; }
+  .kopfnav .nur-breit { display: none; }
+  .einstieg { padding-top: 30px; }
+  .unterzeile { font-size: 0.95rem; margin-top: 18px; }
+  .kennzahlen { gap: 0 18px; margin-top: 28px; }
+  .chips-zeile { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .status-chip { font-size: 0.82rem; padding: 8px 10px; }
+  .abschnitt { margin-top: 40px; padding-top: 30px; }
+  .schiffsname { font-size: 1.6rem; }
+  .fuss-raster { grid-template-columns: 1fr 1fr; }
+  .wellenband, .wellenband svg { height: 100px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
 </style>
 </head>
 <body>
-<div class="beta-band" role="note" aria-label="Beta-Hinweis">
+<header class="kopfleiste">
   <div class="huelle">
-    <span class="beta-marke">BETA</span>
-    <span>Diese Seite befindet sich im Testbetrieb. Alle Angaben werden
-      automatisch aus öffentlichen AIS-Positionsdaten ermittelt und sind
-      <strong>nicht von der HADAG bestätigt</strong>. Einzelne Fahrten können
-      falsch eingestuft sein — <a href="#methode">wie die Zahlen entstehen</a>.</span>
+    <a href="#" class="marke" aria-label="Fährcheck Finkenwerder, zum Seitenanfang">
+      <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+        <circle cx="18" cy="18" r="18" fill="#6f8593"/>
+        <circle cx="18" cy="18" r="14.5" fill="#657f8d"/>
+        <path d="M9 19.5h18l-2.2 3.6H11.4L9 19.5ZM12.5 19.5v-3.3h9.5v3.3M15 16.2v-2.4h4v2.4"
+              stroke="#102332" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M9 26c1.8-1 3.6-1 5.4 0s3.6 1 5.4 0 3.6-1 5.4 0" stroke="#102332"
+              stroke-width="1.1" stroke-linecap="round"/>
+      </svg>
+      <span>Fährcheck<strong>Finkenwerder<span class="beta-marke">BETA</span></strong></span>
+    </a>
+    <nav class="kopfnav" aria-label="Abschnitte">
+      <a href="#jetzt"><span class="live-punkt" aria-hidden="true"></span>Live</a>
+      <a href="#ausfaelle">Ausfälle</a>
+      <a href="#flotte" class="nur-breit">Flotte</a>
+      <a href="#methode">Methodik</a>
+    </nav>
   </div>
-</div>
-<div class="huelle">
-
-<header>
-  <h1>Fährinfo Finkenwerder<span class="beta-marke">BETA</span></h1>
-  <p class="unterzeile">Nächste Fähre ab Finkenwerder, Schiffe im Umlauf,
-    Ausfallquoten der Linien 62 und 64 und Einsatzzeiten der Flotte</p>
 </header>
 
-<div id="live-warnung"></div>
+<main class="huelle">
 
-<h2>Die nächste Fähre ab Finkenwerder</h2>
-<div id="live" class="raster">
-  <div class="karte"><span class="leer">wird geladen …</span></div>
-</div>
+<section class="einstieg" aria-labelledby="seitentitel">
+  <h1 class="titel" id="seitentitel">
+    <span class="zeile"><span>Fähren ab</span></span>
+    <span class="zeile"><span>Finkenwerder</span></span>
+  </h1>
+  <p class="unterzeile einblenden">Wie zuverlässig fahren die Linien 62 und 64?
+    Ausfallquoten, nächste Fähre und Einsatz der Flotte, automatisch aus
+    öffentlichen AIS-Positionsdaten ermittelt.</p>
+  <p class="beta-hinweis einblenden" role="note">Testbetrieb: Die Angaben sind
+    <strong>nicht von der HADAG bestätigt</strong>, einzelne Fahrten können
+    falsch eingestuft sein. <a href="#methode">Wie die Zahlen entstehen</a></p>
 
-<h2>Schiffe auf den anderen Linien</h2>
-<div id="andere" class="raster drei">
-  <div class="karte klein-karte"><span class="leer">wird geladen …</span></div>
-</div>
-<p class="hinweis">Linie erschlossen aus den zuletzt angelaufenen Anlegern.
-  Schiffe, deren Linie sich daraus nicht eindeutig ergibt, stehen unter
-  „Linie unklar“.</p>
+  <div class="kennzahlen einblenden" id="kennzahlen" aria-live="polite">
+    <div class="kennzahl"><span class="leer">Ausfallquoten werden geladen …</span></div>
+  </div>
 
-<h2>Schiffe außer Dienst</h2>
-<div class="karte" id="ausser-dienst"><span class="leer">wird geladen …</span></div>
+  <div class="chips-zeile" role="group" aria-label="Flotte nach Lage filtern">
+    <button type="button" class="status-chip" data-filter="linie" aria-pressed="false">
+      <span class="links"><span class="sp p-gut"></span>Linien 62 und 64</span>
+      <span class="zahl z-gut" data-zahl="linie">–</span></button>
+    <button type="button" class="status-chip" data-filter="andere" aria-pressed="false">
+      <span class="links"><span class="sp p-welle"></span>Andere Linien</span>
+      <span class="zahl z-welle" data-zahl="andere">–</span></button>
+    <button type="button" class="status-chip" data-filter="abgestellt" aria-pressed="false">
+      <span class="links"><span class="sp p-amber"></span>Abgestellt</span>
+      <span class="zahl z-amber" data-zahl="abgestellt">–</span></button>
+    <button type="button" class="status-chip" data-filter="werft" aria-pressed="false">
+      <span class="links"><span class="sp p-werft"></span>In der Werft</span>
+      <span class="zahl z-werft" data-zahl="werft">–</span></button>
+  </div>
+</section>
 
+<section class="abschnitt" id="jetzt" aria-labelledby="jetzt-titel">
+  <h2 class="abschnitt-titel" id="jetzt-titel">Jetzt auf der Elbe</h2>
+  <div class="filter-zeile">
+    <span id="filter-text">Alle Schiffe der Flotte</span>
+    <button type="button" class="textknopf" id="filter-weg" hidden>Filter aufheben</button>
+  </div>
+
+  <div id="live-warnung"></div>
+
+  <div data-teil="linie">
+    <h2>Die nächste Fähre ab Finkenwerder</h2>
+    <div id="live" class="raster">
+      <div class="karte"><span class="leer">wird geladen …</span></div>
+    </div>
+  </div>
+
+  <div data-teil="andere">
+    <h2>Schiffe auf den anderen Linien</h2>
+    <div id="andere" class="raster drei">
+      <div class="karte klein-karte"><span class="leer">wird geladen …</span></div>
+    </div>
+    <p class="hinweis">Linie erschlossen aus den zuletzt angelaufenen Anlegern.
+      Schiffe, deren Linie sich daraus nicht eindeutig ergibt, stehen unter
+      „Linie unklar“.</p>
+  </div>
+
+  <div data-teil="abgestellt werft">
+    <h2>Schiffe außer Dienst</h2>
+    <div class="karte" id="ausser-dienst"><span class="leer">wird geladen …</span></div>
+  </div>
+</section>
+
+<section class="abschnitt" id="ausfaelle" aria-labelledby="ausfaelle-titel">
+  <h2 class="abschnitt-titel" id="ausfaelle-titel">Ausfälle</h2>
+  <p class="abschnitt-unterzeile">Anteil der planmäßigen Fahrten, die nicht
+    stattgefunden haben, nur aus Tagen mit vollständiger Datenerfassung.</p>
+
+<div class="zwei-spalten">
+<div>
 <h2>Ausfallquote je Linie</h2>
 <div class="karte">
   <div class="datenbasis" id="datenbasis"><span class="leer">wird geladen …</span></div>
@@ -406,6 +628,8 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
     <a href="#methode">Wie diese Zahlen entstehen</a></p>
 </div>
 
+</div>
+<div>
 <h2>Ausfallquote im Verlauf</h2>
 <div class="karte netz-wurzel" id="verlauf">
   <svg class="verlauf-svg" id="verlauf-svg" viewBox="0 0 700 260" role="img"
@@ -419,6 +643,9 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
     aus Tagen mit vollständiger Datenerfassung. Die Fläche zeigt das
     95-%-Konfidenzintervall. Wochen mit zu wenigen auswertbaren Tagen bleiben
     leer.</p>
+</div>
+
+</div>
 </div>
 
 <section id="schiffsfehlen-bereich" hidden>
@@ -438,6 +665,7 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 </div>
 </section>
 
+<div class="schmal">
 <h2 id="hm-titel">Wann fallen Fähren aus?</h2>
 <div class="karte" id="hm">
   <div class="steuerung">
@@ -462,6 +690,14 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
   <p class="hinweis" id="hm-erklaerung"></p>
 </div>
 
+</div>
+</section>
+
+<section class="abschnitt" id="flotte" aria-labelledby="flotte-titel">
+  <h2 class="abschnitt-titel" id="flotte-titel">Flotte</h2>
+  <p class="abschnitt-unterzeile">Welches Schiff wie lange und auf welcher Linie im Einsatz war.</p>
+<div class="zwei-spalten">
+<div>
 <h2>Einsatzzeiten der Schiffe</h2>
 <div class="karte" id="rangliste">
   <div class="steuerung">
@@ -479,6 +715,8 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
   <p class="hinweis" id="rangliste-hinweis"></p>
 </div>
 
+</div>
+<div>
 <h2>Welches Schiff fährt welche Linie?</h2>
 <div class="karte netz-wurzel" id="netz">
   <div class="steuerung">
@@ -523,7 +761,14 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
   <p class="hinweis" id="netz-hinweis"></p>
 </div>
 
-<h2 id="methode">Wie diese Zahlen entstehen</h2>
+</div>
+</div>
+</section>
+
+<section class="abschnitt schmal" id="methode" aria-labelledby="methode-titel">
+  <h2 class="abschnitt-titel" id="methode-titel">Methodik</h2>
+  <p class="abschnitt-unterzeile">Wie diese Zahlen entstehen und wo sie sich nachprüfen lassen.</p>
+<h2>Wie diese Zahlen entstehen</h2>
 <div class="karte" id="methode-text">
   <h3>Messung</h3>
   <p>Grundlage sind AIS-Positionsmeldungen der HADAG-Flotte, der Soll-Fahrplan
@@ -597,17 +842,60 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
   </details>
 </div>
 
-<footer>
-  <span id="stand"></span>
-  <nav class="rechtliches" aria-label="Rechtliches">
-    <a href="/impressum">Impressum</a> ·
-    <a href="/datenschutz">Datenschutz</a> ·
-    <a href="https://github.com/sliverblaze77/faehrcheck/blob/main/methodik/KONZEPT.md" rel="noopener">Methodik</a> ·
-    <a href="https://github.com/sliverblaze77/faehrcheck" rel="noopener">Quellcode</a>
-  </nav>
-</footer>
+<p class="methodik-links">
+  <a href="https://github.com/sliverblaze77/faehrcheck/blob/main/methodik/KONZEPT.md" rel="noopener">Konzept der Auswertung ↗</a>
+  <a href="https://github.com/sliverblaze77/faehrcheck/tree/main/methodik" rel="noopener">Prüffälle und Referenzdaten ↗</a>
+  <a href="https://github.com/sliverblaze77/faehrcheck" rel="noopener">Quellcode ↗</a>
+</p>
+</section>
 
+</main>
+
+<div class="wellenband" aria-hidden="true">
+  <svg viewBox="0 0 1680 150" preserveAspectRatio="none" fill="none">
+    <g stroke="#7fa7ad" stroke-width="1" opacity="0.8">
+      <path d="M0 150 A280 145 0 0 1 560 150 M560 150 A280 145 0 0 1 1120 150 M1120 150 A280 145 0 0 1 1680 150"/>
+      <path d="M-280 150 A280 108 0 0 1 280 150 M280 150 A280 108 0 0 1 840 150 M840 150 A280 108 0 0 1 1400 150 M1400 150 A280 108 0 0 1 1960 150"/>
+      <path d="M0 150 A140 68 0 0 1 280 150 A140 68 0 0 1 560 150 A140 68 0 0 1 840 150 A140 68 0 0 1 1120 150 A140 68 0 0 1 1400 150 A140 68 0 0 1 1680 150"/>
+      <path d="M-70 150 A70 32 0 0 1 70 150 A70 32 0 0 1 210 150 A70 32 0 0 1 350 150 A70 32 0 0 1 490 150 A70 32 0 0 1 630 150 A70 32 0 0 1 770 150 A70 32 0 0 1 910 150 A70 32 0 0 1 1050 150 A70 32 0 0 1 1190 150 A70 32 0 0 1 1330 150 A70 32 0 0 1 1470 150 A70 32 0 0 1 1610 150 A70 32 0 0 1 1750 150"/>
+    </g>
+  </svg>
 </div>
+
+<footer class="fuss">
+  <div class="huelle">
+    <div class="fuss-raster">
+      <div class="marke">
+        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <circle cx="18" cy="18" r="18" fill="#6a8593"/>
+          <path d="M9 19.5h18l-2.2 3.6H11.4L9 19.5ZM12.5 19.5v-3.3h9.5v3.3M15 16.2v-2.4h4v2.4"
+                stroke="#102332" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M9 26c1.8-1 3.6-1 5.4 0s3.6 1 5.4 0 3.6-1 5.4 0" stroke="#102332"
+                stroke-width="1.1" stroke-linecap="round"/>
+        </svg>
+        <span>Fährcheck<strong>Finkenwerder</strong></span>
+      </div>
+      <div>Daten: öffentliche AIS-Positionsmeldungen,<br>Fahrplan aus HVV-GTFS</div>
+      <div>Privates Projekt,<br>kein Angebot der HADAG</div>
+      <nav aria-label="Rechtliches">
+        <a href="/impressum">Impressum</a>
+        <a href="/datenschutz">Datenschutz</a>
+        <a href="https://github.com/sliverblaze77/faehrcheck" rel="noopener">Quellcode</a>
+      </nav>
+    </div>
+    <div class="fuss-stand" id="stand"></div>
+  </div>
+  <div class="laufband" aria-hidden="true">
+    <div class="laufband-spur">
+      <span>Linien 62 und 64</span><span>•</span><span>Öffentliche AIS-Daten</span><span>•</span>
+      <span>Nicht von der HADAG bestätigt</span><span>•</span><span>Methodik offen auf GitHub</span><span>•</span>
+      <span>Linien 62 und 64</span><span>•</span><span>Öffentliche AIS-Daten</span><span>•</span>
+      <span>Nicht von der HADAG bestätigt</span><span>•</span><span>Methodik offen auf GitHub</span><span>•</span>
+      <span>Linien 62 und 64</span><span>•</span><span>Öffentliche AIS-Daten</span><span>•</span>
+      <span>Nicht von der HADAG bestätigt</span><span>•</span><span>Methodik offen auf GitHub</span><span>•</span>
+    </div>
+  </div>
+</footer>
 
 <script>
 const AKTUALISIERUNG_MS = 5 * 60 * 1000;   // Live-Anzeige alle 5 Minuten
@@ -733,13 +1021,17 @@ async function ladeFlotte() {
     }
     const teile = GRUPPEN.filter(([k]) => (d.gruppen[k] || []).length).map(([k, titel]) => {
       const liste = d.gruppen[k];
-      return `<div class="gruppe"><h3>${titel} <span class="klein">· ${liste.length}</span></h3>`
+      const teil = k === "werft" ? "werft" : "abgestellt";
+      return `<div class="gruppe" data-teil="${teil}"><h3>${titel} <span class="klein">· ${liste.length}</span></h3>`
         + `<ul class="weitere">${liste.map(e => `<li><span class="wer">${schiffsnameKurz(e)}</span>`
           + `<span class="was">${e.ort ? htmlText(e.ort) + " · " : ""}${seitText(e.seit)}</span></li>`)
           .join("")}</ul></div>`;
     });
     ziel.innerHTML = teile.length ? teile.join("")
       : `<span class="leer">Alle Schiffe sind im Einsatz.</span>`;
+    const anzahl = k => (d.gruppen[k] || []).length;
+    setzeZahl("werft", anzahl("werft"));
+    setzeZahl("abgestellt", GRUPPEN.reduce((n, [k]) => n + (k === "werft" ? 0 : anzahl(k)), 0));
   } catch (e) {
     ziel.innerHTML = `<span class="leer">Die Flottenübersicht ist gerade nicht erreichbar.</span>`;
   }
@@ -793,12 +1085,65 @@ async function ladeLive() {
       </div>`;
     }).join("");
     zeichneAndere(d);
+    setzeZahl("linie", LIVE_LINIEN.reduce((n, l) =>
+      n + (d.linien[l] ? 1 + (d.linien[l].weitere || []).length : 0), 0));
+    setzeZahl("andere", Object.values(d.andere_linien || {}).reduce((n, x) => n + x.length, 0)
+      + (d.linie_unklar || []).length);
     document.getElementById("stand").textContent =
       `Letzte AIS-Meldung ${uhr(d.letzte_meldung)} Uhr · Seite aktualisiert ${uhr(d.stand)} Uhr`;
   } catch (e) {
     warnung.innerHTML = `<div class="warnung">Die Live-Auskunft ist `
       + `gerade nicht erreichbar.</div>`;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Filter-Chips im Einstieg: Lage der Flotte zählen und filtern
+// ---------------------------------------------------------------------------
+const FILTER_TEXT = {
+  linie: "Schiffe auf den Linien 62 und 64",
+  andere: "Schiffe auf den anderen Linien",
+  abgestellt: "Abgestellte Schiffe",
+  werft: "Schiffe in der Werft",
+};
+function setzeZahl(k, n) {
+  const el = document.querySelector(`[data-zahl="${k}"]`);
+  if (el) el.textContent = n;
+}
+function setzeFilter(k) {
+  const bereich = document.getElementById("jetzt");
+  if (k) bereich.dataset.filter = k; else delete bereich.dataset.filter;
+  document.querySelectorAll(".status-chip").forEach(c =>
+    c.setAttribute("aria-pressed", String(c.dataset.filter === k)));
+  document.getElementById("filter-text").textContent = FILTER_TEXT[k] || "Alle Schiffe der Flotte";
+  document.getElementById("filter-weg").hidden = !k;
+}
+document.querySelectorAll(".status-chip").forEach(c => c.addEventListener("click", () => {
+  const k = c.getAttribute("aria-pressed") === "true" ? null : c.dataset.filter;
+  setzeFilter(k);
+  if (k) document.getElementById("jetzt").scrollIntoView({ block: "start" });
+}));
+document.getElementById("filter-weg").addEventListener("click", () => setzeFilter(null));
+
+// Kennzahlen im Einstieg: Ausfallquote je Linie, groß
+function zeichneKennzahlen(d) {
+  const q = (d.quoten || {}).ausfall || {};
+  const z = d.zeitraeume || {};
+  const teile = d.linien.map(l => {
+    const g = (q[l] || {}).gesamt, f = (q[l] || {}).fenster;
+    const wert = g && g.genug
+      ? `${eins(g.wert)}<small>%</small>` : `–`;
+    const text = g && g.genug
+      ? `der Fahrten ausgefallen seit ${datumLang(z.gesamt.von)}`
+        + (f && f.genug ? `<br>letzte ${d.fenster_tage} Tage: <strong>${eins(f.wert)} %</strong>` : "")
+      : "zu wenig auswertbare Tage";
+    return `<a class="kennzahl" href="#ausfaelle"><div class="kennzahl-kopf">`
+      + `<span class="nummer">${l}</span>${htmlText(LINIENNAME[l] || "")}</div>`
+      + `<div class="kennzahl-wert">${wert}</div><div class="kennzahl-text">${text}</div></a>`;
+  });
+  document.getElementById("kennzahlen").innerHTML = teile.join("")
+    + `<div class="kennzahlen-fuss">Mit Konfidenzintervall und Verlauf unter `
+    + `<a href="#ausfaelle">Ausfälle</a>.</div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -890,9 +1235,12 @@ async function ladeStatistik() {
       tbody.innerHTML = `<tr><td colspan="3"><span class="leer">`
         + `${htmlText(d.hinweis || "Keine Auswertung vorhanden.")}</span></td></tr>`;
       document.getElementById("datenbasis").innerHTML = "";
+      document.getElementById("kennzahlen").innerHTML =
+        `<div class="kennzahl"><span class="leer">${htmlText(d.hinweis || "Keine Auswertung vorhanden.")}</span></div>`;
       return;
     }
     STAT = d;
+    zeichneKennzahlen(d);
     zeichneDatenbasis(d);
     zeichneQuoten(d);
     zeichneSchiffsfehlen(d);
