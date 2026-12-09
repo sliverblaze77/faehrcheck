@@ -349,7 +349,11 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 .kopfnav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px;
                     height: 1px; background: var(--text); transform: scaleX(0);
                     transform-origin: left; transition: transform 180ms ease-out; }
-.kopfnav a:hover::after, .kopfnav a:focus-visible::after { transform: scaleX(1); }
+.kopfnav a:hover::after, .kopfnav a:focus-visible::after,
+.kopfnav a[aria-current="page"]::after { transform: scaleX(1); }
+[data-seite][hidden] { display: none; }
+.abschnitt.erste { border-top: 0; margin-top: 0; padding-top: 40px; }
+#analyse #schiffsfehlen-bereich { margin-bottom: 24px; }
 .live-punkt { width: 8px; height: 8px; border-radius: 50%; background: var(--gut);
               animation: puls 2.4s ease-in-out infinite; }
 @keyframes puls { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
@@ -480,8 +484,10 @@ th { color: var(--gedaempft); }
   .kopfleiste .huelle { height: 54px; }
   .marke svg { width: 30px; height: 30px; }
   .marke { font-size: 13px; }
-  .kopfnav { gap: 14px; font-size: 13px; }
-  .kopfnav .nur-breit { display: none; }
+  .kopfnav { gap: 12px; font-size: 13px; }
+}
+@media (max-width: 420px) {
+  .kopfleiste .marke > span { display: none; }
   .kopfleiste .beta-marke { display: none; }
   .einstieg { padding-top: 30px; }
   .unterzeile { font-size: 0.95rem; margin-top: 18px; }
@@ -500,7 +506,7 @@ th { color: var(--gedaempft); }
 <body>
 <header class="kopfleiste">
   <div class="huelle">
-    <a href="#" class="marke" aria-label="Fährcheck Finkenwerder, zum Seitenanfang">
+    <a href="/" class="marke" aria-label="Fährcheck Finkenwerder, zum Seitenanfang">
       <svg viewBox="0 0 64 64" aria-hidden="true">
 <rect width="64" height="64" rx="14" fill="#1c3a50"></rect>
 <svg x="3" y="33" width="58" height="23.1" viewBox="28 170 1612 642">
@@ -528,17 +534,17 @@ th { color: var(--gedaempft); }
       <span>Fährcheck<strong>Finkenwerder<span class="beta-marke">BETA</span></strong></span>
     </a>
     <nav class="kopfnav" aria-label="Abschnitte">
-      <a href="#jetzt"><span class="live-punkt" aria-hidden="true"></span>Live</a>
-      <a href="#ausfaelle">Ausfälle</a>
-      <a href="#flotte" class="nur-breit">Flotte</a>
-      <a href="#methode">Methodik</a>
+      <a href="/" data-ziel="start"><span class="live-punkt" aria-hidden="true"></span>Live</a>
+      <a href="/analyse" data-ziel="analyse">Analyse</a>
+      <a href="/flotte" data-ziel="flotte">Flotte</a>
+      <a href="/methodik" data-ziel="methodik">Methodik</a>
     </nav>
   </div>
 </header>
 
 <main class="huelle">
 
-<section class="einstieg" aria-labelledby="seitentitel">
+<section class="einstieg" data-seite="start" aria-labelledby="seitentitel">
   <h1 class="titel" id="seitentitel">
     <span class="zeile"><span>Fähren ab</span></span>
     <span class="zeile"><span>Finkenwerder</span></span>
@@ -548,11 +554,11 @@ th { color: var(--gedaempft); }
     öffentlichen AIS-Positionsdaten ermittelt.</p>
   <p class="beta-hinweis einblenden" role="note">Testbetrieb: Die Angaben sind
     <strong>nicht von der HADAG bestätigt</strong>, einzelne Fahrten können
-    falsch eingestuft sein. <a href="#methode">Wie die Zahlen entstehen</a></p>
+    falsch eingestuft sein. <a href="/methodik">Wie die Zahlen entstehen</a></p>
 
 </section>
 
-<section class="abschnitt" id="jetzt" aria-labelledby="jetzt-titel">
+<section class="abschnitt" id="jetzt" data-seite="start" aria-labelledby="jetzt-titel">
   <h2 class="sr" id="jetzt-titel">Jetzt auf der Elbe</h2>
 
   <div id="live-warnung"></div>
@@ -580,8 +586,8 @@ th { color: var(--gedaempft); }
   </div>
 </section>
 
-<section class="abschnitt" id="ausfaelle" aria-labelledby="ausfaelle-titel">
-  <h2 class="abschnitt-titel" id="ausfaelle-titel">Ausfälle</h2>
+<section class="abschnitt" id="ausfaelle" data-seite="start" aria-labelledby="ausfaelle-titel">
+  <h2 class="abschnitt-titel" id="ausfaelle-titel">Zuverlässigkeit</h2>
   <p class="abschnitt-unterzeile">Anteil der planmäßigen Fahrten, die nicht
     stattgefunden haben, nur aus Tagen mit vollständiger Datenerfassung.</p>
 
@@ -606,7 +612,7 @@ th { color: var(--gedaempft); }
     planmäßigen Fahrten, nur aus Tagen mit vollständiger Datenerfassung. In
     Klammern das 95-%-Konfidenzintervall: der Bereich, in dem die tatsächliche
     Quote bei dieser Datenlage mit hoher Wahrscheinlichkeit liegt.
-    <a href="#methode">Wie diese Zahlen entstehen</a></p>
+    <a href="/methodik">Wie diese Zahlen entstehen</a></p>
 </div>
 
 </div>
@@ -628,6 +634,13 @@ th { color: var(--gedaempft); }
 
 </div>
 </div>
+
+</section>
+
+<section class="abschnitt" id="analyse" data-seite="analyse" aria-labelledby="analyse-titel">
+  <h1 class="abschnitt-titel" id="analyse-titel">Analyse</h1>
+  <p class="abschnitt-unterzeile">Wann Fahrten ausfallen und wie stark es dabei auf
+    die Zahl der eingesetzten Schiffe ankommt.</p>
 
 <section id="schiffsfehlen-bereich" hidden>
 <h2>Ausfälle, wenn ein Schiff fehlt</h2>
@@ -674,8 +687,8 @@ th { color: var(--gedaempft); }
 </div>
 </section>
 
-<section class="abschnitt" id="flotte" aria-labelledby="flotte-titel">
-  <h2 class="abschnitt-titel" id="flotte-titel">Flotte</h2>
+<section class="abschnitt" id="flotte" data-seite="flotte" aria-labelledby="flotte-titel">
+  <h1 class="abschnitt-titel" id="flotte-titel">Flotte</h1>
   <p class="abschnitt-unterzeile">Welches Schiff wie lange und auf welcher Linie im Einsatz war.</p>
 <div class="schmal">
 <div>
@@ -746,8 +759,8 @@ th { color: var(--gedaempft); }
 </div>
 </section>
 
-<section class="abschnitt schmal" id="methode" aria-labelledby="methode-titel">
-  <h2 class="abschnitt-titel" id="methode-titel">Methodik</h2>
+<section class="abschnitt schmal" id="methode" data-seite="methodik" aria-labelledby="methode-titel">
+  <h1 class="abschnitt-titel" id="methode-titel">Methodik</h1>
   <p class="abschnitt-unterzeile">Wie diese Zahlen entstehen und wo sie sich nachprüfen lassen.</p>
 <h2>Wie diese Zahlen entstehen</h2>
 <div class="karte" id="methode-text">
@@ -1991,19 +2004,48 @@ function ranglisteSteuerung() {
   document.getElementById("rang-bis").addEventListener("change", neu);
 }
 
-ladeLive();
-ladeFlotte();
+// ---------------------------------------------------------------------------
+// Seiten: Start (Live und Zuverlässigkeit), Analyse, Flotte, Methodik.
+// Eine HTML-Datei, die Seite ergibt sich aus dem Pfad (oder #name in der Vorschau).
+// Geladen wird nur, was die gezeigte Seite braucht.
+// ---------------------------------------------------------------------------
+const SEITEN = {
+  start: { titel: "Fährcheck Finkenwerder (Beta)",
+           laden: () => { ladeLive(); ladeFlotte(); ladeVerlauf();
+                          setInterval(ladeLive, AKTUALISIERUNG_MS);
+                          setInterval(ladeFlotte, AKTUALISIERUNG_MS); } },
+  analyse: { titel: "Analyse – Fährcheck Finkenwerder",
+             laden: () => { heatmapSteuerung(); ladeHeatmap(); } },
+  flotte: { titel: "Flotte – Fährcheck Finkenwerder",
+            laden: () => { ranglisteSteuerung(); ladeRangliste(); netzSteuerung(); ladeNetz(); } },
+  methodik: { titel: "Methodik – Fährcheck Finkenwerder", laden: () => {} },
+};
+function aktuelleSeite() {
+  const h = location.hash.slice(1);
+  if (SEITEN[h]) return h;
+  const p = location.pathname.replace(/\/+$/, "").split("/").pop();
+  return SEITEN[p] ? p : "start";
+}
+const geladen = new Set();
+function zeigeSeite() {
+  const seite = aktuelleSeite();
+  let erste = true;
+  document.querySelectorAll("[data-seite]").forEach(el => {
+    el.hidden = el.dataset.seite !== seite;
+    el.classList.toggle("erste", !el.hidden && erste && el.classList.contains("abschnitt"));
+    if (!el.hidden) erste = false;
+  });
+  document.querySelectorAll(".kopfnav a").forEach(a => {
+    if (a.dataset.ziel === seite) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+  document.title = SEITEN[seite].titel;
+  if (!geladen.has(seite)) { geladen.add(seite); SEITEN[seite].laden(); }
+}
+window.addEventListener("hashchange", () => { zeigeSeite(); window.scrollTo(0, 0); });
 ladeStatistik();
-ladeVerlauf();
-heatmapSteuerung();
-ladeHeatmap();
-netzSteuerung();
-ladeNetz();
-ranglisteSteuerung();
-ladeRangliste();
-setInterval(ladeLive, AKTUALISIERUNG_MS);
-setInterval(ladeFlotte, AKTUALISIERUNG_MS);
 setInterval(ladeStatistik, 60 * 60 * 1000);
+zeigeSeite();
 </script>
 </body>
 </html>
