@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-<rect width="64" height="64" rx="14" fill="#111111"></rect>
+<rect width="64" height="64" rx="14" fill="#1c3a50"></rect>
 <svg x="3" y="33" width="58" height="23.1" viewBox="28 170 1612 642">
 <clipPath id="c"><path d="M68,725 L68,680 C72,630 88,585 120,545 C148,510 180,478 215,458 L600,458 L600,548 L1540,548 L1540,600 L1502,660 L1627,660 L1596,725 Z"></path></clipPath>
-<path d="M40,725 L1596,725 C1560,770 1520,800 1440,800 L70,800 Q40,800 40,770 Z" fill="#FFFFFF"></path>
-<path d="M68,725 L68,680 C72,630 88,585 120,545 C148,510 180,478 215,458 L600,458 L600,548 L1540,548 L1540,600 L1502,660 L1627,660 L1596,725 Z" fill="#FFFFFF"></path>
-<path d="M0,478 L355,478 C350,505 325,545 297,580 L0,580 Z" fill="#FFFFFF" clip-path="url(#c)"></path>
-<path d="M0,440 L600,440 L600,478 L0,478 Z" fill="#FFFFFF" clip-path="url(#c)"></path>
-<polygon points="775,548 1540,548 1540,600 775,600" fill="#FFFFFF"></polygon>
-<polygon points="630,600 840,600 840,660 630,660" fill="#111111"></polygon>
-<polygon points="870,600 1080,600 1080,660 870,660" fill="#111111"></polygon>
-<polygon points="1110,600 1320,600 1320,660 1110,660" fill="#111111"></polygon>
-<polygon points="1350,600 1540,600 1502,660 1350,660" fill="#111111"></polygon>
-<polygon points="280,336 698,330 625,458 280,458" fill="#FFFFFF"></polygon>
-<polygon points="300,350 440,350 440,405 300,405" fill="#111111"></polygon>
-<polygon points="470,350 664,350 634,405 470,405" fill="#111111"></polygon>
-<polygon points="228,318 702,318 690,340 228,340" fill="#FFFFFF"></polygon>
-<polygon points="305,318 365,318 330,200 295,200" fill="#FFFFFF"></polygon>
-<polygon points="250,182 355,182 355,204 250,204" fill="#FFFFFF"></polygon>
+<path d="M40,725 L1596,725 C1560,770 1520,800 1440,800 L70,800 Q40,800 40,770 Z" fill="#e6f2f2"></path>
+<path d="M68,725 L68,680 C72,630 88,585 120,545 C148,510 180,478 215,458 L600,458 L600,548 L1540,548 L1540,600 L1502,660 L1627,660 L1596,725 Z" fill="#e6f2f2"></path>
+<path d="M0,478 L355,478 C350,505 325,545 297,580 L0,580 Z" fill="#e6f2f2" clip-path="url(#c)"></path>
+<path d="M0,440 L600,440 L600,478 L0,478 Z" fill="#e6f2f2" clip-path="url(#c)"></path>
+<polygon points="775,548 1540,548 1540,600 775,600" fill="#e6f2f2"></polygon>
+<polygon points="630,600 840,600 840,660 630,660" fill="#1c3a50"></polygon>
+<polygon points="870,600 1080,600 1080,660 870,660" fill="#1c3a50"></polygon>
+<polygon points="1110,600 1320,600 1320,660 1110,660" fill="#1c3a50"></polygon>
+<polygon points="1350,600 1540,600 1502,660 1350,660" fill="#1c3a50"></polygon>
+<polygon points="280,336 698,330 625,458 280,458" fill="#e6f2f2"></polygon>
+<polygon points="300,350 440,350 440,405 300,405" fill="#1c3a50"></polygon>
+<polygon points="470,350 664,350 634,405 470,405" fill="#1c3a50"></polygon>
+<polygon points="228,318 702,318 690,340 228,340" fill="#e6f2f2"></polygon>
+<polygon points="305,318 365,318 330,200 295,200" fill="#e6f2f2"></polygon>
+<polygon points="250,182 355,182 355,204 250,204" fill="#e6f2f2"></polygon>
 </svg>
-<circle cx="26" cy="24" r="3.5" fill="#F26B21"></circle>
-<path d="M26 15 A9 9 0 0 1 35 24" fill="none" stroke="#F26B21" stroke-width="4" stroke-linecap="round"></path>
-<path d="M26 8.5 A15.5 15.5 0 0 1 41.5 24" fill="none" stroke="#F26B21" stroke-width="4" stroke-linecap="round"></path>
+<circle cx="26" cy="24" r="3.5" fill="#d19a45"></circle>
+<path d="M26 15 A9 9 0 0 1 35 24" fill="none" stroke="#d19a45" stroke-width="4" stroke-linecap="round"></path>
+<path d="M26 8.5 A15.5 15.5 0 0 1 41.5 24" fill="none" stroke="#d19a45" stroke-width="4" stroke-linecap="round"></path>
 </svg>

@@ -8,6 +8,7 @@
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/static/site.webmanifest">
+<meta name="theme-color" content="#102332">
 <style>
 /* Schrift: Arimo, lokal ausgeliefert (SIL Open Font License, siehe fonts/OFL.txt) */
 @font-face {
@@ -333,7 +334,7 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 .marke { display: flex; align-items: center; gap: 12px; color: var(--text);
          text-decoration: none; font-size: 14px; line-height: 18px; flex: none; }
 .marke strong { display: block; font-weight: 700; }
-.marke svg { width: 36px; height: 36px; flex: none; }
+.marke svg { width: 38px; height: 38px; flex: none; border-radius: 9px; }
 .beta-marke {
   display: inline-block; border: 1px solid var(--beta-rand); color: var(--beta-text);
   font-weight: 700; letter-spacing: 0.12em; font-size: 0.68rem; line-height: 1;
@@ -354,9 +355,9 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 @keyframes puls { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 /* Einstieg */
-.einstieg { padding: 48px 0 8px; }
+.einstieg { padding: 40px 0 0; }
 .titel {
-  font-size: clamp(2.6rem, 8.4vw, 6rem); line-height: 0.93; font-weight: 400;
+  font-size: clamp(2.4rem, 6.4vw, 4.6rem); line-height: 0.95; font-weight: 400;
   letter-spacing: -0.045em; text-transform: uppercase; margin: 0;
 }
 .titel .zeile { display: block; overflow: hidden; }
@@ -376,8 +377,8 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 .beta-hinweis a { color: inherit; }
 
 /* Kennzahlen: Ausfallquote je Linie, groß */
-.kennzahlen { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 40px;
-              margin-top: 40px; border-top: 1px solid var(--linie); }
+.kennzahlen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px;
+              margin: 22px 0 8px; }
 .kennzahl { padding: 22px 0 6px; text-decoration: none; color: inherit; display: block; }
 .kennzahl-kopf { display: flex; align-items: baseline; gap: 10px; font-size: 0.88rem;
                  color: var(--gedaempft); }
@@ -427,6 +428,7 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 
 /* Große Abschnitte */
 .abschnitt { border-top: 1px solid var(--linie); margin-top: 56px; padding-top: 44px; }
+#jetzt.abschnitt { border-top: 0; margin-top: 8px; padding-top: 24px; }
 .abschnitt-titel {
   color: var(--text); font-size: clamp(2rem, 5vw, 3.6rem); line-height: 1; font-weight: 400;
   letter-spacing: -0.035em; text-transform: uppercase; margin: 0 0 6px;
@@ -523,14 +525,30 @@ th { color: var(--gedaempft); }
 <header class="kopfleiste">
   <div class="huelle">
     <a href="#" class="marke" aria-label="Fährcheck Finkenwerder, zum Seitenanfang">
-      <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-        <circle cx="18" cy="18" r="18" fill="#6f8593"/>
-        <circle cx="18" cy="18" r="14.5" fill="#657f8d"/>
-        <path d="M9 19.5h18l-2.2 3.6H11.4L9 19.5ZM12.5 19.5v-3.3h9.5v3.3M15 16.2v-2.4h4v2.4"
-              stroke="#102332" stroke-width="1.2" stroke-linejoin="round"/>
-        <path d="M9 26c1.8-1 3.6-1 5.4 0s3.6 1 5.4 0 3.6-1 5.4 0" stroke="#102332"
-              stroke-width="1.1" stroke-linecap="round"/>
-      </svg>
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+<rect width="64" height="64" rx="14" fill="#1c3a50"></rect>
+<svg x="3" y="33" width="58" height="23.1" viewBox="28 170 1612 642">
+<clipPath id="logo-clip-0"><path d="M68,725 L68,680 C72,630 88,585 120,545 C148,510 180,478 215,458 L600,458 L600,548 L1540,548 L1540,600 L1502,660 L1627,660 L1596,725 Z"></path></clipPath>
+<path d="M40,725 L1596,725 C1560,770 1520,800 1440,800 L70,800 Q40,800 40,770 Z" fill="#e6f2f2"></path>
+<path d="M68,725 L68,680 C72,630 88,585 120,545 C148,510 180,478 215,458 L600,458 L600,548 L1540,548 L1540,600 L1502,660 L1627,660 L1596,725 Z" fill="#e6f2f2"></path>
+<path d="M0,478 L355,478 C350,505 325,545 297,580 L0,580 Z" fill="#e6f2f2" clip-path="url(#logo-clip-0)"></path>
+<path d="M0,440 L600,440 L600,478 L0,478 Z" fill="#e6f2f2" clip-path="url(#logo-clip-0)"></path>
+<polygon points="775,548 1540,548 1540,600 775,600" fill="#e6f2f2"></polygon>
+<polygon points="630,600 840,600 840,660 630,660" fill="#1c3a50"></polygon>
+<polygon points="870,600 1080,600 1080,660 870,660" fill="#1c3a50"></polygon>
+<polygon points="1110,600 1320,600 1320,660 1110,660" fill="#1c3a50"></polygon>
+<polygon points="1350,600 1540,600 1502,660 1350,660" fill="#1c3a50"></polygon>
+<polygon points="280,336 698,330 625,458 280,458" fill="#e6f2f2"></polygon>
+<polygon points="300,350 440,350 440,405 300,405" fill="#1c3a50"></polygon>
+<polygon points="470,350 664,350 634,405 470,405" fill="#1c3a50"></polygon>
+<polygon points="228,318 702,318 690,340 228,340" fill="#e6f2f2"></polygon>
+<polygon points="305,318 365,318 330,200 295,200" fill="#e6f2f2"></polygon>
+<polygon points="250,182 355,182 355,204 250,204" fill="#e6f2f2"></polygon>
+</svg>
+<circle cx="26" cy="24" r="3.5" fill="#d19a45"></circle>
+<path d="M26 15 A9 9 0 0 1 35 24" fill="none" stroke="#d19a45" stroke-width="4" stroke-linecap="round"></path>
+<path d="M26 8.5 A15.5 15.5 0 0 1 41.5 24" fill="none" stroke="#d19a45" stroke-width="4" stroke-linecap="round"></path>
+</svg>
       <span>Fährcheck<strong>Finkenwerder<span class="beta-marke">BETA</span></strong></span>
     </a>
     <nav class="kopfnav" aria-label="Abschnitte">
@@ -556,10 +574,6 @@ th { color: var(--gedaempft); }
     <strong>nicht von der HADAG bestätigt</strong>, einzelne Fahrten können
     falsch eingestuft sein. <a href="#methode">Wie die Zahlen entstehen</a></p>
 
-  <div class="kennzahlen einblenden" id="kennzahlen" aria-live="polite">
-    <div class="kennzahl"><span class="leer">Ausfallquoten werden geladen …</span></div>
-  </div>
-
   <div class="chips-zeile" role="group" aria-label="Flotte nach Lage filtern">
     <button type="button" class="status-chip" data-filter="linie" aria-pressed="false">
       <span class="links"><span class="sp p-gut"></span>Linien 62 und 64</span>
@@ -577,7 +591,7 @@ th { color: var(--gedaempft); }
 </section>
 
 <section class="abschnitt" id="jetzt" aria-labelledby="jetzt-titel">
-  <h2 class="abschnitt-titel" id="jetzt-titel">Jetzt auf der Elbe</h2>
+  <h2 class="sr" id="jetzt-titel">Jetzt auf der Elbe</h2>
   <div class="filter-zeile">
     <span id="filter-text">Alle Schiffe der Flotte</span>
     <button type="button" class="textknopf" id="filter-weg" hidden>Filter aufheben</button>
@@ -613,16 +627,23 @@ th { color: var(--gedaempft); }
   <p class="abschnitt-unterzeile">Anteil der planmäßigen Fahrten, die nicht
     stattgefunden haben, nur aus Tagen mit vollständiger Datenerfassung.</p>
 
+  <div class="kennzahlen" id="kennzahlen" aria-live="polite">
+    <div class="kennzahl"><span class="leer">Ausfallquoten werden geladen …</span></div>
+  </div>
+
 <div class="zwei-spalten">
 <div>
-<h2>Ausfallquote je Linie</h2>
+<h2>Datengrundlage</h2>
 <div class="karte">
   <div class="datenbasis" id="datenbasis"><span class="leer">wird geladen …</span></div>
-  <table id="quoten">
-    <thead><tr><th>Linie</th><th id="kopf-gesamt">Gesamtzeitraum</th>
-      <th id="kopf-fenster">Letzte 28 Tage</th></tr></thead>
-    <tbody><tr><td colspan="3"><span class="leer">wird geladen …</span></td></tr></tbody>
-  </table>
+  <details class="tabellenansicht">
+    <summary>Werte als Tabelle</summary>
+    <div class="tabellenrolle"><table id="quoten">
+      <thead><tr><th>Linie</th><th id="kopf-gesamt">Gesamtzeitraum</th>
+        <th id="kopf-fenster">Letzte 28 Tage</th></tr></thead>
+      <tbody><tr><td colspan="3"><span class="leer">wird geladen …</span></td></tr></tbody>
+    </table></div>
+  </details>
   <p class="hinweis" id="quoten-hinweis">Anteil der ausgefallenen an allen
     planmäßigen Fahrten, nur aus Tagen mit vollständiger Datenerfassung. In
     Klammern das 95-%-Konfidenzintervall: der Bereich, in dem die tatsächliche
@@ -868,13 +889,30 @@ th { color: var(--gedaempft); }
   <div class="huelle">
     <div class="fuss-raster">
       <div class="marke">
-        <svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
-          <circle cx="18" cy="18" r="18" fill="#6a8593"/>
-          <path d="M9 19.5h18l-2.2 3.6H11.4L9 19.5ZM12.5 19.5v-3.3h9.5v3.3M15 16.2v-2.4h4v2.4"
-                stroke="#102332" stroke-width="1.2" stroke-linejoin="round"/>
-          <path d="M9 26c1.8-1 3.6-1 5.4 0s3.6 1 5.4 0 3.6-1 5.4 0" stroke="#102332"
-                stroke-width="1.1" stroke-linecap="round"/>
-        </svg>
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+<rect width="64" height="64" rx="14" fill="#1c3a50"></rect>
+<svg x="3" y="33" width="58" height="23.1" viewBox="28 170 1612 642">
+<clipPath id="logo-clip-1"><path d="M68,725 L68,680 C72,630 88,585 120,545 C148,510 180,478 215,458 L600,458 L600,548 L1540,548 L1540,600 L1502,660 L1627,660 L1596,725 Z"></path></clipPath>
+<path d="M40,725 L1596,725 C1560,770 1520,800 1440,800 L70,800 Q40,800 40,770 Z" fill="#e6f2f2"></path>
+<path d="M68,725 L68,680 C72,630 88,585 120,545 C148,510 180,478 215,458 L600,458 L600,548 L1540,548 L1540,600 L1502,660 L1627,660 L1596,725 Z" fill="#e6f2f2"></path>
+<path d="M0,478 L355,478 C350,505 325,545 297,580 L0,580 Z" fill="#e6f2f2" clip-path="url(#logo-clip-1)"></path>
+<path d="M0,440 L600,440 L600,478 L0,478 Z" fill="#e6f2f2" clip-path="url(#logo-clip-1)"></path>
+<polygon points="775,548 1540,548 1540,600 775,600" fill="#e6f2f2"></polygon>
+<polygon points="630,600 840,600 840,660 630,660" fill="#1c3a50"></polygon>
+<polygon points="870,600 1080,600 1080,660 870,660" fill="#1c3a50"></polygon>
+<polygon points="1110,600 1320,600 1320,660 1110,660" fill="#1c3a50"></polygon>
+<polygon points="1350,600 1540,600 1502,660 1350,660" fill="#1c3a50"></polygon>
+<polygon points="280,336 698,330 625,458 280,458" fill="#e6f2f2"></polygon>
+<polygon points="300,350 440,350 440,405 300,405" fill="#1c3a50"></polygon>
+<polygon points="470,350 664,350 634,405 470,405" fill="#1c3a50"></polygon>
+<polygon points="228,318 702,318 690,340 228,340" fill="#e6f2f2"></polygon>
+<polygon points="305,318 365,318 330,200 295,200" fill="#e6f2f2"></polygon>
+<polygon points="250,182 355,182 355,204 250,204" fill="#e6f2f2"></polygon>
+</svg>
+<circle cx="26" cy="24" r="3.5" fill="#d19a45"></circle>
+<path d="M26 15 A9 9 0 0 1 35 24" fill="none" stroke="#d19a45" stroke-width="4" stroke-linecap="round"></path>
+<path d="M26 8.5 A15.5 15.5 0 0 1 41.5 24" fill="none" stroke="#d19a45" stroke-width="4" stroke-linecap="round"></path>
+</svg>
         <span>Fährcheck<strong>Finkenwerder</strong></span>
       </div>
       <div>Daten: öffentliche AIS-Positionsmeldungen,<br>Fahrplan aus HVV-GTFS</div>
@@ -1129,23 +1167,25 @@ document.getElementById("filter-weg").addEventListener("click", () => setzeFilte
 
 // Kennzahlen im Einstieg: Ausfallquote je Linie, groß
 function zeichneKennzahlen(d) {
-  const q = (d.quoten || {}).ausfall || {};
-  const z = d.zeitraeume || {};
+  const q = d.quoten || {}, z = d.zeitraeume || {};
   const teile = d.linien.map(l => {
-    const g = (q[l] || {}).gesamt, f = (q[l] || {}).fenster;
-    const wert = g && g.genug
-      ? `${eins(g.wert)}<small>%</small>` : `–`;
-    const text = g && g.genug
-      ? `der Fahrten ausgefallen seit ${datumLang(z.gesamt.von)}`
-        + (f && f.genug ? `<br>letzte ${d.fenster_tage} Tage: <strong>${eins(f.wert)} %</strong>` : "")
-      : "zu wenig auswertbare Tage";
-    return `<a class="kennzahl" href="#ausfaelle"><div class="kennzahl-kopf">`
+    const a = (q.ausfall || {})[l] || {}, fr = (q.zu_frueh || {})[l] || {};
+    const g = a.gesamt, f = a.fenster;
+    const ki = e => `${spanneText(e.ki_unten, e.ki_oben)} %`;
+    const wert = g && g.genug ? `${eins(g.wert)}<small>%</small>` : "–";
+    let text = "zu wenig auswertbare Tage";
+    if (g && g.genug) {
+      text = `der Fahrten ausgefallen seit ${datumLang(z.gesamt.von)}`
+        + `<br>Intervall ${ki(g)}`
+        + (f && f.genug ? `<br>letzte ${d.fenster_tage} Tage: <strong>${eins(f.wert)} %</strong> (${ki(f)})` : "")
+        + (fr.gesamt && fr.gesamt.genug && fr.gesamt.wert != null
+           ? `<br>dazu ${eins(fr.gesamt.wert)} % zu früh abgelegt` : "");
+    }
+    return `<div class="kennzahl"><div class="kennzahl-kopf">`
       + `<span class="nummer">${l}</span>${htmlText(LINIENNAME[l] || "")}</div>`
-      + `<div class="kennzahl-wert">${wert}</div><div class="kennzahl-text">${text}</div></a>`;
+      + `<div class="kennzahl-wert">${wert}</div><div class="kennzahl-text">${text}</div></div>`;
   });
-  document.getElementById("kennzahlen").innerHTML = teile.join("")
-    + `<div class="kennzahlen-fuss">Mit Konfidenzintervall und Verlauf unter `
-    + `<a href="#ausfaelle">Ausfälle</a>.</div>`;
+  document.getElementById("kennzahlen").innerHTML = teile.join("");
 }
 
 // ---------------------------------------------------------------------------
