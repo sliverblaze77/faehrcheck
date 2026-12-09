@@ -391,40 +391,6 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 .kennzahlen-fuss { grid-column: 1 / -1; font-size: 0.82rem; color: var(--gedaempft);
                    padding: 6px 0 0; }
 
-/* Filter-Chips: Wo ist die Flotte gerade? */
-.chips-zeile { margin-top: 36px; display: grid; grid-template-columns: repeat(4, 1fr);
-               gap: 12px; }
-.status-chip {
-  font: inherit; font-size: 0.86rem; color: var(--text); background: none; cursor: pointer;
-  border: 1px solid var(--rand); border-radius: 0; padding: 9px 12px; min-height: 40px;
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  text-align: left; transition: border-color 160ms ease-out;
-  animation: einblenden 250ms ease-out backwards;
-}
-.status-chip:nth-child(1) { animation-delay: 450ms; }
-.status-chip:nth-child(2) { animation-delay: 510ms; }
-.status-chip:nth-child(3) { animation-delay: 570ms; }
-.status-chip:nth-child(4) { animation-delay: 630ms; }
-.status-chip:hover { border-color: var(--gedaempft); }
-.status-chip[aria-pressed="true"] { border-color: var(--text); }
-.status-chip:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
-.status-chip .links { display: inline-flex; align-items: center; gap: 8px; }
-.status-chip .zahl { font-variant-numeric: tabular-nums; }
-.sp { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
-.p-gut { background: var(--gut); } .z-gut { color: var(--gut); }
-.p-welle { background: var(--welle); } .z-welle { color: var(--welle); }
-.p-amber { background: var(--unbekannt); } .z-amber { color: var(--unbekannt); }
-.p-werft { background: var(--werft); } .z-werft { color: var(--werft); }
-.filter-zeile { display: flex; justify-content: space-between; align-items: center;
-                gap: 12px; margin: 14px 0 0; font-size: 0.82rem; color: var(--gedaempft);
-                min-height: 28px; }
-.filter-zeile .textknopf[hidden] { display: none; }
-
-/* Filter: nur den gewählten Teil der Flotte zeigen */
-#jetzt[data-filter="linie"]      [data-teil]:not([data-teil~="linie"]),
-#jetzt[data-filter="andere"]     [data-teil]:not([data-teil~="andere"]),
-#jetzt[data-filter="abgestellt"] [data-teil]:not([data-teil~="abgestellt"]),
-#jetzt[data-filter="werft"]      [data-teil]:not([data-teil~="werft"]) { display: none; }
 
 /* Große Abschnitte */
 .abschnitt { border-top: 1px solid var(--linie); margin-top: 56px; padding-top: 44px; }
@@ -439,11 +405,23 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 .zwei-spalten > * { min-width: 0; }
 @media (min-width: 980px) {
   .zwei-spalten { grid-template-columns: 1fr 1fr; align-items: start; }
-  #live.raster { grid-template-columns: 1fr 1fr; }
   .raster.drei { grid-template-columns: repeat(4, 1fr); }
 }
 
-/* Live-Karten */
+/* Live-Karten: 62 und 64 immer nebeneinander */
+#live.raster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 700px) {
+  #live.raster { gap: 10px; }
+  #live .karte { padding: 14px 12px; }
+  #live .schiffsname { font-size: clamp(0.95rem, 4.4vw, 1.25rem); letter-spacing: 0; }
+  #live .linienkopf { flex-wrap: wrap; gap: 4px 8px; }
+  #live .ziel { font-size: 0.8rem; }
+  #live .weitere-titel { font-size: 0.7rem; }
+  #jetzt.abschnitt { padding-top: 4px; }
+  #live .weitere li { flex-direction: column; gap: 0; padding: 4px 0; }
+  #live .weitere .was { text-align: left; font-size: 0.82rem; }
+  #live .zustand { font-size: 0.85rem; }
+}
 #live .karte { min-height: 100%; }
 .weitere-titel { letter-spacing: 0.08em; }
 
@@ -508,8 +486,6 @@ th { color: var(--gedaempft); }
   .einstieg { padding-top: 30px; }
   .unterzeile { font-size: 0.95rem; margin-top: 18px; }
   .kennzahlen { gap: 0 18px; margin-top: 28px; }
-  .chips-zeile { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .status-chip { font-size: 0.82rem; padding: 8px 10px; }
   .abschnitt { margin-top: 40px; padding-top: 30px; }
   .schiffsname { font-size: 1.6rem; }
   .fuss-raster { grid-template-columns: 1fr 1fr; }
@@ -574,39 +550,21 @@ th { color: var(--gedaempft); }
     <strong>nicht von der HADAG bestätigt</strong>, einzelne Fahrten können
     falsch eingestuft sein. <a href="#methode">Wie die Zahlen entstehen</a></p>
 
-  <div class="chips-zeile" role="group" aria-label="Flotte nach Lage filtern">
-    <button type="button" class="status-chip" data-filter="linie" aria-pressed="false">
-      <span class="links"><span class="sp p-gut"></span>Linien 62 und 64</span>
-      <span class="zahl z-gut" data-zahl="linie">–</span></button>
-    <button type="button" class="status-chip" data-filter="andere" aria-pressed="false">
-      <span class="links"><span class="sp p-welle"></span>Andere Linien</span>
-      <span class="zahl z-welle" data-zahl="andere">–</span></button>
-    <button type="button" class="status-chip" data-filter="abgestellt" aria-pressed="false">
-      <span class="links"><span class="sp p-amber"></span>Abgestellt</span>
-      <span class="zahl z-amber" data-zahl="abgestellt">–</span></button>
-    <button type="button" class="status-chip" data-filter="werft" aria-pressed="false">
-      <span class="links"><span class="sp p-werft"></span>In der Werft</span>
-      <span class="zahl z-werft" data-zahl="werft">–</span></button>
-  </div>
 </section>
 
 <section class="abschnitt" id="jetzt" aria-labelledby="jetzt-titel">
   <h2 class="sr" id="jetzt-titel">Jetzt auf der Elbe</h2>
-  <div class="filter-zeile">
-    <span id="filter-text">Alle Schiffe der Flotte</span>
-    <button type="button" class="textknopf" id="filter-weg" hidden>Filter aufheben</button>
-  </div>
 
   <div id="live-warnung"></div>
 
-  <div data-teil="linie">
+  <div>
     <h2>Die nächste Fähre ab Finkenwerder</h2>
     <div id="live" class="raster">
       <div class="karte"><span class="leer">wird geladen …</span></div>
     </div>
   </div>
 
-  <div data-teil="andere">
+  <div>
     <h2>Schiffe auf den anderen Linien</h2>
     <div id="andere" class="raster drei">
       <div class="karte klein-karte"><span class="leer">wird geladen …</span></div>
@@ -616,7 +574,7 @@ th { color: var(--gedaempft); }
       „Linie unklar“.</p>
   </div>
 
-  <div data-teil="abgestellt werft">
+  <div>
     <h2>Schiffe außer Dienst</h2>
     <div class="karte" id="ausser-dienst"><span class="leer">wird geladen …</span></div>
   </div>
@@ -1061,17 +1019,13 @@ async function ladeFlotte() {
     }
     const teile = GRUPPEN.filter(([k]) => (d.gruppen[k] || []).length).map(([k, titel]) => {
       const liste = d.gruppen[k];
-      const teil = k === "werft" ? "werft" : "abgestellt";
-      return `<div class="gruppe" data-teil="${teil}"><h3>${titel} <span class="klein">· ${liste.length}</span></h3>`
+      return `<div class="gruppe"><h3>${titel} <span class="klein">· ${liste.length}</span></h3>`
         + `<ul class="weitere">${liste.map(e => `<li><span class="wer">${schiffsnameKurz(e)}</span>`
           + `<span class="was">${e.ort ? htmlText(e.ort) + " · " : ""}${seitText(e.seit)}</span></li>`)
           .join("")}</ul></div>`;
     });
     ziel.innerHTML = teile.length ? teile.join("")
       : `<span class="leer">Alle Schiffe sind im Einsatz.</span>`;
-    const anzahl = k => (d.gruppen[k] || []).length;
-    setzeZahl("werft", anzahl("werft"));
-    setzeZahl("abgestellt", GRUPPEN.reduce((n, [k]) => n + (k === "werft" ? 0 : anzahl(k)), 0));
   } catch (e) {
     ziel.innerHTML = `<span class="leer">Die Flottenübersicht ist gerade nicht erreichbar.</span>`;
   }
@@ -1125,10 +1079,6 @@ async function ladeLive() {
       </div>`;
     }).join("");
     zeichneAndere(d);
-    setzeZahl("linie", LIVE_LINIEN.reduce((n, l) =>
-      n + (d.linien[l] ? 1 + (d.linien[l].weitere || []).length : 0), 0));
-    setzeZahl("andere", Object.values(d.andere_linien || {}).reduce((n, x) => n + x.length, 0)
-      + (d.linie_unklar || []).length);
     document.getElementById("stand").textContent =
       `Letzte AIS-Meldung ${uhr(d.letzte_meldung)} Uhr · Seite aktualisiert ${uhr(d.stand)} Uhr`;
   } catch (e) {
@@ -1138,32 +1088,6 @@ async function ladeLive() {
 }
 
 // ---------------------------------------------------------------------------
-// Filter-Chips im Einstieg: Lage der Flotte zählen und filtern
-// ---------------------------------------------------------------------------
-const FILTER_TEXT = {
-  linie: "Schiffe auf den Linien 62 und 64",
-  andere: "Schiffe auf den anderen Linien",
-  abgestellt: "Abgestellte Schiffe",
-  werft: "Schiffe in der Werft",
-};
-function setzeZahl(k, n) {
-  const el = document.querySelector(`[data-zahl="${k}"]`);
-  if (el) el.textContent = n;
-}
-function setzeFilter(k) {
-  const bereich = document.getElementById("jetzt");
-  if (k) bereich.dataset.filter = k; else delete bereich.dataset.filter;
-  document.querySelectorAll(".status-chip").forEach(c =>
-    c.setAttribute("aria-pressed", String(c.dataset.filter === k)));
-  document.getElementById("filter-text").textContent = FILTER_TEXT[k] || "Alle Schiffe der Flotte";
-  document.getElementById("filter-weg").hidden = !k;
-}
-document.querySelectorAll(".status-chip").forEach(c => c.addEventListener("click", () => {
-  const k = c.getAttribute("aria-pressed") === "true" ? null : c.dataset.filter;
-  setzeFilter(k);
-  if (k) document.getElementById("jetzt").scrollIntoView({ block: "start" });
-}));
-document.getElementById("filter-weg").addEventListener("click", () => setzeFilter(null));
 
 // Kennzahlen im Einstieg: Ausfallquote je Linie, groß
 function zeichneKennzahlen(d) {
