@@ -866,7 +866,12 @@ def favicon():
 
 
 @app.get("/")
+@app.get("/analyse")
+@app.get("/flotte")
+@app.get("/methodik")
 def startseite() -> FileResponse:
+    # Eine Seite für alle Bereiche; welcher gezeigt wird, entscheidet das Skript am Pfad
+
     return FileResponse(os.path.join(HIER, "static", "index.html"))
 
 
