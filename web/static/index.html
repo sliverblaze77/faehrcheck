@@ -434,6 +434,7 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 .abschnitt-unterzeile { color: var(--gedaempft); margin: 10px 0 0; max-width: 640px;
                         font-size: 0.95rem; }
 .zwei-spalten { display: grid; grid-template-columns: 1fr; gap: 0 40px; }
+.zwei-spalten > * { min-width: 0; }
 @media (min-width: 980px) {
   .zwei-spalten { grid-template-columns: 1fr 1fr; align-items: start; }
   #live.raster { grid-template-columns: 1fr 1fr; }
