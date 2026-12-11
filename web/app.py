@@ -905,8 +905,13 @@ def verlauf() -> JSONResponse:
         if genug:
             e.update(wert=_wert(wert), ki_unten=_wert(ku), ki_oben=_wert(ko))
         linien[linie].append(e)
+    # Letzter ausgewerteter Tag: Die jüngste Woche ist meist noch nicht
+    # vorbei, die Seite kennzeichnet sie als laufend.
+    letzter = conn.execute("SELECT MAX(datum) FROM abgleich").fetchone()[0] \
+        if _hat_tabelle(conn, "abgleich") else None
     conn.close()
-    return JSONResponse({"linien": linien, "min_tage_woche": qb.MIN_TAGE_WOCHE})
+    return JSONResponse({"linien": linien, "min_tage_woche": qb.MIN_TAGE_WOCHE,
+                         "letzter_tag": letzter})
 
 
 # ---------------------------------------------------------------------------

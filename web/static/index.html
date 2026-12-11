@@ -627,6 +627,7 @@ th { color: var(--gedaempft); }
   <svg class="verlauf-svg" id="verlauf-svg" viewBox="0 0 700 260" role="img"
        aria-label="Ausfallquote je Kalenderwoche, Linien 62 und 64"></svg>
   <div class="verlauf-legende" id="verlauf-legende"></div>
+  <p class="klein" id="verlauf-stand"></p>
   <details class="tabellenansicht">
     <summary>Werte als Tabelle</summary>
     <div class="tabellenrolle"><table id="verlauf-tabelle"></table></div>
@@ -1922,8 +1923,16 @@ function zeichneVerlauf(d) {
   const x = i => L + (wochen.length === 1 ? iw / 2 : i * iw / (wochen.length - 1));
   const y = v => O + ih - (v / max) * ih;
   const index = new Map(wochen.map((w, i) => [w, i]));
-  const vonDerWoche = new Map();
-  for (const l of linien) for (const w of d.linien[l]) vonDerWoche.set(w.woche, w.von);
+  const vonDerWoche = new Map(), bisDerWoche = new Map();
+  for (const l of linien) for (const w of d.linien[l]) {
+    vonDerWoche.set(w.woche, w.von); bisDerWoche.set(w.woche, w.bis);
+  }
+  // Jüngste Woche, die noch läuft: ausgewertet nur bis letzter_tag
+  const letzteWoche = wochen[wochen.length - 1];
+  const laufend = d.letzter_tag && d.letzter_tag < bisDerWoche.get(letzteWoche)
+    ? letzteWoche : null;
+  const wocheText = wo => `Woche ab ${datumLang(vonDerWoche.get(wo))}`
+    + (wo === laufend ? ` (laufend, bis ${datumKurz(d.letzter_tag)})` : "");
 
   let s = "";
   const schritte = 5;
@@ -1959,7 +1968,7 @@ function zeichneVerlauf(d) {
           fill="none" stroke="${farbe}" stroke-width="2.2" stroke-linejoin="round"
           stroke-dasharray="${VERLAUF_STRICH[l] || ""}"/>`;
       for (const w of st) {
-        const t = `Linie ${l}, Woche ab ${datumLang(w.von)}: ${eins(w.wert)} % `
+        const t = `Linie ${l}, ${wocheText(w.woche)}: ${eins(w.wert)} % `
           + `(${spanneText(w.ki_unten, w.ki_oben)} %), ${w.tage} auswertbare Tage`;
         s += verlaufPunkt(l, x(index.get(w.woche)), y(w.wert), farbe, t);
       }
@@ -1978,7 +1987,9 @@ function zeichneVerlauf(d) {
     + `<span class="klein">Fläche: 95-%-Konfidenzintervall</span>`;
 
   const kopf = `<thead><tr><th>Woche ab</th>${linien.map(l => `<th>${l}</th>`).join("")}</tr></thead>`;
-  const zeilen = wochen.map(wo => `<tr><td>${datumLang(vonDerWoche.get(wo))}</td>${linien.map(l => {
+  const zeilen = wochen.map(wo => `<tr><td>${datumLang(vonDerWoche.get(wo))}`
+    + `${wo === laufend ? ` <span class="klein">(laufend, bis ${datumKurz(d.letzter_tag)})</span>` : ""}`
+    + `</td>${linien.map(l => {
     const w = d.linien[l].find(e => e.woche === wo);
     if (!w) return `<td>–</td>`;
     return w.genug
@@ -1986,6 +1997,10 @@ function zeichneVerlauf(d) {
       : `<td><span class="zu-wenig">${w.tage} Tag${w.tage === 1 ? "" : "e"}</span></td>`;
   }).join("")}</tr>`).join("");
   document.getElementById("verlauf-tabelle").innerHTML = kopf + `<tbody>${zeilen}</tbody>`;
+  document.getElementById("verlauf-stand").textContent = d.letzter_tag
+    ? `Ausgewertet bis ${datumLang(d.letzter_tag)}.`
+      + (laufend ? ` Der letzte Punkt ist die laufende Woche ab ${datumLang(vonDerWoche.get(laufend))}.` : "")
+    : "";
 }
 
 // ---------------------------------------------------------------------------
