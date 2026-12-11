@@ -255,6 +255,10 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
                                         var(--rand) 4px 5px);
   cursor: default;
 }
+.hm-tabelle td.ohne-daten { background: var(--rand); opacity: 0.45; cursor: default; }
+.hm-tabelle thead th.nicht-auswertbar { color: var(--gedaempft); }
+#hm.tage table.hm-tabelle { border-spacing: 2px; font-size: 0.74rem; }
+#hm.tage .hm-tabelle td.zelle { height: 24px; }
 .hm-tabelle td.summe { color: var(--gedaempft); font-variant-numeric: tabular-nums;
                        font-weight: 600; font-size: 0.74rem; }
 .hm-tabelle tfoot td { padding-top: 4px; color: var(--gedaempft); font-weight: 600;
@@ -270,6 +274,7 @@ table.hm-tabelle { border-collapse: separate; border-spacing: 3px; table-layout:
 .hm-legende .muster { display: inline-block; width: 16px; height: 12px; border-radius: 3px;
                       vertical-align: -2px; margin-right: 5px; border: 1px solid var(--rand); }
 .hm-legende .muster.null { background: var(--bg); }
+.hm-legende .muster.ohne-daten { background: var(--rand); opacity: 0.45; }
 .hm-legende .muster.ohne-plan {
   background: repeating-linear-gradient(135deg, transparent 0 3px, var(--rand) 3px 4px); }
 /* Weitere Schiffe im Umlauf und Schiffe der übrigen Linien */
@@ -622,6 +627,7 @@ th { color: var(--gedaempft); }
   <svg class="verlauf-svg" id="verlauf-svg" viewBox="0 0 700 260" role="img"
        aria-label="Ausfallquote je Kalenderwoche, Linien 62 und 64"></svg>
   <div class="verlauf-legende" id="verlauf-legende"></div>
+  <p class="klein" id="verlauf-stand"></p>
   <details class="tabellenansicht">
     <summary>Werte als Tabelle</summary>
     <div class="tabellenrolle"><table id="verlauf-tabelle"></table></div>
@@ -666,6 +672,7 @@ th { color: var(--gedaempft); }
     <label>Von<input type="date" id="hm-von"></label>
     <label>Bis<input type="date" id="hm-bis"></label>
     <div class="knopfgruppe" role="group" aria-label="Zeitraum">
+      <button type="button" data-tage="7" aria-pressed="false">7 Tage</button>
       <button type="button" data-tage="28" aria-pressed="false">28 Tage</button>
       <button type="button" data-tage="alle" aria-pressed="false">Gesamt</button>
     </div>
@@ -1274,48 +1281,79 @@ async function ladeHeatmap(von, bis) {
   }
 }
 
+// Spalten der Heatmap: Wochentage (lange Zeiträume) oder einzelne Kalendertage
+// (bis 14 Tage, ansicht "tage"). k ist der Schlüssel der Spalte in den Feldern.
+function hmSpalten() {
+  const d = hm.daten;
+  if (d.ansicht === "tage") {
+    return d.tage.map(t => {
+      const x = new Date(t.datum + "T12:00:00");
+      const wt = (x.getDay() + 6) % 7;
+      const tm = x.toLocaleDateString("de-DE", { day: "numeric", month: "numeric" });
+      return { k: t.datum, kopf: WOCHENTAGE[wt], unter: tm,
+               lang: `${WOCHENTAGE_LANG[wt]}, ${datumLang(t.datum)}`,
+               titel: t.auswertbar ? `${WOCHENTAGE_LANG[wt]}, ${datumLang(t.datum)}`
+                 : `${datumLang(t.datum)}: Datenerfassung unvollständig, nicht auswertbar`,
+               auswertbar: t.auswertbar };
+    });
+  }
+  return WOCHENTAGE.map((t, wt) => ({
+    k: String(wt), kopf: t, unter: `${d.tage_je_wochentag[wt]}×`, lang: WOCHENTAGE_LANG[wt],
+    titel: `${d.tage_je_wochentag[wt]} auswertbare ${WOCHENTAGE_LANG[wt]}e im Zeitraum`,
+    auswertbar: true, wt }));
+}
+
 // plan: Schlüssel -> geplante Fahrten; werte: Schlüssel -> {v (Quote), unklar, soll}
 function hmZellen() {
   const d = hm.daten;
   const plan = new Map(), werte = new Map();
   for (const z of d.linien[hm.linie] || []) {
-    const k = hmSchluessel(z.wt, z.h);
+    const k = hmSchluessel(d.ansicht === "tage" ? z.datum : z.wt, z.h);
     plan.set(k, z.soll);
     werte.set(k, { v: z.quote, unklar: z.quote_unklar, soll: z.soll });
   }
   return { plan, werte };
 }
 
-function hmDetailText(wt, h, w, soll) {
-  const tag = WOCHENTAGE_LANG[wt];
-  const anzahlTage = hm.daten.tage_je_wochentag[wt];
-  const tageText = `${anzahlTage} auswertbare${anzahlTage === 1 ? "r" : ""} ${tag}`
+function hmDetailText(s, h, w) {
+  const d = hm.daten;
+  const unklar = w && w.unklar != null
+    ? ` (bis zu ${eins(w.unklar)} %, wenn alle unklaren Fälle Ausfälle wären)` : "";
+  if (d.ansicht === "tage") {
+    return `${s.lang}, ${hmSpanne(h)}: ${eins(w.v)} % der planmäßigen Fahrten `
+      + `der Linie ${hm.linie} ausgefallen${unklar}`;
+  }
+  const anzahlTage = d.tage_je_wochentag[s.wt];
+  const tageText = `${anzahlTage} auswertbare${anzahlTage === 1 ? "r" : ""} ${s.lang}`
     + `${anzahlTage === 1 ? "" : "e"} im Zeitraum`;
   if (!w || w.v == null) {
-    return `${tag}, ${hmSpanne(h)}: zu wenig planmäßige Fahrten der Linie ${hm.linie} `
-      + `für eine Quote (unter ${hm.daten.min_soll_zelle}) · ${tageText}`;
+    return `${s.lang}, ${hmSpanne(h)}: zu wenig planmäßige Fahrten der Linie ${hm.linie} `
+      + `für eine Quote (unter ${d.min_soll_zelle}) · ${tageText}`;
   }
-  return `${tag}, ${hmSpanne(h)}: Ausfallquote ${eins(w.v)} % der Linie ${hm.linie}`
-    + `${w.unklar != null ? ` (bis zu ${eins(w.unklar)} %, wenn alle unklaren Fälle Ausfälle wären)` : ""}`
-    + ` · ${tageText}`;
+  return `${s.lang}, ${hmSpanne(h)}: Ausfallquote ${eins(w.v)} % der Linie ${hm.linie}`
+    + `${unklar} · ${tageText}`;
 }
 
 function zeichneHeatmap() {
   const d = hm.daten;
   if (!d) return;
+  const tageAnsicht = d.ansicht === "tage";
   document.getElementById("hm-titel").textContent = `Wann fällt die ${hm.linie} aus?`;
+  document.getElementById("hm").classList.toggle("tage", tageAnsicht);
 
+  const spalten = hmSpalten();
   const { plan, werte } = hmZellen();
   const tabelle = document.getElementById("hm-tabelle");
   const detail = document.getElementById("hm-detail");
 
   const stunden = Array.from(new Set(Array.from(plan.keys())
-    .map(k => Number(k.split("-")[1])))).sort((a, b) => hmReihenfolge(a) - hmReihenfolge(b));
+    .map(k => Number(k.split("-").pop())))).sort((a, b) => hmReihenfolge(a) - hmReihenfolge(b));
   if (!stunden.length) {
     tabelle.innerHTML = `<tbody><tr><td><span class="leer">Keine Fahrplanfahrten `
       + `an auswertbaren Tagen im gewählten Zeitraum.</span></td></tr></tbody>`;
     detail.textContent = "";
     document.getElementById("hm-legende").innerHTML = "";
+    document.getElementById("hm-erklaerung").textContent = "";
     return;
   }
 
@@ -1323,40 +1361,43 @@ function zeichneHeatmap() {
   for (const [k, w] of werte) if (plan.has(k) && w.v != null) max = Math.max(max, w.v);
 
   // Randwerte: Quote über die Zellen, gewichtet mit den Soll-Fahrten.
-  const tage = d.tage_je_wochentag;
   function rand(zellen) {
     let a = 0, n = 0;
-    for (const [wt, h] of zellen) {
-      const w = werte.get(hmSchluessel(wt, h));
+    for (const [sk, h] of zellen) {
+      const w = werte.get(hmSchluessel(sk, h));
       if (w && w.v != null) { a += w.v * w.soll; n += w.soll; }
     }
     return n ? Math.round(a / n) + " %" : "–";
   }
-  const zeilenRand = h => rand(WOCHENTAGE.map((_, wt) => [wt, h]));
-  const spaltenRand = wt => rand(stunden.map(h => [wt, h]));
-  const gesamtRand = () => rand(stunden.flatMap(h => WOCHENTAGE.map((_, wt) => [wt, h])));
+  const zeilenRand = h => rand(spalten.map(s => [s.k, h]));
+  const spaltenRand = s => rand(stunden.map(h => [s.k, h]));
+  const gesamtRand = () => rand(stunden.flatMap(h => spalten.map(s => [s.k, h])));
 
-  const kopf = `<thead><tr><th class="uhr" scope="col">Uhr</th>${WOCHENTAGE.map((t, wt) =>
-    `<th scope="col" title="${tage[wt]} auswertbare ${WOCHENTAGE_LANG[wt]}e im Zeitraum">${t}`
-    + `<span class="klein">${tage[wt]}×</span></th>`).join("")}`
+  const kopf = `<thead><tr><th class="uhr" scope="col">Uhr</th>${spalten.map(s =>
+    `<th scope="col" title="${htmlText(s.titel)}"${s.auswertbar ? "" : ' class="nicht-auswertbar"'}>`
+    + `${s.kopf}<span class="klein">${s.unter}</span></th>`).join("")}`
     + `<th class="summe" scope="col">Ø</th></tr></thead>`;
 
   const koerper = stunden.map(h => {
-    const zellen = WOCHENTAGE.map((_, wt) => {
-      const k = hmSchluessel(wt, h);
+    const zellen = spalten.map(s => {
+      const k = hmSchluessel(s.k, h);
+      if (!s.auswertbar) {
+        return `<td class="ohne-daten" title="${htmlText(s.titel)}">`
+          + `<span class="sr">nicht auswertbar</span></td>`;
+      }
       const soll = plan.get(k);
       if (!soll) {
-        return `<td class="ohne-plan" title="${WOCHENTAGE_LANG[wt]}, ${hmSpanne(h)}: `
+        return `<td class="ohne-plan" title="${htmlText(s.lang)}, ${hmSpanne(h)}: `
           + `keine Fahrplanfahrt"><span class="sr">kein Fahrplan</span></td>`;
       }
       const w = werte.get(k);
-      const text = hmDetailText(wt, h, w, soll);
+      const text = hmDetailText(s, h, w);
       const gewaehlt = hm.gewaehlt === k ? " gewaehlt" : "";
       if (!w || w.v == null) {
         return `<td class="zelle wenig${gewaehlt}" tabindex="0" data-k="${k}"
           title="${htmlText(text)}" aria-label="${htmlText(text)}">·</td>`;
       }
-      const v = w ? w.v : 0;
+      const v = w.v;
       // Farbstärke linear zum Wert; 0 bleibt neutral
       const anteil = max ? v / max : 0;
       const staerke = v ? Math.round(18 + 82 * anteil) : 0;
@@ -1372,13 +1413,15 @@ function zeichneHeatmap() {
       + `<td class="summe">${zeilenRand(h)}</td></tr>`;
   }).join("");
 
-  const fuss = `<tfoot><tr><td class="uhr">Ø</td>${WOCHENTAGE.map((_, wt) =>
-    `<td>${spaltenRand(wt)}</td>`).join("")}<td>${gesamtRand()}</td></tr></tfoot>`;
+  const fuss = `<tfoot><tr><td class="uhr">Ø</td>${spalten.map(s =>
+    `<td>${s.auswertbar ? spaltenRand(s) : ""}</td>`).join("")}<td>${gesamtRand()}</td></tr></tfoot>`;
   tabelle.innerHTML = kopf + `<tbody>${koerper}</tbody>` + fuss;
 
   if (hm.gewaehlt && plan.has(hm.gewaehlt)) {
-    const [wt, h] = hm.gewaehlt.split("-").map(Number);
-    detail.textContent = hmDetailText(wt, h, werte.get(hm.gewaehlt), plan.get(hm.gewaehlt));
+    const i = hm.gewaehlt.lastIndexOf("-");
+    const sk = hm.gewaehlt.slice(0, i), h = Number(hm.gewaehlt.slice(i + 1));
+    const s = spalten.find(x => x.k === sk);
+    detail.textContent = hmDetailText(s, h, werte.get(hm.gewaehlt));
   } else {
     hm.gewaehlt = null;
     detail.innerHTML = `<span class="klein">Feld antippen für Details.</span>`;
@@ -1388,18 +1431,31 @@ function zeichneHeatmap() {
   document.getElementById("hm-legende").innerHTML =
     `<span class="skala">0<span class="verlauf" aria-hidden="true"></span>${maxText}</span>`
     + `<span><span class="muster null" aria-hidden="true"></span>keine</span>`
-    + `<span><span class="muster null" aria-hidden="true"></span>· zu wenig Fahrten</span>`
+    + (tageAnsicht
+      ? (spalten.some(s => !s.auswertbar)
+        ? `<span><span class="muster ohne-daten" aria-hidden="true"></span>nicht auswertbar</span>` : "")
+      : `<span><span class="muster null" aria-hidden="true"></span>· zu wenig Fahrten</span>`)
     + `<span><span class="muster ohne-plan" aria-hidden="true"></span>kein Fahrplan</span>`;
 
   const zeitraum = `${datumLang(d.von)} bis ${datumLang(d.bis)}`;
   const basis = `Grundlage: ${d.tage_auswertbar} auswertbare von ${d.tage_gesamt} Tagen `
     + `im Zeitraum ${zeitraum}.`;
-  let text = `Ausfallquote der Linie ${hm.linie} in Prozent je Wochentag und Abfahrtsstunde `
-    + `am ersten Anleger: Anteil der ausgefallenen an allen planmäßigen Fahrten dieses `
-    + `Feldes. ${basis} Die Zahl unter dem Wochentag sagt, wie oft er darin vorkommt. `
-    + `Felder mit weniger als ${d.min_soll_zelle} planmäßigen Fahrten zeigen keine Quote, `
-    + `weil einzelne Fahrten sie zu stark bewegen würden. Einzelne Felder bleiben `
-    + `unsicher — belastbar sind die Quoten oben mit ihrem Intervall.`;
+  let text;
+  if (tageAnsicht) {
+    text = `Anteil der ausgefallenen Fahrten der Linie ${hm.linie} in Prozent je Tag und `
+      + `Abfahrtsstunde am ersten Anleger. ${basis} Bis ${d.max_tage_einzeln} Tage zeigt die `
+      + `Heatmap jeden Tag einzeln; je Feld sind es nur wenige Fahrten, ein Feld mit 25 % `
+      + `kann eine einzige ausgefallene Fahrt sein. Tage mit unvollständiger `
+      + `Datenerfassung bleiben leer. Für Muster nach Wochentag einen längeren Zeitraum wählen.`;
+  } else {
+    text = `Ausfallquote der Linie ${hm.linie} in Prozent je Wochentag und Abfahrtsstunde `
+      + `am ersten Anleger: Anteil der ausgefallenen an allen planmäßigen Fahrten dieses `
+      + `Feldes. ${basis} Die Zahl unter dem Wochentag sagt, wie oft er darin vorkommt. `
+      + `Felder mit weniger als ${d.min_soll_zelle} planmäßigen Fahrten zeigen keine Quote, `
+      + `weil einzelne Fahrten sie zu stark bewegen würden. Einzelne Felder bleiben `
+      + `unsicher — belastbar sind die Quoten oben mit ihrem Intervall. Bis `
+      + `14 Tage zeigt die Heatmap jeden Tag einzeln.`;
+  }
   text += ` Die Stunde nach Mitternacht zählt zum Verkehrstag davor.`;
   document.getElementById("hm-erklaerung").textContent = text;
 }
@@ -1867,8 +1923,16 @@ function zeichneVerlauf(d) {
   const x = i => L + (wochen.length === 1 ? iw / 2 : i * iw / (wochen.length - 1));
   const y = v => O + ih - (v / max) * ih;
   const index = new Map(wochen.map((w, i) => [w, i]));
-  const vonDerWoche = new Map();
-  for (const l of linien) for (const w of d.linien[l]) vonDerWoche.set(w.woche, w.von);
+  const vonDerWoche = new Map(), bisDerWoche = new Map();
+  for (const l of linien) for (const w of d.linien[l]) {
+    vonDerWoche.set(w.woche, w.von); bisDerWoche.set(w.woche, w.bis);
+  }
+  // Jüngste Woche, die noch läuft: ausgewertet nur bis letzter_tag
+  const letzteWoche = wochen[wochen.length - 1];
+  const laufend = d.letzter_tag && d.letzter_tag < bisDerWoche.get(letzteWoche)
+    ? letzteWoche : null;
+  const wocheText = wo => `Woche ab ${datumLang(vonDerWoche.get(wo))}`
+    + (wo === laufend ? ` (laufend, bis ${datumKurz(d.letzter_tag)})` : "");
 
   let s = "";
   const schritte = 5;
@@ -1904,7 +1968,7 @@ function zeichneVerlauf(d) {
           fill="none" stroke="${farbe}" stroke-width="2.2" stroke-linejoin="round"
           stroke-dasharray="${VERLAUF_STRICH[l] || ""}"/>`;
       for (const w of st) {
-        const t = `Linie ${l}, Woche ab ${datumLang(w.von)}: ${eins(w.wert)} % `
+        const t = `Linie ${l}, ${wocheText(w.woche)}: ${eins(w.wert)} % `
           + `(${spanneText(w.ki_unten, w.ki_oben)} %), ${w.tage} auswertbare Tage`;
         s += verlaufPunkt(l, x(index.get(w.woche)), y(w.wert), farbe, t);
       }
@@ -1923,7 +1987,9 @@ function zeichneVerlauf(d) {
     + `<span class="klein">Fläche: 95-%-Konfidenzintervall</span>`;
 
   const kopf = `<thead><tr><th>Woche ab</th>${linien.map(l => `<th>${l}</th>`).join("")}</tr></thead>`;
-  const zeilen = wochen.map(wo => `<tr><td>${datumLang(vonDerWoche.get(wo))}</td>${linien.map(l => {
+  const zeilen = wochen.map(wo => `<tr><td>${datumLang(vonDerWoche.get(wo))}`
+    + `${wo === laufend ? ` <span class="klein">(laufend, bis ${datumKurz(d.letzter_tag)})</span>` : ""}`
+    + `</td>${linien.map(l => {
     const w = d.linien[l].find(e => e.woche === wo);
     if (!w) return `<td>–</td>`;
     return w.genug
@@ -1931,6 +1997,10 @@ function zeichneVerlauf(d) {
       : `<td><span class="zu-wenig">${w.tage} Tag${w.tage === 1 ? "" : "e"}</span></td>`;
   }).join("")}</tr>`).join("");
   document.getElementById("verlauf-tabelle").innerHTML = kopf + `<tbody>${zeilen}</tbody>`;
+  document.getElementById("verlauf-stand").textContent = d.letzter_tag
+    ? `Ausgewertet bis ${datumLang(d.letzter_tag)}.`
+      + (laufend ? ` Der letzte Punkt ist die laufende Woche ab ${datumLang(vonDerWoche.get(laufend))}.` : "")
+    : "";
 }
 
 // ---------------------------------------------------------------------------

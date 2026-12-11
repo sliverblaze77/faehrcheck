@@ -9,7 +9,8 @@ Vier Endpunkte plus eine statische Seite:
                           für Gesamtzeitraum und letzte 28 Tage
   GET /api/heatmap        Ausfallquote bzw. Leerfahrten je Tag nach Wochentag
                           und Stunde für einen frei wählbaren Zeitraum
-                          (?von=…&bis=…), nur auswertbare Tage
+                          (?von=…&bis=…), nur auswertbare Tage; bis 14
+                          Tage je Kalendertag und Stunde
   GET /api/linieneinsatz  Fahrzeit der gefahrenen Fahrplanfahrten je Schiff und Linie
                           für einen frei wählbaren Zeitraum (?von=…&bis=…)
   GET /                   die Seite selbst
@@ -68,6 +69,11 @@ _IN_AUSFALL = "linie IN (" + ",".join("?" * len(LINIEN_AUSFALL)) + ")"
 ZEIGE_SCHIFFSFEHLEN = False
 # Heatmap: Zellen mit weniger Soll-Fahrten zeigen keine Quote.
 MIN_SOLL_ZELLE = 20
+# Bis zu so vielen Tagen zeigt die Heatmap jeden Kalendertag einzeln (Tag ×
+# Stunde) statt Wochentage zu mitteln. In so kurzen Zeiträumen hätte ein
+# Wochentagsfeld nie MIN_SOLL_ZELLE Fahrten; je Tag und Stunde gibt es keine
+# Mindestzahl, die Quote zeigt, was an diesem Tag geschah.
+MAX_TAGE_EINZELN = 14
 
 app = FastAPI(title="Fährinfo Finkenwerder", docs_url=None, redoc_url=None)
 
@@ -587,6 +593,13 @@ def heatmap(von: str | None = None, bis: str | None = None) -> JSONResponse:
     zukunft = ("AND (bewertung IS NULL OR bewertung NOT LIKE '%Zukunft%') "
                if "bewertung" in spalten else "")
 
+    if (bis_d - von_d).days + 1 <= MAX_TAGE_EINZELN:
+        antwort = _heatmap_tage(conn, zeitraum, nur, zukunft)
+        conn.close()
+        antwort.update({"von": von_d.isoformat(), "bis": bis_d.isoformat(),
+                        "erster_tag": erster, "letzter_tag": letzter})
+        return JSONResponse(antwort)
+
     linien: dict[str, list[dict]] = {l: [] for l in LINIEN_AUSFALL}
     for linie, wt, h, soll, aus, unklar in conn.execute(
             f"SELECT linie, {_WOCHENTAG}, {_stunde('soll_zeit')}, COUNT(*), "
@@ -615,6 +628,7 @@ def heatmap(von: str | None = None, bis: str | None = None) -> JSONResponse:
     conn.close()
 
     return JSONResponse({
+        "ansicht": "wochentag",
         "von": von_d.isoformat(),
         "bis": bis_d.isoformat(),
         "erster_tag": erster,
@@ -625,6 +639,47 @@ def heatmap(von: str | None = None, bis: str | None = None) -> JSONResponse:
         "min_soll_zelle": MIN_SOLL_ZELLE,
         "linien": linien,
     })
+
+
+def _heatmap_tage(conn: sqlite3.Connection, zeitraum: tuple[str, str],
+                  nur: str, zukunft: str) -> dict:
+    """Heatmap Tag × Stunde für kurze Zeiträume (bis MAX_TAGE_EINZELN Tage).
+
+    Je Kalendertag eine Spalte. Tage ohne volle Datenerfassung stehen mit
+    auswertbar = false in der Liste, aber ohne Felder: Dort wäre eine
+    fehlende Fahrt nicht von einer Empfangslücke zu unterscheiden. Je Feld
+    die Ausfallquote ohne Mindestzahl an Fahrten.
+    """
+    alle = [d for (d,) in conn.execute(
+        "SELECT DISTINCT datum FROM abgleich WHERE datum >= ? AND datum <= ? "
+        "ORDER BY datum", zeitraum)]
+    gut = {d for (d,) in conn.execute(
+        "SELECT DISTINCT datum FROM abgleich WHERE datum >= ? AND datum <= ? "
+        f"AND {nur}", zeitraum)}
+
+    linien: dict[str, list[dict]] = {l: [] for l in LINIEN_AUSFALL}
+    for linie, datum, h, soll, aus, unklar in conn.execute(
+            f"SELECT linie, datum, {_stunde('soll_zeit')}, COUNT(*), "
+            "SUM(status = 'ausgefallen'), SUM(status = 'unbekannt') "
+            f"FROM abgleich WHERE datum >= ? AND datum <= ? AND {_IN_AUSFALL} "
+            f"AND {nur} {zukunft}GROUP BY 1, 2, 3",
+            (*zeitraum, *LINIEN_AUSFALL)).fetchall():
+        linien[linie].append({
+            "datum": datum, "h": h, "soll": soll,
+            "quote": round(100 * (aus or 0) / soll, 1),
+            "quote_unklar": round(100 * ((aus or 0) + (unklar or 0)) / soll, 1)
+            if unklar else None,
+        })
+
+    return {
+        "ansicht": "tage",
+        "tage": [{"datum": d, "auswertbar": d in gut} for d in alle],
+        "tage_auswertbar": len(gut),
+        "tage_gesamt": len(alle),
+        "min_soll_zelle": 1,
+        "max_tage_einzeln": MAX_TAGE_EINZELN,
+        "linien": linien,
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -850,8 +905,13 @@ def verlauf() -> JSONResponse:
         if genug:
             e.update(wert=_wert(wert), ki_unten=_wert(ku), ki_oben=_wert(ko))
         linien[linie].append(e)
+    # Letzter ausgewerteter Tag: Die jüngste Woche ist meist noch nicht
+    # vorbei, die Seite kennzeichnet sie als laufend.
+    letzter = conn.execute("SELECT MAX(datum) FROM abgleich").fetchone()[0] \
+        if _hat_tabelle(conn, "abgleich") else None
     conn.close()
-    return JSONResponse({"linien": linien, "min_tage_woche": qb.MIN_TAGE_WOCHE})
+    return JSONResponse({"linien": linien, "min_tage_woche": qb.MIN_TAGE_WOCHE,
+                         "letzter_tag": letzter})
 
 
 # ---------------------------------------------------------------------------
