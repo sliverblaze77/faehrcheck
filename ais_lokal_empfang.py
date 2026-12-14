@@ -13,6 +13,11 @@ lesen diese Sicht, wenn sie mit `--tabelle positions_kombiniert` laufen.
 
 Die Tabelle `positions` und der aisstream-Tracker werden NICHT verändert.
 
+Ausdünnung (seit 14.12.2026): Je Schiff wird höchstens eine Meldung pro
+--min-fahrt-sek (in Fahrt) bzw. --min-halt-sek (Halt, sog < 0,5 kn)
+gespeichert. Ein Wechsel zwischen Fahrt und Halt wird immer gespeichert,
+damit An- und Ablegezeitpunkte nicht verloren gehen. 0 schaltet ab.
+
 Format wie in `positions`:
   * mmsi       TEXT
   * ship_name  Name aus der Flottenliste (über die MMSI)
@@ -75,6 +80,8 @@ VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 # Nur Positionsmeldungen (Class A 1–3, Class B 18/19). Typ 5 (Stammdaten)
 # hat keine Position und wird nicht gespeichert.
 POSITIONSTYPEN = {1, 2, 3, 18, 19}
+
+HALT_KN = 0.5   # wie Halteerkennung/Auswertungen: sog < 0,5 kn = Halt
 
 log = logging.getLogger("ais_lokal")
 
@@ -170,6 +177,26 @@ def zeile_bauen(teile, flotte):
     )
 
 
+class Ausduenner:
+    """Lässt je MMSI höchstens eine Meldung pro Intervall durch; ein Wechsel
+    zwischen Fahrt und Halt (oder unbekannter Geschwindigkeit) geht immer durch."""
+
+    def __init__(self, fahrt_s, halt_s):
+        self.fahrt_s = fahrt_s
+        self.halt_s = halt_s
+        self.letzte = {}            # mmsi -> (monotonic, zustand)
+
+    def behalten(self, mmsi, sog, jetzt):
+        zustand = None if sog is None else (sog < HALT_KN)
+        alt = self.letzte.get(mmsi)
+        if alt is not None and alt[1] == zustand:
+            abstand = self.halt_s if zustand else self.fahrt_s
+            if jetzt - alt[0] < abstand:
+                return False
+        self.letzte[mmsi] = (jetzt, zustand)
+        return True
+
+
 def main():
     ap = argparse.ArgumentParser(description="Lokaler AIS-Empfang per UDP -> SQLite")
     ap.add_argument("--db", default="/opt/hadag/hadag_ais.sqlite")
@@ -178,6 +205,10 @@ def main():
     ap.add_argument("--port", type=int, default=10110)
     ap.add_argument("--flotte", default="/opt/hadag/hadag_flotte_mmsi.csv")
     ap.add_argument("--commit-sek", type=float, default=10.0)
+    ap.add_argument("--min-fahrt-sek", type=float, default=10.0,
+                    help="Mindestabstand je Schiff in Fahrt (0 = alles speichern)")
+    ap.add_argument("--min-halt-sek", type=float, default=60.0,
+                    help="Mindestabstand je Schiff im Halt (0 = alles speichern)")
     ap.add_argument("--stille-min", type=float, default=10.0,
                     help="Warnung im Log, wenn so lange kein Datagramm ankam")
     ap.add_argument("--statistik-min", type=float, default=10.0)
@@ -204,9 +235,13 @@ def main():
         raise SystemExit(0)
     signal.signal(signal.SIGTERM, _stop)
 
-    stat = {"saetze": 0, "gespeichert": 0, "fremde_mmsi": 0, "fehler": 0}
+    log.info("Ausdünnung: Fahrt %.0f s, Halt %.0f s", args.min_fahrt_sek, args.min_halt_sek)
+
+    stat = {"saetze": 0, "gespeichert": 0, "fremde_mmsi": 0, "ausgeduennt": 0,
+            "fehler": 0}
     puffer = []
     zs = Zusammensetzer()
+    duenner = Ausduenner(args.min_fahrt_sek, args.min_halt_sek)
     letzter_empfang = time.monotonic()
     letzter_commit = time.monotonic()
     letzte_statistik = time.monotonic()
@@ -248,7 +283,10 @@ def main():
                     if zeile == "gefiltert":
                         stat["fremde_mmsi"] += 1
                     elif zeile:
-                        puffer.append(zeile)
+                        if duenner.behalten(zeile[0], zeile[5], jetzt):
+                            puffer.append(zeile)
+                        else:
+                            stat["ausgeduennt"] += 1
             elif not stille_gemeldet and jetzt - letzter_empfang >= args.stille_min * 60:
                 log.warning("Seit %.0f min kein Datagramm vom lokalen Empfänger.",
                             args.stille_min)
