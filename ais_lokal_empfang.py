@@ -17,6 +17,8 @@ Ausdünnung (seit 14.12.2026): Je Schiff wird höchstens eine Meldung pro
 --min-fahrt-sek (in Fahrt) bzw. --min-halt-sek (Halt, sog < 0,5 kn)
 gespeichert. Ein Wechsel zwischen Fahrt und Halt wird immer gespeichert,
 damit An- und Ablegezeitpunkte nicht verloren gehen. 0 schaltet ab.
+Seit 16.12.2026 standardmäßig aus (0/0): die Ausdünnung schadet der
+Halteerkennung.
 
 Format wie in `positions`:
   * mmsi       TEXT
@@ -205,9 +207,9 @@ def main():
     ap.add_argument("--port", type=int, default=10110)
     ap.add_argument("--flotte", default="/opt/hadag/hadag_flotte_mmsi.csv")
     ap.add_argument("--commit-sek", type=float, default=10.0)
-    ap.add_argument("--min-fahrt-sek", type=float, default=10.0,
+    ap.add_argument("--min-fahrt-sek", type=float, default=0.0,
                     help="Mindestabstand je Schiff in Fahrt (0 = alles speichern)")
-    ap.add_argument("--min-halt-sek", type=float, default=60.0,
+    ap.add_argument("--min-halt-sek", type=float, default=0.0,
                     help="Mindestabstand je Schiff im Halt (0 = alles speichern)")
     ap.add_argument("--stille-min", type=float, default=10.0,
                     help="Warnung im Log, wenn so lange kein Datagramm ankam")
