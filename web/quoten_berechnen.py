@@ -45,6 +45,7 @@ Ohne --von/--bis wird die Laufzeit nur für Tage ohne Eintrag berechnet.
 from __future__ import annotations
 
 import argparse
+import csv
 import math
 import os
 import random
@@ -76,7 +77,27 @@ AUSGENOMMEN = {
     "2026-10-25": "Zeitumstellung — Fahrplanzeiten ab Mitternacht nicht geprüft",
 }
 # Letzter Tag mit gültigem Soll je Linie; danach keine Quote für die Linie.
-LINIE_BIS = {"68": "2026-11-01"}   # fahrplan_68.csv gültig bis 01.11.2026
+# Für 68 aus fahrplan_68.csv: Ende der jüngsten Periode
+# (service_id 68_MOFR_<von>_<bis>). Neuer Aushang verlängert das automatisch.
+FAHRPLAN_68 = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                           "..", "fahrplan_68.csv")
+
+
+def _bis_68(pfad: str = FAHRPLAN_68) -> dict[str, str]:
+    try:
+        with open(pfad, encoding="utf-8", newline="") as f:
+            enden = {z["service_id"].rsplit("_", 1)[-1]
+                     for z in csv.DictReader(f)
+                     if z["service_id"].startswith("68_MOFR_")}
+    except OSError:
+        return {}
+    if not enden:
+        return {}
+    b = max(enden)
+    return {"68": f"{b[:4]}-{b[4:6]}-{b[6:]}"}
+
+
+LINIE_BIS = _bis_68()
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS tag_laufzeit (

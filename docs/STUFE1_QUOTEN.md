@@ -84,7 +84,7 @@ und `sudo systemctl restart hadag-web`.
 | Mindestumfang | 10 auswertbare Tage | `quoten_berechnen.py`: `MIN_TAGE` |
 | Linie 68 | Spanne aus zwei Methoden | `app.py`: `LINIE_68_MODUS = "spanne"` (oder `"untergrenze"`) |
 | 25.10.2026 | von den Quoten ausgenommen | `quoten_berechnen.py`: `AUSGENOMMEN` |
-| Linie 68 nach 01.11. | keine Quote ohne Soll | `quoten_berechnen.py`: `LINIE_BIS` — nach Eintrag des Winteraushangs anpassen |
+| Linie 68 nach Ende des jüngsten Aushangs | keine Quote ohne Soll | `quoten_berechnen.py`: `LINIE_BIS` wird aus `fahrplan_68.csv` gelesen (Ende der jüngsten Periode) |
 | Ausfälle bei fehlendem Schiff | berechnet, **nicht angezeigt** | `app.py`: `ZEIGE_SCHIFFSFEHLEN = False` |
 | Liste einzelner Ausfallfahrten | gab es auf der Seite nicht; nicht neu eingebaut | – |
 
