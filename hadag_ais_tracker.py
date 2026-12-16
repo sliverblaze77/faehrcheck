@@ -22,6 +22,13 @@ flotte_namen_angleichen.py einmal laufen lassen.
 Start unverändert:
     export AISSTREAM_API_KEY="dein-api-key"
     python3 hadag_ais_tracker.py
+
+Zweite Quelle (Open Waters, aisstream-kompatibel unter /v0/stream), parallel
+in eigene Tabelle — siehe hadag-ais-openwaters.service:
+    AIS_WS_URL=wss://ais.openwaters.io/v0/stream
+    AIS_API_KEY=ak1....            (openwaters_schluessel.sh)
+    AIS_TABELLE=positions_openwaters
+    AIS_USER_AGENT="faehrcheck/1.0 (+https://faehrcheck.de)"
 """
 
 import asyncio
@@ -38,7 +45,7 @@ import websockets
 # KONFIGURATION
 # ---------------------------------------------------------------------------
 
-API_KEY = os.environ.get("AISSTREAM_API_KEY", "")
+API_KEY = os.environ.get("AIS_API_KEY") or os.environ.get("AISSTREAM_API_KEY", "")
 
 HADAG_FLEET = {
     "211437160": "Altona",
@@ -73,8 +80,13 @@ HADAG_FLEET = {
 
 BOUNDING_BOX = [[[53.42, 9.70], [53.58, 10.10]]]
 
-DB_PATH = "hadag_ais.sqlite"
-WS_URL = "wss://stream.aisstream.io/v0/stream"
+DB_PATH = os.environ.get("AIS_DB", "hadag_ais.sqlite")
+WS_URL = os.environ.get("AIS_WS_URL", "wss://stream.aisstream.io/v0/stream")
+# Zieltabelle; Standard positions (aisstream). Zweite Quelle -> eigene Tabelle.
+TABELLE = os.environ.get("AIS_TABELLE", "positions")
+if not TABELLE.isidentifier():
+    sys.exit(f"Fehler: ungültiger Tabellenname {TABELLE!r}")
+USER_AGENT = os.environ.get("AIS_USER_AGENT")
 
 # Watchdog: Nach so vielen Sekunden ohne Nachricht gilt die Leitung als tot.
 # Tagsüber kommen im Sekundentakt Daten; 120 s Stille ist bereits anormal,
@@ -104,7 +116,7 @@ def init_db(path: str) -> sqlite3.Connection:
     conn = sqlite3.connect(path)
     conn.execute(
         """
-        CREATE TABLE IF NOT EXISTS positions (
+        CREATE TABLE IF NOT EXISTS {TABELLE} (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             mmsi TEXT NOT NULL,
             ship_name TEXT,
@@ -112,9 +124,10 @@ def init_db(path: str) -> sqlite3.Connection:
             lat REAL, lon REAL, sog REAL, cog REAL,
             heading REAL, nav_status INTEGER, raw_json TEXT
         )
-        """
+        """.format(TABELLE=TABELLE)
     )
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_mmsi_ts ON positions (mmsi, ts_utc)")
+    idx = "idx_mmsi_ts" if TABELLE == "positions" else f"idx_{TABELLE}_mmsi_ts"
+    conn.execute(f"CREATE INDEX IF NOT EXISTS {idx} ON {TABELLE} (mmsi, ts_utc)")
     conn.commit()
     return conn
 
@@ -130,7 +143,7 @@ def save_position(conn: sqlite3.Connection, msg: dict) -> None:
     meta = msg.get("MetaData", {})
     rep = msg.get("Message", {}).get("PositionReport", {})
     conn.execute(
-        "INSERT INTO positions (mmsi, ship_name, ts_utc, lat, lon, sog, cog, "
+        f"INSERT INTO {TABELLE} (mmsi, ship_name, ts_utc, lat, lon, sog, cog, "
         "heading, nav_status, raw_json) VALUES (?,?,?,?,?,?,?,?,?,?)",
         (
             str(meta.get("MMSI", "")),
@@ -150,6 +163,21 @@ def save_position(conn: sqlite3.Connection, msg: dict) -> None:
 # ---------------------------------------------------------------------------
 
 
+def verbinde():
+    """websockets.connect mit eigenem User-Agent (Open Waters verlangt einen).
+
+    user_agent_header gibt es ab websockets 10.x; ältere Versionen nehmen
+    den Header über extra_headers.
+    """
+    kw = dict(ping_interval=20, ping_timeout=20, close_timeout=10)
+    if not USER_AGENT:
+        return websockets.connect(WS_URL, **kw)
+    try:
+        return websockets.connect(WS_URL, user_agent_header=USER_AGENT, **kw)
+    except TypeError:
+        return websockets.connect(WS_URL, extra_headers={"User-Agent": USER_AGENT}, **kw)
+
+
 async def track_once(conn: sqlite3.Connection) -> None:
     """Eine Verbindung. Kehrt zurück (oder wirft), damit main() neu verbindet.
 
@@ -164,9 +192,7 @@ async def track_once(conn: sqlite3.Connection) -> None:
     if HADAG_FLEET:
         subscription["FiltersShipMMSI"] = list(HADAG_FLEET.keys())
 
-    async with websockets.connect(
-        WS_URL, ping_interval=20, ping_timeout=20, close_timeout=10
-    ) as ws:
+    async with verbinde() as ws:
         await ws.send(json.dumps(subscription))
         log.info("Verbunden. Abonniert: %s Schiffe.", len(HADAG_FLEET) or "alle")
 
@@ -210,10 +236,11 @@ async def track_once(conn: sqlite3.Connection) -> None:
 
 async def main() -> None:
     if not API_KEY:
-        sys.exit("Fehler: AISSTREAM_API_KEY nicht gesetzt.")
+        sys.exit("Fehler: AIS_API_KEY bzw. AISSTREAM_API_KEY nicht gesetzt.")
 
     conn = init_db(DB_PATH)
-    log.info("Datenbank: %s", os.path.abspath(DB_PATH))
+    log.info("Datenbank: %s, Tabelle %s, Quelle %s",
+             os.path.abspath(DB_PATH), TABELLE, WS_URL)
 
     backoff = 5
     while True:

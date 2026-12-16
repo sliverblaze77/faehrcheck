@@ -1,0 +1,23 @@
+[Unit]
+Description=HADAG AIS Open Waters (Parallelbetrieb zu aisstream, Tabelle positions_openwaters)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hadag
+Group=hadag
+WorkingDirectory=/opt/hadag
+Environment=PYTHONUNBUFFERED=1
+Environment=AIS_DB=/opt/hadag/hadag_ais.sqlite
+Environment=AIS_WS_URL=wss://ais.openwaters.io/v0/stream
+Environment=AIS_TABELLE=positions_openwaters
+Environment="AIS_USER_AGENT=faehrcheck/1.0 (+https://faehrcheck.de)"
+# AIS_API_KEY=ak1.... (von openwaters_schluessel.sh), nur für hadag lesbar
+EnvironmentFile=/opt/hadag/.openwaters/env
+ExecStart=/opt/hadag/venv/bin/python /opt/hadag/hadag_ais_tracker.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
