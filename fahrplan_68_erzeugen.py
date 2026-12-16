@@ -125,10 +125,18 @@ WINTER26_A_NACH_T = [
     ("22.10", "22.17"),
 ]
 
+# --- Winter 2026/27: 13.12.2026–13.02.2027 ---------------------------------
+# Quelle: hvv-Linienfahrplan F68, gültig 13.12.2026–13.02.2027 (von GQ am
+# 16.12.2026 bereitgestellt). Fahrten identisch mit Winter 2026.
+# Periode beginnt am 12.12. (Sa, ohne Betrieb), damit keine Lücke entsteht.
+W27_T_NACH_A = WINTER26_T_NACH_A
+W27_A_NACH_T = WINTER26_A_NACH_T
+
 # (Kürzel für trip_id, gültig von, gültig bis, T->A, A->T)
 PERIODEN = [
     ("",    "20260330", "20261101", SOMMER26_T_NACH_A, SOMMER26_A_NACH_T),
     ("W26", "20261102", "20261211", WINTER26_T_NACH_A, WINTER26_A_NACH_T),
+    ("W27", "20261212", "20270213", W27_T_NACH_A, W27_A_NACH_T),
 ]
 
 
