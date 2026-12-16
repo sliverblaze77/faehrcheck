@@ -17,7 +17,7 @@ Ergebnis:
                             mit Linie, Haltestelle, Zeit und Fahrt-ID
 
 Aufruf:
-    python3 gtfs_faehre_filter.py
+    python3 gtfs_faehre_filter.py [JJJJMMTT]   (Prüftag, Standard: heute)
 """
 
 import csv
@@ -133,3 +133,51 @@ with open(out_path, encoding="utf-8", newline="") as f:
 print("\nFahrten je Linie (über alle Verkehrstage):")
 for line, trips in sorted(per_line_trips.items()):
     print(f"    Linie {line:<6} {len(trips):>5} Fahrten")
+
+# ---------------------------------------------------------------------------
+# 6. Gültigkeit prüfen: deckt der Datensatz den Prüftag ab?
+# ---------------------------------------------------------------------------
+# Prüftag = erstes Argument (JJJJMMTT), sonst heute. Gezählt werden die
+# Soll-Fahrten je Linie an diesem Tag laut calendar.txt/calendar_dates.txt.
+# 0 Fahrten bei 62/64 heißt: Datensatz veraltet oder Fahrplanwechsel fehlt.
+from datetime import date, datetime  # noqa: E402
+
+pruef = sys.argv[1] if len(sys.argv) > 1 else date.today().strftime("%Y%m%d")
+pruef_d = datetime.strptime(pruef, "%Y%m%d").date()
+wtag = ["monday", "tuesday", "wednesday", "thursday", "friday",
+        "saturday", "sunday"][pruef_d.weekday()]
+
+aktiv = set()
+spanne_von, spanne_bis = None, None
+faehr_services = set(trip_to_service.values())
+if os.path.exists(path("calendar.txt")):
+    with open(path("calendar.txt"), encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            if r["service_id"] not in faehr_services:
+                continue
+            von, bis = r["start_date"], r["end_date"]
+            spanne_von = min(spanne_von or von, von)
+            spanne_bis = max(spanne_bis or bis, bis)
+            if von <= pruef <= bis and r.get(wtag) == "1":
+                aktiv.add(r["service_id"])
+if os.path.exists(path("calendar_dates.txt")):
+    with open(path("calendar_dates.txt"), encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            if r["service_id"] not in faehr_services:
+                continue
+            d = r["date"]
+            spanne_von = min(spanne_von or d, d)
+            spanne_bis = max(spanne_bis or d, d)
+            if d == pruef:
+                (aktiv.add if r["exception_type"] == "1" else aktiv.discard)(r["service_id"])
+
+print(f"\nGültigkeit der Fähr-Services: {spanne_von} bis {spanne_bis}")
+print(f"Soll-Fahrten am {pruef_d:%d.%m.%Y} ({wtag}):")
+je_linie = defaultdict(int)
+for tid, sid in trip_to_service.items():
+    if sid in aktiv:
+        je_linie[ferry_route_ids[trip_to_route[tid]]] += 1
+for line in sorted(set(ferry_route_ids.values())):
+    print(f"    Linie {line:<6} {je_linie.get(line, 0):>5} Fahrten")
+if spanne_bis and spanne_bis < pruef:
+    print("WARNUNG: Datensatz endet vor dem Prüftag — neuen GTFS-Datensatz holen.")

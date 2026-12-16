@@ -181,6 +181,12 @@ die letzten Minuten aus der Tracker-Datenbank.
 einmal von Hand starten. Sonst rechnet die Seite gegen einen veralteten
 Soll-Fahrplan und meldet Ausfälle, die keine sind.
 
+Kontrolle: `gtfs_faehre_filter.py` gibt am Ende die Gültigkeit der
+Fähr-Services und die Soll-Fahrten je Linie für heute aus (anderer Tag:
+`python3 gtfs_faehre_filter.py 20261216`). Zeigen 62/64 dort 0 Fahrten,
+ist der Datensatz veraltet. Linie 68 fehlt im HVV-GTFS; ihr Fahrplan steht
+in `fahrplan_68_erzeugen.py` und muss ebenfalls je Aushang ergänzt werden.
+
 ---
 
 ## Schritt 8: Später ins öffentliche Netz
