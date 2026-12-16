@@ -125,20 +125,18 @@ WINTER26_A_NACH_T = [
     ("22.10", "22.17"),
 ]
 
-# --- Jahresfahrplan 2027: 13.12.2026–11.12.2027 ----------------------------
-# Quelle: Linienfahrplan F68 Mo–Fr, Jahresfahrplan 13.12.2026–11.12.2027
-# (abgeglichen am 16.12.2026 über nimmbus.de/fahrplanbuch, 68H-1 / 68R-1).
-# Teufelsbrück -> Airbus unverändert zu Winter 2026. Airbus -> Teufelsbrück
-# neu: letzte Fahrt 22.56 (an 23.03), fährt weiter nach Landungsbrücken.
+# --- Winter 2026/27: 13.12.2026–13.02.2027 ---------------------------------
+# Quelle: hvv-Linienfahrplan F68, gültig 13.12.2026–13.02.2027 (von GQ am
+# 16.12.2026 bereitgestellt). Fahrten identisch mit Winter 2026.
 # Periode beginnt am 12.12. (Sa, ohne Betrieb), damit keine Lücke entsteht.
-J27_T_NACH_A = WINTER26_T_NACH_A
-J27_A_NACH_T = WINTER26_A_NACH_T + [("22.56", "23.03")]
+W27_T_NACH_A = WINTER26_T_NACH_A
+W27_A_NACH_T = WINTER26_A_NACH_T
 
 # (Kürzel für trip_id, gültig von, gültig bis, T->A, A->T)
 PERIODEN = [
     ("",    "20260330", "20261101", SOMMER26_T_NACH_A, SOMMER26_A_NACH_T),
     ("W26", "20261102", "20261211", WINTER26_T_NACH_A, WINTER26_A_NACH_T),
-    ("J27", "20261212", "20271211", J27_T_NACH_A, J27_A_NACH_T),
+    ("W27", "20261212", "20270213", W27_T_NACH_A, W27_A_NACH_T),
 ]
 
 
