@@ -8,8 +8,8 @@ HADAG bestätigt**.
 
 | Bereich | Endpunkt | Grundlage |
 | --- | --- | --- |
-| Nächste Fähre ab Finkenwerder (62, 64) mit weiteren Schiffen im Umlauf | `/api/live` | Tracker, letzte 45 min |
-| Schiffe auf den anderen Linien (61, 65, 68, 72, 73, 75) | `/api/live` | Tracker, letzte 45 min |
+| Nächste Fähre ab Finkenwerder (62, 64) mit weiteren Schiffen im Umlauf | `/api/live` | alle AIS-Quellen (aisstream, lokal, Open Waters), letzte 45 min |
+| Schiffe auf den anderen Linien (61, 65, 68, 72, 73, 75) | `/api/live` | alle AIS-Quellen (aisstream, lokal, Open Waters), letzte 45 min |
 | Schiffe außer Dienst: Betriebshof, Liegeplatz, Werft | `/api/flotte` | letzte Position je Schiff (bis 60 Tage) |
 | Ausfallquote 62 und 64 mit 95-%-Intervall | `/api/statistik` | nächtliche Auswertung |
 | Ausfallquote je Kalenderwoche (62, 64) | `/api/verlauf` | nächtliche Auswertung |
@@ -69,7 +69,9 @@ export AISSTREAM_API_KEY=...        # nie ins Repository
 ./venv/bin/uvicorn app:app --app-dir web --host 127.0.0.1 --port 8000
 ```
 
-Umgebungsvariablen: `HADAG_TRACKER_DB`, `HADAG_APP_DB`, `HADAG_TRACKER_SKRIPT`.
+Umgebungsvariablen: `HADAG_TRACKER_DB`, `HADAG_APP_DB`, `HADAG_TRACKER_SKRIPT`,
+`HADAG_LIVE_TABELLEN` (Quellen für Live und Flotte, Standard
+`positions,positions_lokal,positions_openwaters`).
 
 Impressum und Datenschutz (`/impressum`, `/datenschutz`) füllt der Server aus
 `web/betreiber.json` (Vorlage `web/betreiber.example.json`). Die Datei steht
