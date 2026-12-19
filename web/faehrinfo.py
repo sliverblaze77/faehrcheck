@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import bisect
 import math
+import os
 import sqlite3
 import unicodedata
 from collections import defaultdict
@@ -510,6 +511,8 @@ def parse_ts(raw: str) -> datetime:
     Format in der Datenbank: '2026-09-12 20:03:11.123456789 +0000 UTC'.
     """
     raw = raw.split(" +0000")[0].replace("T", " ")
+    # ISO-Schreibweisen anderer Quellen: '...Z' bzw. '...+00:00'
+    raw = raw.removesuffix("Z").removesuffix("+00:00").strip()
     if "." in raw:
         d, f = raw.split(".")
         dt = datetime.strptime(f"{d}.{f[:6]}", "%Y-%m-%d %H:%M:%S.%f")
@@ -556,15 +559,53 @@ class Ping:
     sog: float
 
 
+# Quellen der Live-Auskunft (/api/live, /api/flotte). Fehlt eine Tabelle,
+# wird sie übersprungen; so fällt die Seite nicht aus, wenn eine Quelle
+# (z. B. aisstream, abgeschaltet 31.12.2026) nichts mehr liefert.
+# Die nächtliche Auswertung ist davon nicht berührt (TABELLE in
+# web/nacht_auswertung.sh).
+LIVE_TABELLEN = tuple(
+    t.strip() for t in os.environ.get(
+        "HADAG_LIVE_TABELLEN",
+        "positions,positions_lokal,positions_openwaters").split(",")
+    if t.strip().isidentifier())
+
+
+def live_quellen(conn: sqlite3.Connection) -> list[tuple[str, str]]:
+    """Vorhandene Live-Tabellen mit ihrem Datums-Trennzeichen (' ' oder 'T').
+
+    ts_utc ist TEXT und wird per String-Vergleich gefiltert. aisstream und
+    der lokale Empfänger schreiben 'YYYY-MM-DD HH:MM:SS…'; schreibt eine
+    Quelle ISO mit 'T', muss das Vergleichspräfix dazu passen.
+    """
+    quellen = []
+    for t in LIVE_TABELLEN:
+        if not conn.execute("SELECT 1 FROM sqlite_master WHERE type IN "
+                            "('table','view') AND name = ?", (t,)).fetchone():
+            continue
+        z = conn.execute(f"SELECT ts_utc FROM {t} ORDER BY rowid DESC "
+                         "LIMIT 1").fetchone()
+        trenner = "T" if z and len(z[0]) > 10 and z[0][10] == "T" else " "
+        quellen.append((t, trenner))
+    return quellen
+
+
+def praefix_fuer(dt: datetime, trenner: str) -> str:
+    """utc_praefix() im Format der jeweiligen Tabelle."""
+    return utc_praefix(dt).replace(" ", trenner, 1)
+
+
 def lade_pings(conn: sqlite3.Connection, von: datetime,
                bis: datetime) -> dict[str, list[Ping]]:
-    """Meldungen im Zeitfenster, je Schiff und zeitlich sortiert."""
-    rows = conn.execute(
-        "SELECT ship_name, ts_utc, lat, lon, sog FROM positions "
-        "WHERE ts_utc >= ? AND ts_utc < ? AND lat IS NOT NULL "
-        "AND lon IS NOT NULL",
-        (utc_praefix(von), utc_praefix(bis)),
-    ).fetchall()
+    """Meldungen im Zeitfenster aus allen Live-Quellen, je Schiff sortiert."""
+    rows = []
+    for tabelle, tr in live_quellen(conn):
+        rows += conn.execute(
+            f"SELECT ship_name, ts_utc, lat, lon, sog FROM {tabelle} "
+            "WHERE ts_utc >= ? AND ts_utc < ? AND lat IS NOT NULL "
+            "AND lon IS NOT NULL",
+            (praefix_fuer(von, tr), praefix_fuer(bis, tr)),
+        ).fetchall()
     je_schiff: dict[str, list[Ping]] = defaultdict(list)
     for name, ts, lat, lon, sog in rows:
         try:

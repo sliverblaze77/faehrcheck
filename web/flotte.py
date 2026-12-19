@@ -69,23 +69,26 @@ def liegeort(lat: float, lon: float) -> tuple[str, dict] | None:
 def letzte_positionen(conn: sqlite3.Connection, flotte: dict[str, str],
                       jetzt: datetime) -> dict[str, fi.Ping]:
     """Je Schiffsname die jüngste Meldung der letzten SUCHE_TAGE Tage."""
-    grenze = fi.utc_praefix(jetzt - timedelta(days=SUCHE_TAGE))
+    von = jetzt - timedelta(days=SUCHE_TAGE)
+    quellen = fi.live_quellen(conn)
     ergebnis: dict[str, fi.Ping] = {}
     for mmsi, name in flotte.items():
-        zeile = conn.execute(
-            "SELECT ts_utc, lat, lon, sog FROM positions WHERE mmsi = ? "
-            "AND ts_utc >= ? AND ts_utc <= ? AND lat IS NOT NULL AND lon IS NOT NULL "
-            "ORDER BY ts_utc DESC LIMIT 1",
-            (str(mmsi), grenze, fi.utc_praefix(jetzt))).fetchone()
-        if not zeile:
-            continue
-        try:
-            ping = fi.Ping(fi.parse_ts(zeile[0]), zeile[1], zeile[2], zeile[3] or 0.0)
-        except ValueError:
-            continue
-        alt = ergebnis.get(name)
-        if alt is None or ping.zeit > alt.zeit:
-            ergebnis[name] = ping
+        for tabelle, tr in quellen:
+            zeile = conn.execute(
+                f"SELECT ts_utc, lat, lon, sog FROM {tabelle} WHERE mmsi = ? "
+                "AND ts_utc >= ? AND ts_utc <= ? AND lat IS NOT NULL AND lon IS NOT NULL "
+                "ORDER BY ts_utc DESC LIMIT 1",
+                (str(mmsi), fi.praefix_fuer(von, tr),
+                 fi.praefix_fuer(jetzt, tr))).fetchone()
+            if not zeile:
+                continue
+            try:
+                ping = fi.Ping(fi.parse_ts(zeile[0]), zeile[1], zeile[2], zeile[3] or 0.0)
+            except ValueError:
+                continue
+            alt = ergebnis.get(name)
+            if alt is None or ping.zeit > alt.zeit:
+                ergebnis[name] = ping
     return ergebnis
 
 
