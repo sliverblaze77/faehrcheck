@@ -119,12 +119,12 @@ def lade_ais(db, namen):
     return pings, je_tag
 
 
-def anlaeufe(pings, ziel, namen):
+def anlaeufe(pings, ziel, namen, radius=R_ANLEGER):
     """Anläufe: Folgen von Pings eines Schiffs ≤ R_ANLEGER, Lücke ≤ CALL_LUECKE,
     mit Halt (min. SOG ≤ MAX_SOG_HALT oder Dauer ≥ 90 s)."""
     je_schiff = defaultdict(list)
     for t, m, la, lo, sog in pings:
-        if hav((la, lo), ziel) <= R_ANLEGER:
+        if hav((la, lo), ziel) <= radius:
             je_schiff[m].append((t, sog))
     out = []
     for m, ps in je_schiff.items():
@@ -178,7 +178,8 @@ def pendelphasen(calls):
                 phasen.append({"datum": tag, "von": grp[0]["von"], "bis": grp[-1]["bis"],
                                "anlaeufe": len(grp),
                                "schiffe": sorted({x["schiff"] for x in grp}),
-                               "takt_median_min": round(statistics.median(abst), 1)})
+                               "takt_median_min": round(statistics.median(abst), 1),
+                               "anlaeufe": len(grp)})
             if c is not None:
                 grp = [c]
     phasen.sort(key=lambda p: p["von"])
@@ -198,6 +199,60 @@ def zusammenfuehren(calls_je_quelle):
         out.append(dict(c))
     out.sort(key=lambda c: c["von"])
     return out
+
+
+MAX_LEG_MIN = 15        # Landungsbrücken -> Theater (oder zurück) höchstens
+MAX_HALT_THEATER = 15   # längerer Halt = Liegezeit, kein Pendel
+R_LB = 250.0            # Brücke 1–3 um Brücke 2
+
+
+def pendelfahrten(calls_lb, calls_th):
+    """Fahrten LB -> Theater oder Theater -> LB eines Schiffs: Halt am einen
+    Anleger, direkt danach (≤ MAX_LEG_MIN) Halt am anderen; Halt am Theater
+    ≤ MAX_HALT_THEATER (sonst Liegezeit)."""
+    ev = [(c["von"], c["bis"], "LB", c) for c in calls_lb] + \
+         [(c["von"], c["bis"], "TH", c) for c in calls_th]
+    je = defaultdict(list)
+    for e in ev:
+        je[e[3]["mmsi"]].append(e)
+    legs = []
+    for m, es in je.items():
+        es.sort(key=lambda e: e[0])
+        for a, b in zip(es, es[1:]):
+            if a[2] == b[2]:
+                continue
+            luecke = (b[0] - a[1]).total_seconds() / 60
+            th = a if a[2] == "TH" else b
+            if 0 <= luecke <= MAX_LEG_MIN and \
+                    (th[1] - th[0]).total_seconds() / 60 <= MAX_HALT_THEATER:
+                legs.append({"schiff": a[3]["schiff"], "mmsi": m, "ab": a[1], "an": b[0],
+                             "richtung": "LB->TH" if a[2] == "LB" else "TH->LB"})
+    legs.sort(key=lambda l: l["ab"])
+    return legs
+
+
+def phasen_aus_fahrten(legs, luecke_min=30, minimum=3):
+    phasen = []
+    je_tag = defaultdict(list)
+    for l in legs:
+        je_tag[l["ab"].date()].append(l)
+    for tag, ls in je_tag.items():
+        grp = [ls[0]]
+        for l in ls[1:] + [None]:
+            if l is not None and (l["ab"] - grp[-1]["an"]).total_seconds() <= luecke_min * 60:
+                grp.append(l)
+                continue
+            hin = [x for x in grp if x["richtung"] == "LB->TH"]
+            if len(hin) >= minimum or len(grp) >= 2 * minimum:
+                abst = [(b["ab"] - a["ab"]).total_seconds() / 60 for a, b in zip(hin, hin[1:])]
+                phasen.append({"datum": tag, "von": grp[0]["ab"], "bis": grp[-1]["an"],
+                               "fahrten_hin": len(hin), "fahrten_zurueck": len(grp) - len(hin),
+                               "schiffe": sorted({x["schiff"] for x in grp}),
+                               "takt_median_min": round(statistics.median(abst), 1) if abst else None})
+            if l is not None:
+                grp = [l]
+    phasen.sort(key=lambda p: p["von"])
+    return phasen
 
 
 # ---------------------------------------------------------------- Abgleich
@@ -360,10 +415,31 @@ def main():
             p(f"  {d} {WT[d.weekday()]}: " + ", ".join(f"{q} {tq[d][q]}" for _, q in QUELLEN)
               + f" | vereinigt {sum(1 for c in alle_calls if c['von'].date() == d)}")
 
-    phasen = pendelphasen(alle_calls)
+    alt = pendelphasen(alle_calls)
+    p(f"\n(Nur Anläufe am Theater, ohne Fahrtbezug: {len(alt)} Phasen – enthält Liegezeiten "
+      f"und Linienverkehr, daher nicht verwendet.)")
+    th_q = {q: [c for c in cs if c["halt"]] for q, cs in calls_q.items()}
+    lb_q = {q: [c for c in anlaeufe(pings.get(("theater", q), []), LANDUNGSBRUECKEN, namen, R_LB)
+                if c["halt"]] for _, q in QUELLEN}
+    lb_calls = zusammenfuehren(lb_q)
+    legs = pendelfahrten(lb_calls, alle_calls)
+    schreibe(os.path.join(a.out, "pendelfahrten.csv"), legs, ["schiff", "mmsi", "richtung", "ab", "an"])
+    leg_schiff = Counter(l["schiff"] for l in legs)
+    p(f"\nPendelfahrten Landungsbrücken <-> Theater (≤ {MAX_LEG_MIN} min, Halt Theater ≤ {MAX_HALT_THEATER} min): "
+      f"{len(legs)}; je Schiff: " + ", ".join(f"{s} {n}" for s, n in leg_schiff.most_common()))
+    tq2 = defaultdict(Counter)
+    for q in th_q:
+        for l in pendelfahrten(lb_q[q], th_q[q]):
+            tq2[l["ab"].date()][q] += 1
+    p("Pendelfahrten je Tag und Quelle (ab 14.12.):")
+    for d in sorted(tq2):
+        if d >= date(2026, 12, 14):
+            p(f"  {d} {WT[d.weekday()]}: " + ", ".join(f"{q} {tq2[d][q]}" for _, q in QUELLEN)
+              + f" | vereinigt {sum(1 for l in legs if l['ab'].date() == d)}")
+    phasen = phasen_aus_fahrten(legs)
     schreibe(os.path.join(a.out, "pendelphasen.csv"), phasen,
-             ["datum", "von", "bis", "anlaeufe", "schiffe", "takt_median_min"])
-    p(f"\nErkannte Pendelphasen (≥ {PENDEL_MIN} Anläufe, Lücke ≤ {PENDEL_LUECKE} min): {len(phasen)}")
+             ["datum", "von", "bis", "fahrten_hin", "fahrten_zurueck", "schiffe", "takt_median_min"])
+    p(f"\nPendelphasen (≥ 3 Hinfahrten LB->Theater, Lücke ≤ 30 min): {len(phasen)}")
     wt_ph = Counter(ph["datum"].weekday() for ph in phasen)
     wt_tage = Counter()
     if alle_calls:
@@ -381,7 +457,13 @@ def main():
     p("Beginn der Phasen je Wochentag (Uhrzeiten, Median): " +
       ", ".join(f"{WT[i]} {fmt(statistics.median(beginn[i]))} h" for i in range(7) if beginn[i]))
     p("Takt in den Phasen (Median der Mediane): "
-      f"{fmt(statistics.median([ph['takt_median_min'] for ph in phasen]) if phasen else None)} min")
+      f"{fmt(statistics.median([ph['takt_median_min'] for ph in phasen if ph['takt_median_min']]) if phasen else None)} min")
+    p("Phasen je Wochentag nach Beginn (Uhrzeit von–bis):")
+    for i in range(7):
+        xs = [ph for ph in phasen if ph["datum"].weekday() == i]
+        if xs:
+            p(f"  {WT[i]}: " + "; ".join(f"{ph['von']:%H:%M}–{ph['bis']:%H:%M}" for ph in xs[-6:])
+              + f" (letzte {min(6, len(xs))} von {len(xs)})")
     sch = Counter(s for ph in phasen for s in ph["schiffe"])
     p("Schiffe im Pendel (Phasen): " + ", ".join(f"{s} {n}" for s, n in sch.most_common()))
 
@@ -417,10 +499,18 @@ def main():
     for ph in phasen:
         ph_tag[ph["datum"].isoformat()].append(ph)
     pu = timedelta(minutes=PUFFER_MIN)
+    schiffe_62_tag = defaultdict(set)
+    for f in fahrten:
+        if f["linie"] == "62" and f["status"] == "gefahren" and f["schiff"]:
+            schiffe_62_tag[f["datum"]].add(f["schiff"])
     for f in f62:
         f["musical"] = any(ph["von"] - pu <= f["t"] <= ph["bis"] + pu for ph in ph_tag.get(f["datum"], ()))
         f["musical_tag"] = f["datum"] in ph_tag
         f["airbus2"] = len(airbus_std.get((f["datum"], f["t"].hour), ())) >= 2
+        f["airbus3"] = len(airbus_std.get((f["datum"], f["t"].hour), ())) >= 3
+        f["musical_linienschiff"] = any(
+            ph["von"] - pu <= f["t"] <= ph["bis"] + pu and set(ph["schiffe"]) & schiffe_62_tag.get(f["datum"], set())
+            for ph in ph_tag.get(f["datum"], ()))
         f["airbus2_pm1"] = any(len(airbus_std.get((f["datum"], f["t"].hour + k), ())) >= 2 for k in (-1, 0))
         f["stunde"] = f["t"].hour
         f["wt"] = "WE" if f["t"].weekday() >= 5 else "WT"
@@ -430,9 +520,11 @@ def main():
     nach_std = lambda f: (f["stunde"], f["wt"])
     erg = []
     for merkmal, basis, txt in (("musical", f62_m, "Soll-Abfahrt in Pendelphase ±15 min"),
+                                ("musical_linienschiff", f62_m, "Pendelphase mit Schiff, das am selben Tag 62 fuhr"),
                                 ("musical_tag", f62_m, "Tag mit Pendelphase (ganzer Tag)"),
                                 ("airbus2", f62, "≥ 2 Schiffe am Airbus in derselben Stunde"),
-                                ("airbus2_pm1", f62, "≥ 2 Schiffe am Airbus in dieser oder der Vorstunde")):
+                                ("airbus2_pm1", f62, "≥ 2 Schiffe am Airbus in dieser oder der Vorstunde"),
+                                ("airbus3", f62, "≥ 3 Schiffe am Airbus in derselben Stunde")):
         e = vergleich(basis, merkmal, nach_std, rng)
         e["text"] = txt
         erg.append(e)
@@ -460,7 +552,7 @@ def main():
       ", ".join(f"{s} {schiffe62.get(s, 0)}" for s, _ in sch.most_common()))
     schreibe(os.path.join(a.out, "fahrten_62_merkmale.csv"), f62,
              ["datum", "t", "stunde", "wt", "ausfall", "unklar", "status", "schiff",
-              "musical", "musical_tag", "airbus2", "airbus2_pm1"])
+              "musical", "musical_linienschiff", "musical_tag", "airbus2", "airbus2_pm1", "airbus3"])
     with open(os.path.join(a.out, "korrelation.csv"), "w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh, delimiter=";")
         w.writerow(["merkmal", "text", "n_mit", "ausfall_mit", "quote_mit", "n_ohne", "ausfall_ohne",
