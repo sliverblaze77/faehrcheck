@@ -163,8 +163,17 @@ def _ts(raw: str) -> datetime | None:
         return None
 
 
-def laufzeit_tag(tconn: sqlite3.Connection, tag: date) -> dict:
-    """Laufzeit des Trackers im Betriebsfenster eines Tages."""
+TRACKER_TABELLEN = ("positions", "positions_openwaters")
+
+
+def laufzeit_tag(tconn: sqlite3.Connection, tag: date,
+                 tabelle: str = "positions") -> dict:
+    """Laufzeit des Trackers im Betriebsfenster eines Tages.
+
+    tabelle: positions (aisstream) oder positions_openwaters (Open Waters).
+    """
+    if tabelle not in TRACKER_TABELLEN:
+        raise ValueError(f"unbekannte Tracker-Tabelle {tabelle!r}")
     f0 = datetime.combine(tag, time(BETRIEB_VON_H), tzinfo=TZ)
     f1 = datetime.combine(tag + timedelta(days=BETRIEB_BIS_H // 24),
                           time(BETRIEB_BIS_H % 24), tzinfo=TZ)
@@ -176,7 +185,7 @@ def laufzeit_tag(tconn: sqlite3.Connection, tag: date) -> dict:
     zeiten = [l0.astimezone(UTC)]
     meldungen = 0
     for (raw,) in tconn.execute(
-            "SELECT ts_utc FROM positions WHERE ts_utc >= ? AND ts_utc < ? "
+            f"SELECT ts_utc FROM {tabelle} WHERE ts_utc >= ? AND ts_utc < ? "
             "ORDER BY ts_utc",
             (l0.astimezone(UTC).strftime(fmt), l1.astimezone(UTC).strftime(fmt))):
         t = _ts(raw)
@@ -203,14 +212,14 @@ def laufzeit_tag(tconn: sqlite3.Connection, tag: date) -> dict:
 
 
 def aktualisiere_laufzeit(conn: sqlite3.Connection, tracker_db: str,
-                          tage: list[date]) -> int:
+                          tage: list[date], tabelle: str = "positions") -> int:
     if not tage:
         return 0
     tconn = sqlite3.connect(f"file:{tracker_db}?mode=ro", uri=True, timeout=30)
     tconn.execute("PRAGMA busy_timeout = 30000")
     jetzt = datetime.now(TZ).isoformat(timespec="seconds")
     for tag in tage:
-        w = laufzeit_tag(tconn, tag)
+        w = laufzeit_tag(tconn, tag, tabelle)
         d = tag.isoformat()
         grund = AUSGENOMMEN.get(d)
         if grund is None and w["laufzeit"] < MIN_LAUFZEIT:
@@ -518,6 +527,10 @@ def main() -> None:
         "HADAG_APP_DB", "/opt/hadag/web/faehrinfo.sqlite"))
     ap.add_argument("--tracker-db", default=os.environ.get(
         "HADAG_TRACKER_DB", "/opt/hadag/hadag_ais.sqlite"))
+    ap.add_argument("--tracker-tabelle", default=os.environ.get(
+        "HADAG_TRACKER_TABELLE", "positions"), choices=TRACKER_TABELLEN,
+                    help="Quelle der Tracker-Laufzeit: positions (aisstream) "
+                         "oder positions_openwaters (Open Waters)")
     ap.add_argument("--von", help="Laufzeit ab diesem Tag neu rechnen")
     ap.add_argument("--bis", help="Laufzeit bis zu diesem Tag neu rechnen")
     ap.add_argument("--alle", action="store_true",
@@ -537,7 +550,8 @@ def main() -> None:
             neu.add(t.isoformat())
             t += timedelta(days=1)
     n = aktualisiere_laufzeit(conn, args.tracker_db,
-                              [date.fromisoformat(d) for d in sorted(neu)])
+                              [date.fromisoformat(d) for d in sorted(neu)],
+                              args.tracker_tabelle)
     ausnahmen_auffrischen(conn)
 
     zeilen = berechne_quoten(conn)

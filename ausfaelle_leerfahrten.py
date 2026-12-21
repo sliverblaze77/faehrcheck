@@ -744,18 +744,30 @@ def load_positions(db: str, tag: date, puffer_h: int = 3,
     return by_ship, alle_zeiten, punkte
 
 
-def lade_tracker_zeiten(db: str, tag: date, puffer_h: int = 3) -> list[datetime]:
-    """Meldezeiten NUR aus positions (aisstream) — Grundlage der
-    Tracker-Lücken, auch wenn die Fahrten aus positions_kombiniert kommen.
-    Der lokale Empfänger deckt nur den Westen ab; eine Funkstille des
-    aisstream-Trackers bleibt deshalb eine Tracker-Lücke."""
+# Quelle der Fahrten -> Tabelle, aus der die Tracker-Lücken kommen. Der lokale
+# Empfänger deckt nur den Westen ab und zählt deshalb nie als Tracker.
+TRACKER_TABELLE = {
+    "positions": "positions",                         # aisstream
+    "positions_kombiniert": "positions",              # aisstream + lokal
+    "positions_ow_kombiniert": "positions_openwaters",  # Open Waters + lokal
+}
+
+
+def lade_tracker_zeiten(db: str, tag: date, puffer_h: int = 3,
+                        tabelle: str = "positions") -> list[datetime]:
+    """Meldezeiten NUR aus der Tracker-Tabelle (aisstream bzw. Open Waters)
+    — Grundlage der Tracker-Lücken, auch wenn die Fahrten aus einer
+    kombinierten Sicht kommen. Eine Funkstille des Trackers bleibt eine
+    Tracker-Lücke, auch wenn der lokale Empfänger im Westen noch sendet."""
+    if tabelle not in set(TRACKER_TABELLE.values()):
+        raise ValueError(f"unbekannte Tracker-Tabelle {tabelle!r}")
     start_local = datetime.combine(tag, datetime.min.time(), tzinfo=TZ) - timedelta(hours=puffer_h)
     end_local = datetime.combine(tag, datetime.min.time(), tzinfo=TZ) + timedelta(days=1, hours=puffer_h)
     conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True, timeout=30)
     conn.execute("PRAGMA busy_timeout = 30000")
     zeiten = []
     for (ts,) in conn.execute(
-            "SELECT ts_utc FROM positions WHERE lat IS NOT NULL AND ts_utc >= ? AND ts_utc < ?",
+            f"SELECT ts_utc FROM {tabelle} WHERE lat IS NOT NULL AND ts_utc >= ? AND ts_utc < ?",
             (start_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"),
              end_local.astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S"))):
         try:
@@ -1588,10 +1600,11 @@ def main() -> None:
                     help="Stufe 4 abschalten: Halte wie bisher (erste/letzte Meldung "
                          "im Geofence, keine Durchfahrt-Erkennung)")
     ap.add_argument("--tabelle", default="positions",
-                    choices=["positions", "positions_kombiniert"],
-                    help="Datenquelle der Fahrten: positions (nur aisstream) oder "
-                         "positions_kombiniert (aisstream + lokaler Empfänger). "
-                         "Tracker-Lücken immer aus positions.")
+                    choices=list(TRACKER_TABELLE),
+                    help="Datenquelle der Fahrten: positions (nur aisstream), "
+                         "positions_kombiniert (aisstream + lokaler Empfänger) oder "
+                         "positions_ow_kombiniert (Open Waters + lokaler Empfänger). "
+                         "Tracker-Lücken aus positions bzw. positions_openwaters.")
     args = ap.parse_args()
 
     global AUSLASSBAR, HALTE_DICHT, SPERRUNGEN
@@ -1632,8 +1645,9 @@ def main() -> None:
     # --- AIS ---
     by_ship, alle_zeiten, alle_punkte = load_positions(args.db, tag, flotte=flotte,
                                                        tabelle=args.tabelle)
-    zeiten_tracker = (alle_zeiten if args.tabelle == "positions"
-                      else lade_tracker_zeiten(args.db, tag))
+    tracker_tab = TRACKER_TABELLE[args.tabelle]
+    zeiten_tracker = (alle_zeiten if args.tabelle == tracker_tab
+                      else lade_tracker_zeiten(args.db, tag, tabelle=tracker_tab))
     if not alle_zeiten:
         sys.exit(f"Keine AIS-Positionen für {tag} in {args.db}.")
 
@@ -1676,8 +1690,8 @@ def main() -> None:
     print(f"AIS-Positionsmeldungen am Stichtag : {tages_meldungen}")
     print(f"Schiffe mit Meldungen              : {len(by_ship)}")
     print(f"Datenquelle                        : {args.tabelle}"
-          + ("" if args.tabelle == "positions" else
-             f" (Tracker-Lücken aus positions, {len(zeiten_tracker)} Meldungen)"))
+          + ("" if args.tabelle == tracker_tab else
+             f" (Tracker-Lücken aus {tracker_tab}, {len(zeiten_tracker)} Meldungen)"))
     print(f"erkannte Fahrgastfahrten (alle Linien): {len(alle_ist)}")
     print("Methode Stufe 2                    : "
           f"(1) {'aus' if args.alt_belastbar else 'an'}, "
