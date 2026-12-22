@@ -273,6 +273,14 @@ ZU_FRUEH_HALTE: dict[str, Optional[set[str]]] = {
 }
 ANFAHRT_BREMS_KN = 3.0
 HALTE_DICHT = True          # --halte-alt schaltet ab
+# Stufe 4: Anleger, die nur bei einer langsamen Meldung (LANGSAM_KN) als
+# Halt zählen, auch wenn die Durchfahrt Lücken hat. Theater im Hafen liegt
+# rund 70 m neben dem direkten Weg Landungsbrücken -> Elbphilharmonie; die
+# 72 fährt dort mit 7–8 kn vorbei (knapp unter ZUEGIG_KN). Bei Lücken
+# > DICHT_S wurde daraus ein Halt, die Fahrt zerfiel und galt als Ausfall
+# (Mo 21.12.2026: 14 von 19 Direktfahrten). Echte Halte am Musicalanleger
+# dauern Minuten und haben langsame Meldungen.
+NUR_LANGSAM_HALT = {"Theater im Hafen"}
 
 # Stufe 4 — Koordinate Neumühlen/Övelgönne wie in web/faehrinfo.py (dort
 # schon korrigiert, hier bisher nicht). Die Schiffe liegen 131 m neben dem
@@ -866,7 +874,8 @@ def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
             langsam = langsame_zeiten(pings, i0, i1)
             if langsam:
                 enter, exit_ = langsam[0], langsam[-1]
-            elif luecken_klein(pings, i0, i1) or zuegig(pings, i0, i1):
+            elif (stop in NUR_LANGSAM_HALT or luecken_klein(pings, i0, i1)
+                  or zuegig(pings, i0, i1)):
                 continue                        # Durchfahrt, kein Halt
             if i1 + 1 < len(pings):
                 a, b = pings[i1], pings[i1 + 1]
@@ -969,6 +978,8 @@ def durchfahrt_belegt(punkte, stop: str, weit_m: float = 250.0) -> bool:
         return False
     if langsame_zeiten(punkte, nah[0], nah[-1]):
         return False
+    if stop in NUR_LANGSAM_HALT:
+        return True
     return luecken_klein(punkte, nah[0], nah[-1]) or zuegig(punkte, nah[0], nah[-1])
 
 
