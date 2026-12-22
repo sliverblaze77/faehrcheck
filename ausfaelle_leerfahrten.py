@@ -847,6 +847,9 @@ class Call:
     abfahrt: Optional[datetime] = None
     # Stufe 4: Halt nur aus einer Meldungslücke, ohne langsame Meldung
     unsicher: bool = False
+    # Sekunden von der letzten Meldung im Geofence bis zur nächsten Meldung
+    # des Schiffs (None: keine danach)
+    luecke_danach_s: Optional[float] = None
 
     @property
     def ab(self) -> datetime:
@@ -892,7 +895,9 @@ def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
                     spaetestens = b[0] - timedelta(seconds=strecke / (VMAX_KN * 0.514444))
                     if spaetestens > exit_:
                         abfahrt = min(spaetestens, b[0])
-        calls.append(Call(ship, stop, depot, enter, exit_, abfahrt, unsicher))
+        luecke = ((pings[i1 + 1][0] - pings[i1][0]).total_seconds()
+                  if i1 + 1 < len(pings) else None)
+        calls.append(Call(ship, stop, depot, enter, exit_, abfahrt, unsicher, luecke))
     return calls
 
 
@@ -999,6 +1004,7 @@ def merge_doppelhalte(calls: list[Call], max_luecke_min: float = 12.0) -> list[C
             out[-1].exit = c.exit
             out[-1].abfahrt = c.abfahrt
             out[-1].unsicher = out[-1].unsicher and c.unsicher
+            out[-1].luecke_danach_s = c.luecke_danach_s
         else:
             out.append(c)
     return out
@@ -1017,11 +1023,14 @@ def scheinhalte_entfernen(calls: list[Call], netz: "Netz") -> list[Call]:
             a, b = out[-1], calls[k + 1]
             # Nicht bei Doppelhalt am selben Anleger (Reiherstieg 15.12.
             # 07:19/07:33: der Halt an den Landungsbrücken fehlt in einer
-            # Lücke) und nicht, wenn danach lange nichts kam (Falkenstein
-            # 15.12. 08:05: 11 min ohne Meldung) — dann ist unklar, wo das
-            # Schiff war, und der Halt bleibt.
+            # Lücke) und nicht, wenn nach der letzten Meldung am Anleger
+            # lange keine kam (Falkenstein 15.12. 08:05: 11 min ohne
+            # Meldung) — dann ist unklar, wo das Schiff war, und der Halt
+            # bleibt. Gemessen wird die Meldungslücke, nicht die Zeit bis
+            # zum nächsten Halt (die enthält die Fahrzeit).
             if (a.stop != c.stop
-                    and (b.enter - c.exit).total_seconds() <= SCHEINHALT_FOLGELUECKE_S
+                    and c.luecke_danach_s is not None
+                    and c.luecke_danach_s <= SCHEINHALT_FOLGELUECKE_S
                     and not a.is_depot and not b.is_depot
                     and netz.kandidaten(a.stop, b.stop)
                     and not (netz.kandidaten(a.stop, c.stop)
