@@ -273,14 +273,18 @@ ZU_FRUEH_HALTE: dict[str, Optional[set[str]]] = {
 }
 ANFAHRT_BREMS_KN = 3.0
 HALTE_DICHT = True          # --halte-alt schaltet ab
-# Stufe 4: Anleger, die nur bei einer langsamen Meldung (LANGSAM_KN) als
-# Halt zählen, auch wenn die Durchfahrt Lücken hat. Theater im Hafen liegt
-# rund 70 m neben dem direkten Weg Landungsbrücken -> Elbphilharmonie; die
-# 72 fährt dort mit 7–8 kn vorbei (knapp unter ZUEGIG_KN). Bei Lücken
-# > DICHT_S wurde daraus ein Halt, die Fahrt zerfiel und galt als Ausfall
-# (Mo 21.12.2026: 14 von 19 Direktfahrten). Echte Halte am Musicalanleger
-# dauern Minuten und haben langsame Meldungen.
-NUR_LANGSAM_HALT = {"Theater im Hafen"}
+# Stufe 4: Scheinhalte an Anlegern im Fahrweg. Die 72 fährt auf dem direkten
+# Weg Landungsbrücken -> Elbphilharmonie rund 70 m an Theater im Hafen und
+# 130 m an der Arningstraße vorbei, oft mit 4–8 kn (unter ZUEGIG_KN). Bei
+# Meldungslücken > DICHT_S wird daraus ein Halt, und die Fahrt passt nicht
+# mehr zur direkten Soll-Fahrt (Mo 21.12.2026: 14 von 19 Direktfahrten als
+# Ausfall). Ein Halt an diesen Anlegern ohne langsame Meldung („unsicher“)
+# 1. entfällt, wenn die Verbindung vorher -> nachher eine Fahrgastverbindung
+#    ist, vorher -> Anleger -> nachher aber keine (Theater auf der 72), und
+# 2. schließt sonst eine Soll-Fahrt ohne diesen Halt nicht aus (Arningstraße
+#    als Variante der 72).
+# Halte mit langsamer Meldung (Linie 73, Musicalpendel) bleiben unberührt.
+SCHEINHALT_ANLEGER = {"Theater im Hafen", "Arningstraße"}
 
 # Stufe 4 — Koordinate Neumühlen/Övelgönne wie in web/faehrinfo.py (dort
 # schon korrigiert, hier bisher nicht). Die Schiffe liegen 131 m neben dem
@@ -840,6 +844,8 @@ class Call:
     # die beobachtete letzte Meldung; Zeitbilanz, Leerfahrten und ist_ab
     # rechnen damit (mit der Obergrenze schiene ein Zwischenhalt unmöglich).
     abfahrt: Optional[datetime] = None
+    # Stufe 4: Halt nur aus einer Meldungslücke, ohne langsame Meldung
+    unsicher: bool = False
 
     @property
     def ab(self) -> datetime:
@@ -870,12 +876,13 @@ def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
     for stop, depot, i0, i1 in laeufe:
         enter, exit_ = pings[i0][0], pings[i1][0]
         abfahrt = None
+        unsicher = False
         if HALTE_DICHT:
             langsam = langsame_zeiten(pings, i0, i1)
+            unsicher = not langsam
             if langsam:
                 enter, exit_ = langsam[0], langsam[-1]
-            elif (stop in NUR_LANGSAM_HALT or luecken_klein(pings, i0, i1)
-                  or zuegig(pings, i0, i1)):
+            elif luecken_klein(pings, i0, i1) or zuegig(pings, i0, i1):
                 continue                        # Durchfahrt, kein Halt
             if i1 + 1 < len(pings):
                 a, b = pings[i1], pings[i1 + 1]
@@ -884,7 +891,7 @@ def calls_for_ship(ship: str, pings, radius: float) -> list[Call]:
                     spaetestens = b[0] - timedelta(seconds=strecke / (VMAX_KN * 0.514444))
                     if spaetestens > exit_:
                         abfahrt = min(spaetestens, b[0])
-        calls.append(Call(ship, stop, depot, enter, exit_, abfahrt))
+        calls.append(Call(ship, stop, depot, enter, exit_, abfahrt, unsicher))
     return calls
 
 
@@ -978,8 +985,6 @@ def durchfahrt_belegt(punkte, stop: str, weit_m: float = 250.0) -> bool:
         return False
     if langsame_zeiten(punkte, nah[0], nah[-1]):
         return False
-    if stop in NUR_LANGSAM_HALT:
-        return True
     return luecken_klein(punkte, nah[0], nah[-1]) or zuegig(punkte, nah[0], nah[-1])
 
 
@@ -992,8 +997,29 @@ def merge_doppelhalte(calls: list[Call], max_luecke_min: float = 12.0) -> list[C
            (c.enter - out[-1].exit).total_seconds() / 60 <= max_luecke_min:
             out[-1].exit = c.exit
             out[-1].abfahrt = c.abfahrt
+            out[-1].unsicher = out[-1].unsicher and c.unsicher
         else:
             out.append(c)
+    return out
+
+
+def scheinhalte_entfernen(calls: list[Call], netz: "Netz") -> list[Call]:
+    """Stufe 4, Regel 1 zu SCHEINHALT_ANLEGER: einen unsicheren Halt
+    entfernen, wenn vorher -> nachher eine Fahrgastverbindung ist, der Weg
+    über den Anleger aber zu keiner Linie passt."""
+    if not HALTE_DICHT:
+        return calls
+    out: list[Call] = []
+    for k, c in enumerate(calls):
+        if (c.stop in SCHEINHALT_ANLEGER and c.unsicher and not c.is_depot
+                and out and k + 1 < len(calls)):
+            a, b = out[-1], calls[k + 1]
+            if (not a.is_depot and not b.is_depot
+                    and netz.kandidaten(a.stop, b.stop)
+                    and not (netz.kandidaten(a.stop, c.stop)
+                             & netz.kandidaten(c.stop, b.stop))):
+                continue
+        out.append(c)
     return out
 
 
@@ -1029,6 +1055,8 @@ class IstFahrt:
     # Stufe 4: spätestmögliche Abfahrt je Halt nach einer Meldungslücke
     # (Call.abfahrt); zeiten enthält die beobachtete, also früheste.
     spaet: dict[str, datetime] = field(default_factory=dict)
+    # Stufe 4: Halte ohne langsame Meldung (Call.unsicher)
+    unsicher: set[str] = field(default_factory=set)
 
     @property
     def ab_spaet(self) -> datetime:
@@ -1321,10 +1349,13 @@ def auswerten_schiff(calls: list[Call], pings, netz: Netz,
             aktuell.nach = b.stop
             aktuell.an = b.enter
             aktuell.zeiten.setdefault(b.stop, b.enter)
+            if b.unsicher:
+                aktuell.unsicher.add(b.stop)
         else:
             schliessen()
             aktuell = IstFahrt(a.ship, set(kand), a.stop, b.stop, a.exit, b.enter,
-                               {a.stop: a.exit, b.stop: b.enter}, {a.stop: a.ab})
+                               {a.stop: a.exit, b.stop: b.enter}, {a.stop: a.ab},
+                               {c.stop for c in (a, b) if c.unsicher})
     schliessen()
     return fahrten, leer
 
@@ -1430,7 +1461,9 @@ def abweichung(s: SollFahrt, i: IstFahrt) -> Optional[float]:
     # passen. Ohne diese Bedingung könnte ein Lauf einer Linie der
     # Soll-Fahrt einer anderen zugeschlagen werden, sobald beide
     # Linien sich einen Anleger teilen.
-    if (set(i.zeiten) - set(s.zeiten)) - AUSLASSBAR:
+    # Stufe 4, Regel 2 zu SCHEINHALT_ANLEGER: ein unsicherer Halt dort
+    # schließt eine Soll-Fahrt ohne diesen Halt nicht aus.
+    if (set(i.zeiten) - set(s.zeiten)) - AUSLASSBAR - (i.unsicher & SCHEINHALT_ANLEGER):
         return None
     gemeinsam = set(s.zeiten) & set(i.zeiten)
     if not gemeinsam:
@@ -1666,7 +1699,8 @@ def main() -> None:
     alle_leer: list[Leerfahrt] = []
     calls_je: dict[str, list[Call]] = {}
     for ship, pings in by_ship.items():
-        calls = merge_doppelhalte(calls_for_ship(ship, pings, args.radius))
+        calls = scheinhalte_entfernen(
+            merge_doppelhalte(calls_for_ship(ship, pings, args.radius)), netz)
         calls_je[ship] = calls
         f, l = auswerten_schiff(calls, pings, netz, nah_m=args.nah)
         alle_ist.extend(f)
